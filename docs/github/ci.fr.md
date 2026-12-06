@@ -22,7 +22,6 @@ flowchart LR
   D["Docs fr/en in sync<br/>(PR seulement)"]
   C[Changes] --> I[Integration tests]
   C --> E[E2E tests]
-  C --> H[Lighthouse]
 ```
 
 | Job                | Fait                                                                                                              | Postgres    | Durée    |
@@ -33,12 +32,10 @@ flowchart LR
 | Changes            | [`ci-site-changed.sh`](#changes--sauter-les-tests-lents) : les jobs lents doivent-ils tourner ?                   | non         | secondes |
 | Integration tests  | `pnpm test:int` : la vraie Local API de Payload, [test de dérive du schéma](#le-test-de-dérive-du-schéma) compris | oui, vide   | ~50 s    |
 | E2E tests          | `pnpm test:e2e` : Chromium et `mobile-safari` (iPhone 15, WebKit) sur le build de production avec contenu de test | oui, rempli | ~4 min   |
-| Lighthouse         | [`pnpm lighthouse`](#lighthouse) : budgets de performance sur le même build, en simple avertissement              | oui, rempli | ~4 min   |
 
 Chaque job tourne sur Ubuntu avec Node 26 et `pnpm install --frozen-lockfile`.
-Les six premiers sont des vérifications obligatoires du
-[ruleset](README.fr.md#ruleset) (leurs noms doivent y correspondre). Pas
-Lighthouse : les temps d'un runner partagé varient trop pour bloquer un merge.
+Les six sont des vérifications obligatoires du
+[ruleset](README.fr.md#ruleset) (leurs noms doivent y correspondre).
 
 ## Quand un job est sauté
 
@@ -61,7 +58,7 @@ indéfiniment.
 ## Changes : sauter les tests lents
 
 Sur une pull request, [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)
-décide si l'intégration, l'e2e et Lighthouse doivent tourner. Il
+décide si l'intégration et l'e2e doivent tourner. Il
 liste ce qui peut être sauté **sans risque**, pas ce qui est risqué :
 
 | Fichiers modifiés                                                                                                              | Intégration et e2e |
@@ -166,21 +163,21 @@ build de production que celui que déploie Vercel.
 
 ## Lighthouse
 
-[`lighthouserc.cjs`](../../lighthouserc.cjs) mesure trois pages, trois fois
-chacune, sur le build de production de
+Ce n'est plus un job de la CI : en 25 passages, il n'a dépassé un budget
+qu'une fois, sur un temps de blocage simulé (222 ms pour 200), et il refaisait
+un second build de production à chaque PR. Lance-le à la main avant une
+release, ou après un changement qui ajoute du JavaScript (`/audit --local` lance
+son propre Lighthouse via chrome-devtools, sans ces budgets). [`lighthouserc.cjs`](../../lighthouserc.cjs) mesure trois
+pages, trois fois chacune, sur le build de production de
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), et garde le passage médian.
 
 - **Budgets** : score de performance, score d'accessibilité, décalage de mise
   en page, temps de blocage, poids des scripts et poids total. Ils ne font
-  qu'avertir. Un budget dépassé est une annotation sur le passage, et le
-  Summary donne les scores de chaque page
-  ([`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)). Rien
-  n'échoue à cause d'eux.
+  qu'avertir, dans la sortie de `pnpm lighthouse` ; les rapports arrivent dans
+  `lighthouse-report/`.
 - **Ce que ça ne dit pas** : le contenu de test n'a ni images ni vidéo, donc
   pas de budget sur le LCP, et les poids ne concernent que le code. Les vrais
   visiteurs sont dans Speed Insights, sur Vercel.
-- **Rapport** : envoyé comme artefact `lighthouse-report`, gardé 7 jours.
-  Ouvre les fichiers `.html`.
 - **`pnpm dlx`, pas une dépendance** : `@lhci/cli` ajouterait environ 200
   paquets et 8 alertes d'audit, pour un outil qui ne part jamais en production.
   La version est figée dans le script `lighthouse` de `package.json`, Dependabot

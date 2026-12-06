@@ -21,7 +21,6 @@ flowchart LR
   D["Docs fr/en in sync<br/>(PRs only)"]
   C[Changes] --> I[Integration tests]
   C --> E[E2E tests]
-  C --> H[Lighthouse]
 ```
 
 | Job                | Does                                                                                                  | Needs Postgres | Time    |
@@ -32,12 +31,10 @@ flowchart LR
 | Changes            | [`ci-site-changed.sh`](#changes-skipping-the-slow-tests): do the slow jobs need to run?               | no             | seconds |
 | Integration tests  | `pnpm test:int`: the real Payload Local API, the [schema drift test](#the-schema-drift-test) included | yes, empty     | ~50 s   |
 | E2E tests          | `pnpm test:e2e`: Chromium and `mobile-safari` (iPhone 15, WebKit) against the seeded production build | yes, seeded    | ~4 min  |
-| Lighthouse         | [`pnpm lighthouse`](#lighthouse): performance budgets on the same seeded build, warnings only         | yes, seeded    | ~4 min  |
 
 Every job runs on Ubuntu with Node 26 and `pnpm install --frozen-lockfile`.
-The first six are required checks of the [ruleset](README.md#ruleset) (their
-names must match it). Lighthouse isn't: a shared runner's timings are too
-noisy to block a merge.
+All six are required checks of the [ruleset](README.md#ruleset) (their
+names must match it).
 
 ## When a job is skipped
 
@@ -59,7 +56,7 @@ skipping the whole workflow with `paths:` wouldn't: nothing waits forever.
 ## Changes: skipping the slow tests
 
 On a pull request, [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)
-decides whether integration, e2e and Lighthouse need to run. It lists
+decides whether integration and e2e need to run. It lists
 what is **safe** to skip, not what is risky:
 
 | Changed files                                                                                                  | Integration and e2e |
@@ -159,20 +156,21 @@ production build Vercel deploys.
 
 ## Lighthouse
 
+Not a CI job any more: in 25 runs it missed a budget once, on a simulated
+blocking time (222 ms for 200), and it ran a second production build on every
+PR. Run it by hand before a release, or after a change that adds JavaScript
+(`/audit --local` runs its own Lighthouse through chrome-devtools, without
+these budgets).
 [`lighthouserc.cjs`](../../lighthouserc.cjs) measures three pages, three runs
 each, on the seeded production build of
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), and keeps the median run.
 
 - **Budgets**: performance score, accessibility score, layout shift, blocking
-  time, script weight and total weight. They only warn. A missed budget is an
-  annotation on the run, and the Summary has the scores of each page
-  ([`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)). Nothing fails
-  because of them.
+  time, script weight and total weight. They only warn, in the output of
+  `pnpm lighthouse`; the reports land in `lighthouse-report/`.
 - **What it doesn't say**: the seed has no images or video, so there's no
   budget on LCP and the weights are only the code's. Real visitors are in
   Speed Insights, on Vercel.
-- **Report**: uploaded as the `lighthouse-report` artifact, kept 7 days. Open
-  the `.html` files.
 - **`pnpm dlx`, not a dependency**: `@lhci/cli` would add about 200 packages
   and 8 audit findings, for a tool that never ships. The version is pinned in
   the `lighthouse` script of `package.json`, so Dependabot doesn't follow it:

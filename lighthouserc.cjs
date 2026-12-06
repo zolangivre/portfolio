@@ -1,5 +1,6 @@
 /**
- * Lighthouse CI: `pnpm lighthouse`, and the Lighthouse job of ci.yml.
+ * Lighthouse CI: `pnpm lighthouse`, run by hand (not in CI): before a release,
+ * or after a change that adds JavaScript.
  *
  * Measures the production build the e2e suite serves (tests/e2e/serve.ts),
  * with its seeded database. The seed has no images or video, so this says
@@ -8,7 +9,7 @@
  * observed took 54 ms. What holds up is the JavaScript and the layout getting
  * worse from one PR to the next.
  *
- * Every budget only warns, and the Lighthouse job isn't a required check.
+ * Every budget only warns.
  * Budgets are a little above what the site measured on 2026-10-30 (home 325 KB
  * of script, the heaviest page 356 KB). Raising one is a decision: look at what
  * grew first (`pnpm analyze`).
