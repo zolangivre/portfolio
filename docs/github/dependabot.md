@@ -56,12 +56,12 @@ that crash in production. Bump that major by hand with the runtime.
 
 ## What to do with a Dependabot PR
 
-| PR                                        | Run                                                                                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR                                        | Run                                                                                                                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `payload-next-react`                      | [`/upgrade-payload <n>`](../ai/skills.md#upgrade-payload-version--numéro-de-pr): release notes, types, import map, drift test, migration, every check      |
 | Any other, to decide whether it can merge | [`/triage-deps <n>`](../ai/skills.md#triage-deps-numéro-de-pr): changelogs, code search, checks on current `staging`, a browser check for runtime packages |
-| CI red                                    | [`/security-sweep`](../ai/skills.md#security-sweep---pr), locally: a small fix pushed to the PR, or a diagnosis                                         |
-| CI ran on an old base                     | Comment `@dependabot rebase` on the PR                                                                                                                  |
+| CI red                                    | [`/security-sweep`](../ai/skills.md#security-sweep---pr), locally: a small fix pushed to the PR, or a diagnosis                                            |
+| CI ran on an old base                     | Comment `@dependabot rebase` on the PR                                                                                                                     |
 
 Once someone else pushes to a Dependabot branch, Dependabot stops rebasing
 that PR: that's expected. `/release` lists the Dependabot PRs nobody triaged

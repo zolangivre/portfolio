@@ -80,7 +80,7 @@ sans rien dire un hook qui ne l'est pas.
 | Qui                            | Vérifié | Comment                                                                                                                                                      |
 | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Toi, en local                  | oui     | après `pnpm install`                                                                                                                                         |
-| Claude, en local               | oui     | et [`guard-git`](ai/hooks-and-settings.md#guard-git) refuse `git commit --no-verify` / `-n`                                                               |
+| Claude, en local               | oui     | et [`guard-git`](ai/hooks-and-settings.md#guard-git) refuse `git commit --no-verify` / `-n`                                                                  |
 | Le balayage de sécurité en CI  | oui     | il installe avec `--ignore-scripts`, qui saute `prepare` : le workflow règle donc `core.hooksPath` lui-même, et sa liste de commandes interdit `--no-verify` |
 | Dependabot                     | non     | ses commits sont faits sur GitHub, mais ses préfixes `chore(deps)` et `ci` sont Conventional ([Dependabot](github/dependabot.fr.md))                         |
 | release-please                 | non     | il écrit lui-même `chore(staging): version X.Y.Z`                                                                                                            |

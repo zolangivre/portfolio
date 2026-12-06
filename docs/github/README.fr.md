@@ -6,26 +6,26 @@ Ce que contient [`.github/`](../../.github/), comment les branches avancent,
 et ce qu'il faut régler sur GitHub pour que tout fonctionne. Retour à
 l'[index des docs](../README.fr.md).
 
-| Document                                       | Pour                                                                                |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [CI](ci.fr.md)                                 | `ci.yml` job par job, quand les tests lents sont sautés, les deux scripts d'aide    |
-| [Dependabot](dependabot.fr.md)                 | Les PR de dépendances hebdomadaires, les groupes, le délai, quoi lancer sur chacune |
-| [Releases](releases.fr.md)                     | release-please, les numéros de version, les trois merges d'une release              |
+| Document                                    | Pour                                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [CI](ci.fr.md)                              | `ci.yml` job par job, quand les tests lents sont sautés, les deux scripts d'aide    |
+| [Dependabot](dependabot.fr.md)              | Les PR de dépendances hebdomadaires, les groupes, le délai, quoi lancer sur chacune |
+| [Releases](releases.fr.md)                  | release-please, les numéros de version, les trois merges d'une release              |
 | [Claude sur GitHub](../ai/github-agents.md) | La revue de PR et le balayage de sécurité nocturne                                  |
 
 ## Ce que contient `.github/`
 
-| Fichier                                                                      | Rôle                                                                                                                     | Détails                                                                |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| [`workflows/ci.yml`](../../.github/workflows/ci.yml)                         | Lint, typecheck, tests unitaires, composants, intégration et e2e, la vérification fr/en des docs. Jeton en lecture seule | [CI](ci.fr.md)                                                         |
-| [`workflows/release.yml`](../../.github/workflows/release.yml)               | release-please à chaque push sur `staging` : la PR de version, puis le tag et la Release GitHub                          | [Releases](releases.fr.md)                                             |
+| Fichier                                                                      | Rôle                                                                                                                     | Détails                                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| [`workflows/ci.yml`](../../.github/workflows/ci.yml)                         | Lint, typecheck, tests unitaires, composants, intégration et e2e, la vérification fr/en des docs. Jeton en lecture seule | [CI](ci.fr.md)                                                      |
+| [`workflows/release.yml`](../../.github/workflows/release.yml)               | release-please à chaque push sur `staging` : la PR de version, puis le tag et la Release GitHub                          | [Releases](releases.fr.md)                                          |
 | [`workflows/claude-review.yml`](../../.github/workflows/claude-review.yml)   | La revue d'une PR par Claude, quand le label `review` est ajouté                                                         | [Claude sur GitHub](../ai/github-agents.md#la-revue-de-pr)          |
 | [`workflows/security-sweep.yml`](../../.github/workflows/security-sweep.yml) | Le balayage de sécurité nocturne                                                                                         | [Claude sur GitHub](../ai/github-agents.md#le-balayage-de-sécurité) |
-| [`dependabot.yml`](../../.github/dependabot.yml)                             | npm chaque lundi, GitHub Actions chaque mois, des PR vers `staging`                                                      | [Dependabot](dependabot.fr.md)                                         |
-| [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)                     | Décide si une PR a besoin des tests d'intégration et e2e                                                                 | [CI](ci.fr.md#changes--sauter-les-tests-lents)                         |
-| [`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)               | Transforme un passage Lighthouse en Summary et en annotations                                                            | [CI](ci.fr.md#lighthouse)                                              |
-| [`check-doc-pairs.sh`](../../.github/check-doc-pairs.sh)                     | Fait échouer une PR qui ne modifie qu'une langue d'une doc traduite                                                      | [CI](ci.fr.md#docs-fren-synchronisées)                                 |
-| [`pull_request_template.md`](../../.github/pull_request_template.md)         | Les quatre sections de chaque description de PR                                                                          | [plus bas](#le-modèle-de-pr)                                           |
+| [`dependabot.yml`](../../.github/dependabot.yml)                             | npm chaque lundi, GitHub Actions chaque mois, des PR vers `staging`                                                      | [Dependabot](dependabot.fr.md)                                      |
+| [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)                     | Décide si une PR a besoin des tests d'intégration et e2e                                                                 | [CI](ci.fr.md#changes--sauter-les-tests-lents)                      |
+| [`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)               | Transforme un passage Lighthouse en Summary et en annotations                                                            | [CI](ci.fr.md#lighthouse)                                           |
+| [`check-doc-pairs.sh`](../../.github/check-doc-pairs.sh)                     | Fait échouer une PR qui ne modifie qu'une langue d'une doc traduite                                                      | [CI](ci.fr.md#docs-fren-synchronisées)                              |
+| [`pull_request_template.md`](../../.github/pull_request_template.md)         | Les quatre sections de chaque description de PR                                                                          | [plus bas](#le-modèle-de-pr)                                        |
 
 ## Branches
 
@@ -58,7 +58,7 @@ flowchart LR
 ## Le modèle de PR
 
 [`pull_request_template.md`](../../.github/pull_request_template.md) donne
-quatre sections à chaque description de PR. `/ship` les remplit ;
+quatre sections à chaque description de PR. `/ship-son-of-amano` les remplit ;
 remplis-les à la main sinon :
 
 1. **What and why** : pour quelqu'un qui n'a pas suivi le travail.

@@ -58,12 +58,12 @@ majeure se monte à la main, avec le runtime.
 
 ## Quoi faire d'une PR Dependabot
 
-| PR                                                | Lancer                                                                                                                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR                                                | Lancer                                                                                                                                                                                   |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `payload-next-react`                              | [`/upgrade-payload <n>`](../ai/skills.md#upgrade-payload-version--numéro-de-pr) : notes de version, types, import map, test de dérive, migration, toutes les vérifs                      |
 | Toute autre, pour savoir si elle peut être mergée | [`/triage-deps <n>`](../ai/skills.md#triage-deps-numéro-de-pr) : changelogs, recherche dans le code, vérifs sur le `staging` actuel, un contrôle navigateur pour les paquets d'exécution |
 | CI rouge                                          | [`/security-sweep`](../ai/skills.md#security-sweep---pr), en local : un petit correctif poussé sur la PR, ou un diagnostic                                                               |
-| CI lancée sur une vieille base                    | Commenter `@dependabot rebase` sur la PR                                                                                                                                                    |
+| CI lancée sur une vieille base                    | Commenter `@dependabot rebase` sur la PR                                                                                                                                                 |
 
 Dès que quelqu'un d'autre pousse sur une branche Dependabot, Dependabot
 arrête de rebaser cette PR : c'est normal. `/release` liste les PR Dependabot

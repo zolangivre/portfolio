@@ -1,6 +1,6 @@
 ---
 name: pre-pr
-description: Run the same checks as CI (lint, typecheck, unit coverage, integration) plus commit-message and migration checks before opening a pull request.
+description: Run the same checks as CI (lint, typecheck, unit coverage, integration) plus the migration and generated-type checks before opening a pull request.
 disable-model-invocation: true
 argument-hint: '[--e2e]'
 ---
@@ -29,22 +29,14 @@ problem at once. Don't fix anything unless asked; report first.
 6. **End-to-end**: only if `$ARGUMENTS` contains `--e2e`, run `pnpm test:e2e`.
    WebKit doesn't install on this Mac, so run `--project=chromium` and the
    mobile projects in Chromium emulation; CI covers real WebKit.
-7. **Commit messages**: every commit listed above must match
-   `^(feat|fix|perf|refactor|docs|test|build|ci|style|chore|revert)(\([a-z0-9._/-]+\))?!?: .+`
-   (merge/revert/fixup commits excepted). release-please ignores the rest,
-   so the change would never reach the CHANGELOG.
-8. **Migrations**: if the diff touches `src/collections`, `src/globals`,
+7. **Migrations**: if the diff touches `src/collections`, `src/globals`,
    `src/fields` or `src/payload.config.ts` in a way that changes the DB shape,
    there must be a new file in `src/migrations/` registered in `index.ts`.
    If not, say so and suggest `/new-migration`.
-9. **Generated files**: `git status --porcelain src/payload-types.ts` must be
+8. **Generated files**: `git status --porcelain src/payload-types.ts` must be
    clean after `pnpm generate:types`.
 
 ## Report
 
 A short table: step / ✅ or ❌ / one-line detail. Then remind that feature PRs
 target `staging`, not `main`; the `staging → main` PR is the release.
-
-## Modèle des sous-agents
-
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "haiku"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.

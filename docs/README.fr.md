@@ -16,13 +16,13 @@ PR qui modifie une langue sans l'autre : voir
 
 ### Claude Code : [`ai/`](ai/README.md)
 
-| Document                                      | Couvre                                                                                                                                              | Où ça vit                                                                                  |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [Vue d'ensemble](ai/README.md)                | Comment les pièces s'emboîtent, ce qui reste à faire à la main, le dossier `plans/`, ce qui consomme ton quota Claude                               |                                                                                            |
-| [Skills](ai/skills.md)                        | Les 16 commandes (`/feature`, `/ship`, `/bug`, `/release`…) et les 2 skills que Claude charge tout seul (`payload`, `i18n-copy`), groupés par usage | [`.claude/skills/`](../.claude/skills/)                                                    |
-| [Sous-agents](ai/subagents.md)                | `test-writer`, `payload-reviewer`, `ui-reviewer`, `webkit-reviewer` : ce que chacun lit, qui l'appelle                                              | [`.claude/agents/`](../.claude/agents/)                                                    |
-| [Hooks et réglages](ai/hooks-and-settings.md) | Les 6 hooks qui encadrent les actions de Claude, les permissions, `CLAUDE.md` / `AGENTS.md`, les serveurs MCP                                       | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/`](../.claude/hooks/) |
-| [Claude sur GitHub](ai/github-agents.md)      | La revue de PR (label `review`) et le balayage de sécurité nocturne : déclencheurs, protections, installation, dépannage                            | [`.github/workflows/`](../.github/workflows/)                                              |
+| Document                                      | Couvre                                                                                                                                                           | Où ça vit                                                                                  |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Vue d'ensemble](ai/README.md)                | Comment les pièces s'emboîtent, ce qui reste à faire à la main, le dossier `plans/`, ce qui consomme ton quota Claude                                            |                                                                                            |
+| [Skills](ai/skills.md)                        | Les 16 commandes (`/feature`, `/ship-son-of-amano`, `/bug`, `/release`…) et les 2 skills que Claude charge tout seul (`payload`, `i18n-copy`), groupés par usage | [`.claude/skills/`](../.claude/skills/)                                                    |
+| [Sous-agents](ai/subagents.md)                | `test-writer`, `payload-reviewer`, `ui-reviewer`, `webkit-reviewer` : ce que chacun lit, qui l'appelle                                                           | [`.claude/agents/`](../.claude/agents/)                                                    |
+| [Hooks et réglages](ai/hooks-and-settings.md) | Les 6 hooks qui encadrent les actions de Claude, les permissions, `CLAUDE.md` / `AGENTS.md`, les serveurs MCP                                                    | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/`](../.claude/hooks/) |
+| [Claude sur GitHub](ai/github-agents.md)      | La revue de PR (label `review`) et le balayage de sécurité nocturne : déclencheurs, protections, installation, dépannage                                         | [`.github/workflows/`](../.github/workflows/)                                              |
 
 ### GitHub : [`github/`](github/README.fr.md)
 
@@ -42,7 +42,7 @@ s'installe, et pourquoi rien (à part toi) ne le contourne.
 
 | Déclencheur                                     | Ce qui tourne                                                                                                           |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Tu tapes une commande dans Claude Code          | Un skill : [`/feature`, `/ship`, `/release`…](ai/skills.md)                                                             |
+| Tu tapes une commande dans Claude Code          | Un skill : [`/feature`, `/ship-son-of-amano`, `/release`…](ai/skills.md)                                                |
 | Claude modifie un fichier ou lance une commande | Les [hooks de Claude Code](ai/hooks-and-settings.md#hooks) : garde-fou, formatage, types, tests liés                    |
 | Un commit, le tien ou celui de Claude           | Le [hook git `commit-msg`](git-hooks.fr.md)                                                                             |
 | Push ou PR                                      | La [CI](github/ci.fr.md) ; sur un push vers `staging`, [release-please](github/releases.fr.md)                          |

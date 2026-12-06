@@ -175,5 +175,5 @@ gh run view <run-id> --log-failed | grep -iE -m20 "error|failed|✘|expected"
 
 An infrastructure failure (font download, npm registry, network, runner)
 that is green on `staging` for the same code is worth one rerun
-(`gh run rerun <run-id> --failed`). If it fails again, it's real. `/ship`
+(`gh run rerun <run-id> --failed`). If it fails again, it's real. `/ship-son-of-amano`
 does exactly this when it follows a PR's CI.
