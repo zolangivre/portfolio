@@ -100,7 +100,7 @@ Ce qui reste à toi, toujours :
 | `plans/NNN-<slug>.md`                     | toi, ou `/feature` | Un plan par changement, à partir de [`plan-template.md`](../../.claude/skills/ship-plan/plan-template.md) |
 | `plans/README.md`                         | toi, et les skills | **En cours** (plans en cours), **Backlog** (relevé mais pas planifié), **Décisions** (contraignantes)     |
 | `plans/textes-audit-<date>.md`            | `/content-audit`   | Les textes corrigés, prêts à coller dans l'admin                                                          |
-| `plans/sante-<date>.md`, `plans/.health/` | `/site-health`     | Le bilan hebdomadaire, et les chiffres pour la comparaison suivante                                       |
+| `plans/sante-<date>.md`, `plans/.health/` | `/audit health`    | Le bilan hebdomadaire, et les chiffres pour la comparaison suivante                                       |
 | `plans/.preview/<date>/`                  | `/preview-check`   | Les captures de staging et de la prod côte à côte                                                         |
 | `plans/.content-audit/`                   | `/content-audit`   | Les réponses de l'API et les paires fr/en lues                                                            |
 

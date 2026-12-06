@@ -173,14 +173,14 @@ Aucun n'est configuré dans le dépôt (pas de `.mcp.json`) : ils vivent dans
 le scope local du projet (`~/.claude.json`). Les skills utilisent, quand ils
 sont connectés dans ta session :
 
-| Serveur                            | Utilisé par                                                | Pour                                                                                                     |
-| ---------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| chrome-devtools (version épinglée) | `/audit`, `/site-health`, `/preview-check`, `/triage-deps` | Pages, émulation, captures, Lighthouse, traces de performance                                            |
-| Le connecteur Vercel de claude.ai  | `/release`, `/site-health`, `/preview-check`, `/bug`       | Déploiements, logs de build, erreurs et logs d'exécution, pages vues                                     |
-| postgres (lecture seule, local)    | `/new-migration`                                           | Lire le schéma local réel au lieu de deviner                                                             |
-| GitHub, via `gh`                   | presque tous                                               | PR, vérifications, passages de CI, releases, alertes                                                     |
-| neon (OAuth)                       | aucun skill, à la demande                                  | Branches Neon de staging et de prod ; à limiter au projet `portfolio-database`, en lecture seule         |
-| portfolio-prod / staging           | aucun skill, à la demande                                  | Le contenu du CMS par MCP, en brouillons : voir [Claude dans le CMS](mcp.md). Coupé quand il ne sert pas |
+| Serveur                            | Utilisé par                                           | Pour                                                                                                     |
+| ---------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| chrome-devtools (version épinglée) | `/audit`, `/preview-check`, `/triage-deps`            | Pages, émulation, captures, Lighthouse, traces de performance                                            |
+| Le connecteur Vercel de claude.ai  | `/release`, `/audit health`, `/preview-check`, `/bug` | Déploiements, logs de build, erreurs et logs d'exécution, pages vues                                     |
+| postgres (lecture seule, local)    | `/new-migration`                                      | Lire le schéma local réel au lieu de deviner                                                             |
+| GitHub, via `gh`                   | presque tous                                          | PR, vérifications, passages de CI, releases, alertes                                                     |
+| neon (OAuth)                       | aucun skill, à la demande                             | Branches Neon de staging et de prod ; à limiter au projet `portfolio-database`, en lecture seule         |
+| portfolio-prod / staging           | aucun skill, à la demande                             | Le contenu du CMS par MCP, en brouillons : voir [Claude dans le CMS](mcp.md). Coupé quand il ne sert pas |
 
 Un skill dont le serveur n'est pas connecté le dit et saute cette étape,
 plutôt que de deviner.
