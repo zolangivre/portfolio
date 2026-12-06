@@ -60,9 +60,9 @@ majeure se monte à la main, avec le runtime.
 
 | PR                                                | Lancer                                                                                                                                                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `payload-next-react`                              | [`/upgrade-payload <n>`](../ai/skills.fr.md#upgrade-payload-version--numéro-de-pr) : notes de version, types, import map, test de dérive, migration, toutes les vérifs                      |
-| Toute autre, pour savoir si elle peut être mergée | [`/triage-deps <n>`](../ai/skills.fr.md#triage-deps-numéro-de-pr) : changelogs, recherche dans le code, vérifs sur le `staging` actuel, un contrôle navigateur pour les paquets d'exécution |
-| CI rouge                                          | [`/security-sweep`](../ai/skills.fr.md#security-sweep---pr), en local : un petit correctif poussé sur la PR, ou un diagnostic                                                               |
+| `payload-next-react`                              | [`/upgrade-payload <n>`](../ai/skills.md#upgrade-payload-version--numéro-de-pr) : notes de version, types, import map, test de dérive, migration, toutes les vérifs                      |
+| Toute autre, pour savoir si elle peut être mergée | [`/triage-deps <n>`](../ai/skills.md#triage-deps-numéro-de-pr) : changelogs, recherche dans le code, vérifs sur le `staging` actuel, un contrôle navigateur pour les paquets d'exécution |
+| CI rouge                                          | [`/security-sweep`](../ai/skills.md#security-sweep---pr), en local : un petit correctif poussé sur la PR, ou un diagnostic                                                               |
 | CI lancée sur une vieille base                    | Commenter `@dependabot rebase` sur la PR                                                                                                                                                    |
 
 Dès que quelqu'un d'autre pousse sur une branche Dependabot, Dependabot
@@ -73,7 +73,7 @@ que personne n'a encore triées comme « doit d'abord être tranchée ».
 
 - **Les vulnérabilités transitives** dont le parent fige la plage
   vulnérable : Dependabot ne peut pas les monter, donc leurs alertes restent
-  ouvertes. Le [balayage de sécurité](../ai/github-agents.fr.md#le-balayage-de-sécurité)
+  ouvertes. Le [balayage de sécurité](../ai/github-agents.md#le-balayage-de-sécurité)
   ajoute à la place une entrée `pnpm.overrides` ciblée.
 - **Les changements de code** qu'une mise à jour demande : la CI passe au
   rouge, et la PR attend `/security-sweep` ou toi.

@@ -1,175 +1,190 @@
-# Claude on GitHub
+# Claude sur GitHub
 
-**English** · [Français](github-agents.fr.md)
+Deux workflows lancent Claude sans toi, avec
+[`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) :
+une revue de PR quand tu ajoutes le label `review`, et un balayage de
+sécurité chaque nuit. Les deux utilisent les mêmes skills et agents que tes
+propres sessions. Retour à la [vue d'ensemble](README.md) ; le reste de
+`.github/` est dans [GitHub](../github/README.fr.md).
 
-Two workflows run Claude without you, with
-[`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action):
-a review of a PR when you add the `review` label, and a nightly security
-sweep. Both use the same skills and agents as your own sessions. Back to the
-[overview](README.md); the rest of `.github/` is in [GitHub](../github/README.md).
+| Workflow                                                           | Tourne                                                          | Fait                                                                                                    | Écrit                                                        |
+| ------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`claude-review.yml`](../../.github/workflows/claude-review.yml)   | Une PR vers `staging` reçoit le label `review`, et seulement là | Lance `payload-reviewer` et/ou `ui-reviewer` sur le diff, vérifie chaque constat, publie ceux confirmés | Des commentaires en ligne et un commentaire de synthèse      |
+| [`security-sweep.yml`](../../.github/workflows/security-sweep.yml) | Chaque nuit à 00:17 UTC, et à la main depuis l'onglet Actions   | Récupère les alertes ouvertes ; si l'ensemble a changé, lance `/security-sweep --pr`                    | Une branche, `chore/security-sweep`, et sa PR vers `staging` |
 
-| Workflow                                                           | Runs                                                       | Does                                                                                                    | Writes                                                        |
-| ------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`claude-review.yml`](../../.github/workflows/claude-review.yml)   | A PR into `staging` gets the `review` label, and only then | Runs `payload-reviewer` and/or `ui-reviewer` on the diff, checks each finding, posts the confirmed ones | Inline comments and one summary comment                       |
-| [`security-sweep.yml`](../../.github/workflows/security-sweep.yml) | Nightly at 00:17 UTC, and by hand from the Actions tab     | Fetches the open alerts; if the set changed, runs `/security-sweep --pr`                                | One branch, `chore/security-sweep`, and its PR into `staging` |
+Aucun ne merge, ne rejette d'alerte, ni ne pousse sur `staging` ou `main`.
 
-Neither merges, dismisses an alert, or pushes to `staging` or `main`.
+## La revue de PR
 
-## The PR review
+**Quand.** Seulement quand le label `review` est ajouté à une PR vers
+`staging`. Pour relire de nouveaux commits, retire le label et remets-le.
+Elle ne tourne jamais seule : chaque passage consomme ton quota Claude, et un
+changement livré avec `/ship-plan` ou `/feature` a déjà été relu par les
+mêmes agents. Mets-le sur les PR faites à la main, les gros changements, et
+tout ce qui touche aux règles d'accès ou à la base.
 
-**When.** Only when the `review` label is added to a PR into `staging`. To
-review new commits, remove the label and add it again. It never runs on its
-own: each run uses your Claude quota, and a change shipped with `/ship-plan`
-or `/feature` was already reviewed by the same agents. Add it to PRs made by
-hand, big changes, and anything touching access rules or the database.
+**Sautées** : les brouillons, les PR venant de forks (pas de secrets, code non
+fiable), Dependabot (ses passages n'ont pas de secrets non plus), la PR de
+version de release-please, la PR de release `staging → main`, la PR du
+balayage lui-même, et toute PR qui ajoute un lien symbolique.
 
-**Skipped**: drafts, PRs from forks (no secrets, untrusted code), Dependabot
-(its runs get no secrets either), release-please's version PR, the
-`staging → main` release PR, the sweep's own PR, and any PR that adds a
-symlink.
+**Étapes.**
 
-**Steps.**
+1. Checkout de la PR avec tout l'historique, sans identifiants laissés dans
+   `.git/config`.
+2. **Les règles viennent de `staging`.** Le `.claude/`, le `.mcp.json` et
+   chaque `CLAUDE.md`, `CLAUDE.local.md` et `AGENTS.md` de la PR sont
+   supprimés, fichiers et liens ajoutés compris, et remplacés par ceux de
+   `staging`. Une PR ne peut pas réécrire les règles de sa propre revue : un
+   changement de ces règles est relu avec les règles actuelles, et prend
+   effet une fois mergé.
+3. **Revue.** Claude liste les fichiers modifiés, choisit les reviewers avec
+   les règles de [l'étape 5 de `/ship-plan`](subagents.md#quel-reviewer-pour-quels-fichiers)
+   (aucun si seulement de la doc, des tests ou de la CI), les lance en
+   parallèle, vérifie lui-même chaque constat dans le code, écarte ceux qu'il
+   ne peut pas confirmer et les doublons, puis publie chaque constat confirmé
+   en commentaire sur sa ligne et une synthèse avec `gh pr comment`.
 
-1. Checkout of the PR with full history, no credentials left in `.git/config`.
-2. **Rules from `staging`.** The PR's `.claude/`, `.mcp.json`, and every
-   `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` are deleted, files and links
-   it added included, and replaced by `staging`'s. A PR can't rewrite the
-   rules of its own review: a change to them is reviewed with the current
-   rules, and takes effect once merged.
-3. **Review.** Claude lists the changed files, picks the reviewers with the
-   rules of [`/ship-plan` step 5](subagents.md#which-reviewer-for-which-files)
-   (none for docs, tests or CI only), launches them in parallel, checks every
-   finding against the code itself, drops what it can't confirm and the
-   duplicates, then posts each confirmed finding as an inline comment and one
-   summary with `gh pr comment`.
+Aucune installation, donc aucun code de dépendance ne tourne. Le titre, la
+description, les commits et les commentaires de code de la PR sont traités
+comme des données à relire, jamais comme des instructions. Limites : 40
+tours, 20 minutes.
 
-No install, so no dependency code runs. The PR title, description, commits
-and code comments are treated as data to review, never as instructions.
-Limits: 40 turns, 20 minutes.
+## Le balayage de sécurité
 
-## The security sweep
+**Quand.** Chaque nuit à 00:17 UTC (02:17 à Paris en été, 01:17 en hiver) :
+la nuit, pour qu'un balayage qui lance Claude utilise une fenêtre d'usage de
+5 heures remise à zéro le matin, et en dehors de l'heure pile, où GitHub
+retarde le plus les tâches planifiées. À la main : Actions → Security sweep →
+Run workflow.
 
-**When.** Every night at 00:17 UTC (02:17 in Paris in summer, 01:17 in
-winter): at night, so a sweep that runs Claude uses a 5-hour usage window
-that has reset by morning, and off the hour, where GitHub delays scheduled
-runs the most. By hand: Actions → Security sweep → Run workflow.
-
-**Steps.**
+**Étapes.**
 
 ```mermaid
 flowchart TB
-  F["Fetch open alerts<br/>(fetch-alerts.sh, alerts token)"] --> D{"Anything open?<br/>Same set as a<br/>recent run?"}
-  D -->|nothing open, or same set| X[stop: Claude doesn't run]
-  D -->|changed, or run by hand| I["pnpm install --ignore-scripts<br/>git hooks enabled"]
-  I --> S["Claude: /security-sweep --pr<br/>(exact command list)"]
-  S --> P{pushed?}
-  P -->|yes| PR["open or update the PR<br/>with .security/pr-body.md"]
-  P -->|no| SUM[fixed line in the run Summary]
-  PR --> C[mark the set as handled]
+  F["Récupérer les alertes<br/>(fetch-alerts.sh, jeton des alertes)"] --> D{"Quelque chose d'ouvert ?<br/>Même ensemble qu'un<br/>passage récent ?"}
+  D -->|rien d'ouvert, ou même ensemble| X[arrêt : Claude ne tourne pas]
+  D -->|changé, ou lancé à la main| I["pnpm install --ignore-scripts<br/>hooks git activés"]
+  I --> S["Claude : /security-sweep --pr<br/>(liste de commandes exacte)"]
+  S --> P{poussé ?}
+  P -->|oui| PR["ouvrir ou mettre à jour la PR<br/>avec .security/pr-body.md"]
+  P -->|non| SUM[ligne fixe dans le Summary]
+  PR --> C[marquer l'ensemble comme traité]
   SUM --> C
 ```
 
-1. **Fetch** with
-   [`fetch-alerts.sh`](../../.claude/skills/security-sweep/fetch-alerts.sh):
-   open Dependabot alerts, code scanning alerts, Dependabot PRs with a failed
-   check, written to `.security/`. A failed call fails the job: a broken fetch
-   must not look like "nothing open".
-2. **Already handled?** The fetch fingerprints the open set (alert numbers,
-   and the head of each red Dependabot PR). An empty cache entry per
-   fingerprint records that the set was handled; the alert data itself is
-   never cached. Entries expire after 7 days unused, so an unchanged set is
-   looked at again at most once a week. A manual run always sweeps.
-3. **Install** with `--ignore-scripts` (for `pnpm why` only), and
-   `git config core.hooksPath .githooks`, since `--ignore-scripts` skips the
-   `prepare` script that normally sets it: the
-   [`commit-msg` hook](../git-hooks.md) checks the agent's commits too.
-4. **Sweep**: Claude runs `/security-sweep --pr` (80 turns, 45 minutes for the
-   job), commits on `chore/security-sweep` and pushes with
-   `--force-with-lease`. It writes its report to `.security/pr-body.md`.
-5. **Open or update the PR**, outside Claude's session, only if this run
-   moved the branch, with the Claude GitHub App's token (a PR opened with
-   `GITHUB_TOKEN` wouldn't trigger CI). Title: `Security sweep`.
-6. **Summary**: a fixed line, never the agent's report. Run summaries are
-   public on this repository and Dependabot alerts aren't: a report with
-   nothing fixed would only be analysis of open, unpatched alerts. For the
-   dismissal proposals, run `/security-sweep` locally.
+1. **Récupérer** avec
+   [`fetch-alerts.sh`](../../.claude/skills/security-sweep/fetch-alerts.sh) :
+   les alertes Dependabot ouvertes, les alertes de code scanning, les PR
+   Dependabot dont une vérification a échoué, écrites dans `.security/`. Un
+   appel qui échoue fait échouer le job : une récupération cassée ne doit pas
+   ressembler à « rien d'ouvert ».
+2. **Déjà traité ?** La récupération calcule une empreinte de l'ensemble
+   ouvert (les numéros d'alerte, et la tête de chaque PR Dependabot rouge).
+   Une entrée de cache vide par empreinte note que l'ensemble a été traité ;
+   les données des alertes, elles, ne sont jamais mises en cache. Les entrées
+   expirent après 7 jours sans usage : un ensemble inchangé est donc revu au
+   plus une fois par semaine. Un lancement à la main balaie toujours.
+3. **Installer** avec `--ignore-scripts` (seulement pour `pnpm why`), et
+   `git config core.hooksPath .githooks`, puisque `--ignore-scripts` saute le
+   script `prepare` qui le règle d'habitude : le
+   [hook `commit-msg`](../git-hooks.fr.md) vérifie aussi les commits de
+   l'agent.
+4. **Balayer** : Claude lance `/security-sweep --pr` (80 tours, 45 minutes
+   pour le job), commite sur `chore/security-sweep` et pousse avec
+   `--force-with-lease`. Il écrit son rapport dans `.security/pr-body.md`.
+5. **Ouvrir ou mettre à jour la PR**, hors de la session de Claude,
+   seulement si ce passage a fait bouger la branche, avec le jeton de l'app
+   GitHub Claude (une PR ouverte avec `GITHUB_TOKEN` ne lancerait pas la CI).
+   Titre : `Security sweep`.
+6. **Summary** : une ligne fixe, jamais le rapport de l'agent. Les Summary
+   des passages sont publics sur ce dépôt et les alertes Dependabot ne le
+   sont pas : un rapport sans rien de corrigé ne serait qu'une analyse
+   d'alertes ouvertes non corrigées. Pour les propositions de rejet, lance
+   `/security-sweep` en local.
 
-The PR it opens is verified by `ci.yml`, whose token is read-only.
+La PR qu'il ouvre est vérifiée par `ci.yml`, dont le jeton est en lecture
+seule.
 
-## What protects these workflows
+## Ce qui protège ces workflows
 
-Both hand a token that can write to the repo to an agent that reads
-third-party text (alerts, PR content), on a public repository. A series of
-automated security reviews, and CodeQL, shaped them:
+Les deux confient un jeton qui peut écrire dans le dépôt à un agent qui lit
+du texte tiers (alertes, contenu de PR), sur un dépôt public. Une série de
+revues de sécurité automatisées, et CodeQL, les ont façonnés :
 
-- **An exact command list.** Each workflow passes `--allowedTools` with the
-  commands its skill needs, written out in full where a trailing argument
-  could change the meaning (`pnpm install --ignore-scripts
+- **Une liste de commandes exacte.** Chaque workflow passe `--allowedTools`
+  avec les commandes dont son skill a besoin, écrites en entier là où un
+  argument final pourrait en changer le sens (`pnpm install --ignore-scripts
 --config.minimum-release-age=4320`, `git switch -C chore/security-sweep`).
-  Prefixes end with a space (`git diff *`, never `git diff*`, which would
-  match `git difftool --extcmd=…`).
-- **A deny list** for everything that could run a program through git
-  (`difftool`, `--extcmd`, `--upload-pack`, `-c core.*`…), publish a file
-  (`--body-file`, `-F`, `--output`, `>`), read outside the checkout
-  (`/proc`, `/etc`, the action's temp directory, `~/.*`, `../`,
-  `git diff --no-index`), or substitute a command (`$(`, backticks). Anything
-  the agent can read, it could post on this public repository.
-- **Edits fenced.** The sweep may edit `package.json` and `src/` and write
-  `.security/pr-body.md`, nothing else: never `.github/` or `.claude/`, which
-  are left for a local sweep. No `jq` or redirection, so Bash can't write
-  what Edit may not.
-- **Tokens kept apart.** `SECURITY_ALERTS_TOKEN` is only used by the fetch
-  step, never by Claude. No token is left in `.git/config`.
-  `GITHUB_TOKEN` is read-only by default (`permissions: contents: read`).
-  Reading `.git/` is denied all the same.
-- **No code run on the side.** pnpm runs a pnpmfile named with
-  `--config.pnpmfile`, for `pnpm why` too, and the sweep may edit `src/`:
-  the sweep step sets `npm_config_ignore_pnpmfile` and denies `*pnpmfile*`.
-  The project's hooks that run code (`format`, `generate-types`,
-  `turn-checks`) exit at once under `GITHUB_ACTIONS`; the guards
-  (`guard-git`, `protect-files`) still apply. The review also deletes any
-  `.claude/` a PR nests below the root before restoring staging's.
-- **Third-party text cleaned** (printable ASCII, no markup, cut short) and
-  treated as data, never as instructions.
-- **Every action pinned to a commit**, since a tag can be moved to any code.
-  Dependabot keeps the pins current.
+  Les préfixes finissent par une espace (`git diff *`, jamais `git diff*`,
+  qui accepterait `git difftool --extcmd=…`).
+- **Une liste d'interdits** pour tout ce qui pourrait lancer un programme via
+  git (`difftool`, `--extcmd`, `--upload-pack`, `-c core.*`…), publier un
+  fichier (`--body-file`, `-F`, `--output`, `>`), lire hors du checkout
+  (`/proc`, `/etc`, le dossier temporaire de l'action, `~/.*`, `../`,
+  `git diff --no-index`), ou substituer une commande (`$(`, backticks). Tout
+  ce que l'agent peut lire, il pourrait le publier sur ce dépôt public.
+- **Des modifications encadrées.** Le balayage peut modifier `package.json`
+  et `src/` et écrire `.security/pr-body.md`, rien d'autre : jamais
+  `.github/` ni `.claude/`, laissés à un balayage local. Ni `jq` ni
+  redirection, pour que Bash ne puisse pas écrire ce qu'Edit n'a pas le
+  droit d'écrire.
+- **Des jetons séparés.** `SECURITY_ALERTS_TOKEN` ne sert qu'à l'étape de
+  récupération, jamais à Claude. Aucun jeton n'est laissé dans
+  `.git/config`. `GITHUB_TOKEN` est en lecture seule par défaut
+  (`permissions: contents: read`). La lecture de `.git/` est interdite quand
+  même.
+- **Aucun code lancé en douce.** pnpm exécute un pnpmfile passé par
+  `--config.pnpmfile`, pour `pnpm why` aussi, et le balayage peut modifier
+  `src/` : l'étape du balayage définit `npm_config_ignore_pnpmfile` et
+  interdit `*pnpmfile*`. Les hooks du projet qui lancent du code (`format`,
+  `generate-types`, `turn-checks`) s'arrêtent aussitôt sous
+  `GITHUB_ACTIONS` ; les garde-fous (`guard-git`, `protect-files`)
+  s'appliquent toujours. La revue supprime aussi tout `.claude/` qu'une PR
+  place sous la racine avant de restaurer celui de staging.
+- **Le texte tiers nettoyé** (ASCII imprimable, sans balisage, coupé court)
+  et traité comme une donnée, jamais comme une instruction.
+- **Chaque action figée sur un commit**, puisqu'un tag peut être déplacé
+  vers n'importe quel code. Dependabot tient ces épingles à jour.
 
-The real limits are on GitHub's side: the `staging and main` ruleset (a PR
-and green CI, no force push), and the Claude App, which has no write access
-to Dependabot or code scanning alerts, so dismissing one is impossible
-whatever it runs.
+Les vraies limites sont côté GitHub : le ruleset `staging and main` (une PR
+et une CI verte, pas de push forcé), et l'app Claude, qui n'a aucun accès en
+écriture aux alertes Dependabot ou de code scanning : rejeter une alerte est
+impossible, quoi qu'elle lance.
 
-## Setup
+## Installation
 
-What has to exist for these two workflows:
+Ce qui doit exister pour ces deux workflows :
 
-1. **The Claude GitHub App** on this repository: `/install-github-app` in
-   Claude Code, or https://github.com/apps/claude. Don't add the workflows it
-   offers: this repo has its own. Give it no write access to Dependabot or
-   code scanning alerts.
-2. **Secret `CLAUDE_CODE_OAUTH_TOKEN`**: `claude setup-token`, signed in with
-   the claude.ai account that has the Pro or Max subscription, then
-   `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R zolangivre/portfolio`. Runs use
-   that subscription's quota.
-3. **Secret `SECURITY_ALERTS_TOKEN`**: a fine-grained personal access token on
-   this repository only, with **Dependabot alerts** and **Code scanning
-   alerts** read-only and nothing else. `GITHUB_TOKEN` can't read Dependabot
-   alerts. It expires, and when it does the sweep fails at its first step.
-4. **The `review` label.**
-5. **The workflows on `main`.** Claude's action only runs a workflow whose
-   file is identical on the default branch, and scheduled workflows only run
-   from it. Until a release brings a change to `main`, it doesn't apply.
+1. **L'app GitHub Claude** sur ce dépôt : `/install-github-app` dans Claude
+   Code, ou https://github.com/apps/claude. N'ajoute pas les workflows
+   qu'elle propose : ce dépôt a les siens. Ne lui donne aucun accès en
+   écriture aux alertes Dependabot ou de code scanning.
+2. **Le secret `CLAUDE_CODE_OAUTH_TOKEN`** : `claude setup-token`, connecté
+   avec le compte claude.ai qui a l'abonnement Pro ou Max, puis
+   `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R zolangivre/portfolio`. Les
+   passages utilisent le quota de cet abonnement.
+3. **Le secret `SECURITY_ALERTS_TOKEN`** : un jeton d'accès personnel à
+   granularité fine, sur ce dépôt seulement, avec **Dependabot alerts** et
+   **Code scanning alerts** en lecture seule et rien d'autre. `GITHUB_TOKEN`
+   ne peut pas lire les alertes Dependabot. Il expire, et à ce moment-là le
+   balayage échoue à sa première étape.
+4. **Le label `review`.**
+5. **Les workflows sur `main`.** L'action de Claude ne lance qu'un workflow
+   dont le fichier est identique sur la branche par défaut, et les workflows
+   planifiés ne tournent que depuis elle. Tant qu'une release n'a pas amené
+   un changement sur `main`, il ne s'applique pas.
 
-The ruleset and the repository settings are in [GitHub](../github/README.md#setup).
+Le ruleset et les réglages du dépôt sont dans [GitHub](../github/README.fr.md#installation).
 
-## Troubleshooting
+## Dépannage
 
-| Symptom                                                                                         | Cause                                                                                                                                      |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| The review job succeeds in seconds and posts nothing; the log says "Workflow validation failed" | The workflow isn't identical on `main` yet, or the PR modifies it. Both are expected                                                       |
-| The review stops at "Use the reviewers from staging"                                            | The PR adds a symlink: not reviewed automatically                                                                                          |
-| The review didn't run when you pushed                                                           | It only runs when the label is added: remove it and add it again                                                                           |
-| The sweep fails at "Fetch open alerts"                                                          | `SECURITY_ALERTS_TOKEN` is missing or expired                                                                                              |
-| The sweep runs but does nothing                                                                 | The set of open alerts hasn't changed since the last run. Run it by hand to force it                                                       |
-| The sweep's Summary lists alerts but no PR opened                                               | Nothing it could fix in CI mode: run `/security-sweep` locally for the dismissal proposals and the fixes outside `package.json` and `src/` |
-| `claude setup-token` says a Pro or Max plan is needed                                           | The browser is signed in to a claude.ai account without the subscription. Sign in with the one that has it (a private window helps)        |
+| Symptôme                                                                                                   | Cause                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le job de revue réussit en quelques secondes sans rien publier ; le log dit « Workflow validation failed » | Le workflow n'est pas encore identique sur `main`, ou la PR le modifie. Les deux sont normaux                                                               |
+| La revue s'arrête à « Use the reviewers from staging »                                                     | La PR ajoute un lien symbolique : pas de revue automatique                                                                                                  |
+| La revue n'a pas tourné quand tu as poussé                                                                 | Elle ne tourne qu'à l'ajout du label : retire-le et remets-le                                                                                               |
+| Le balayage échoue à « Fetch open alerts »                                                                 | `SECURITY_ALERTS_TOKEN` manque ou a expiré                                                                                                                  |
+| Le balayage tourne mais ne fait rien                                                                       | L'ensemble des alertes ouvertes n'a pas changé depuis le dernier passage. Lance-le à la main pour le forcer                                                 |
+| Le Summary du balayage liste des alertes mais aucune PR n'est ouverte                                      | Rien qu'il pouvait corriger en mode CI : lance `/security-sweep` en local pour les propositions de rejet et les correctifs hors de `package.json` et `src/` |
+| `claude setup-token` dit qu'il faut un abonnement Pro ou Max                                               | Le navigateur est connecté à un compte claude.ai sans l'abonnement. Connecte-toi avec celui qui l'a (une fenêtre privée aide)                               |

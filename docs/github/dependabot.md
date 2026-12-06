@@ -58,8 +58,8 @@ that crash in production. Bump that major by hand with the runtime.
 
 | PR                                        | Run                                                                                                                                                     |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `payload-next-react`                      | [`/upgrade-payload <n>`](../ai/skills.md#upgrade-payload-version--pr-number): release notes, types, import map, drift test, migration, every check      |
-| Any other, to decide whether it can merge | [`/triage-deps <n>`](../ai/skills.md#triage-deps-pr-number): changelogs, code search, checks on current `staging`, a browser check for runtime packages |
+| `payload-next-react`                      | [`/upgrade-payload <n>`](../ai/skills.md#upgrade-payload-version--numéro-de-pr): release notes, types, import map, drift test, migration, every check      |
+| Any other, to decide whether it can merge | [`/triage-deps <n>`](../ai/skills.md#triage-deps-numéro-de-pr): changelogs, code search, checks on current `staging`, a browser check for runtime packages |
 | CI red                                    | [`/security-sweep`](../ai/skills.md#security-sweep---pr), locally: a small fix pushed to the PR, or a diagnosis                                         |
 | CI ran on an old base                     | Comment `@dependabot rebase` on the PR                                                                                                                  |
 
@@ -71,7 +71,7 @@ yet as "needs a verdict first".
 
 - **Transitive vulnerabilities** whose parent pins the vulnerable range:
   Dependabot can't bump them, so their alerts stay open. The
-  [security sweep](../ai/github-agents.md#the-security-sweep) adds a scoped
+  [security sweep](../ai/github-agents.md#le-balayage-de-sécurité) adds a scoped
   `pnpm.overrides` entry instead.
 - **Code changes** an update needs: CI goes red, and the PR waits for
   `/security-sweep` or for you.

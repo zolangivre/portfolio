@@ -85,7 +85,8 @@ qui modifie une langue d'un document traduit et pas l'autre. Les paires sont
 trouvées, pas listées : chaque `<nom>.fr.md` suivi par git va avec
 `<nom>.md`, donc `README.md` et chaque fichier de `docs/` sont couverts dès
 que leur jumeau existe. Ajouter ou supprimer une paire compte comme modifier
-les deux.
+les deux. Le guide de Claude Code (`docs/ai/`) n'existe qu'en français : il
+n'a pas de paires à vérifier.
 
 Pour un changement vraiment d'un seul côté (une faute en français, un lien
 que seule une version a), ajoute cette ligne à l'un des messages de commit de
@@ -115,7 +116,7 @@ partir des seules migrations, demande à Drizzle ce qu'il changerait pour
 coller à la config, et échoue avec ce SQL. Un changement de schéma sans sa
 migration fait donc échouer la CI, qu'il vienne de ta config ou d'une mise à
 jour de Payload, et le message d'échec est le point de départ de la migration
-([`/new-migration`](../ai/skills.fr.md#new-migration-slug)). Les valeurs par
+([`/new-migration`](../ai/skills.md#new-migration-slug)). Les valeurs par
 défaut des colonnes sont ignorées : Payload les applique lui-même.
 
 ## Tests e2e
@@ -132,9 +133,9 @@ build de production que celui que déploie Vercel.
   navigateurs s'installent avec
   `playwright install --with-deps chromium webkit`. WebKit ne s'installe pas
   sur le Mac du mainteneur : la CI est le seul endroit où il tourne. Voir
-  [`webkit-reviewer`](../ai/subagents.fr.md#webkit-reviewer).
+  [`webkit-reviewer`](../ai/subagents.md#webkit-reviewer).
 - **Relances** : 2 en CI. Un test qui passe à la relance est marqué flaky
-  dans le log : [`/flaky`](../ai/skills.fr.md#flaky-e2eunitint---repeat-n)
+  dans le log : [`/flaky`](../ai/skills.md#flaky-e2eunitint---repeat-n)
   les traque.
 - **Rapport** : toujours envoyé comme artefact `playwright-report`, gardé 7
   jours, avec une vidéo, une capture et une trace complète pour chaque échec.

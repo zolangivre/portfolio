@@ -81,7 +81,8 @@ bash .github/ci-site-changed.sh origin/staging
 changes one language of a translated document and not the other. Pairs are
 found, not listed: every tracked `<name>.fr.md` goes with `<name>.md`, so
 `README.md` and every file under `docs/` are covered as soon as their twin
-exists. Adding or deleting a pair counts as changing both.
+exists. Adding or deleting a pair counts as changing both. The Claude Code
+guide (`docs/ai/`) is in French only, so it has no pairs to check.
 
 For a change that really is one-sided (a French typo, a link only one
 version has), add this line to one of the PR's commit messages:

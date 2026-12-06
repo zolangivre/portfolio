@@ -18,8 +18,8 @@ set up on GitHub for it all to work. Back to the [docs index](../README.md).
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [`workflows/ci.yml`](../../.github/workflows/ci.yml)                         | Lint, typecheck, unit, component, integration and e2e tests, the fr/en docs check. Read-only token | [CI](ci.md)                                                   |
 | [`workflows/release.yml`](../../.github/workflows/release.yml)               | release-please on every push to `staging`: the version PR, then the tag and the GitHub Release     | [Releases](releases.md)                                       |
-| [`workflows/claude-review.yml`](../../.github/workflows/claude-review.yml)   | Claude's review of a PR, when the `review` label is added                                          | [Claude on GitHub](../ai/github-agents.md#the-pr-review)      |
-| [`workflows/security-sweep.yml`](../../.github/workflows/security-sweep.yml) | The nightly security sweep                                                                         | [Claude on GitHub](../ai/github-agents.md#the-security-sweep) |
+| [`workflows/claude-review.yml`](../../.github/workflows/claude-review.yml)   | Claude's review of a PR, when the `review` label is added                                          | [Claude on GitHub](../ai/github-agents.md#la-revue-de-pr)      |
+| [`workflows/security-sweep.yml`](../../.github/workflows/security-sweep.yml) | The nightly security sweep                                                                         | [Claude on GitHub](../ai/github-agents.md#le-balayage-de-sécurité) |
 | [`dependabot.yml`](../../.github/dependabot.yml)                             | npm every Monday, GitHub Actions every month, PRs against `staging`                                | [Dependabot](dependabot.md)                                   |
 | [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)                     | Decides whether a PR needs the integration and e2e tests                                           | [CI](ci.md#changes-skipping-the-slow-tests)                   |
 | [`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)               | Turns a Lighthouse run into a Summary and annotations                                              | [CI](ci.md#lighthouse)                                        |
@@ -105,7 +105,7 @@ One ruleset, **`staging and main`**, in Settings → Rules → Rulesets:
 
 `ci.yml` and `release.yml` need no secret: they use `GITHUB_TOKEN`. The
 Claude workflows also need the Claude GitHub App and the `review` label: see
-[Claude on GitHub](../ai/github-agents.md#setup).
+[Claude on GitHub](../ai/github-agents.md#installation).
 
 ### Workflow changes take effect on `main`
 
@@ -126,4 +126,4 @@ file applies once a release brings it to `main`.
 | A commit is missing from the CHANGELOG               | Its message isn't Conventional, or its type is hidden (`chore`, `docs`…). See [Releases](releases.md) |
 
 The Claude workflows have their own table in
-[Claude on GitHub](../ai/github-agents.md#troubleshooting).
+[Claude on GitHub](../ai/github-agents.md#dépannage).

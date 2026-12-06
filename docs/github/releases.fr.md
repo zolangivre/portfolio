@@ -33,7 +33,7 @@ sont `vX.Y.Z` (`include-v-in-tag`), la première version était 1.0.0
 (`initial-version`), et la version courante est dans
 `.release-please-manifest.json` et `package.json`. Aucun des deux ne se
 modifie à la main : le
-[hook `protect-files`](../ai/hooks-and-settings.fr.md#protect-files) le
+[hook `protect-files`](../ai/hooks-and-settings.md#protect-files) le
 refuse, et `guard-git` refuse `pnpm version`.
 
 Comme les PR sont mergées avec un commit de merge, chaque commit d'une PR
@@ -97,7 +97,7 @@ Un commit qui arrive sur `staging` entre 2 et 3 part sous la nouvelle version
 sans être dans son CHANGELOG. Une migration qui échoue en 3 fait échouer le
 build de production, et le déploiement précédent reste en ligne.
 
-[`/release`](../ai/skills.fr.md#release-et-release-verify) prépare tout ça :
+[`/release`](../ai/skills.md#release-et-release-verify) prépare tout ça :
 ce qui part et ce qui attend, staging vert en CI et sur Vercel, chaque
 migration lue, la PR de release écrite, et l'ordre des merges. Tu merges.
 Après le déploiement, `/release verify` vérifie le build, les migrations, les

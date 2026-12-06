@@ -11,7 +11,7 @@ l'[index des docs](../README.fr.md).
 | [CI](ci.fr.md)                                 | `ci.yml` job par job, quand les tests lents sont sautés, les deux scripts d'aide    |
 | [Dependabot](dependabot.fr.md)                 | Les PR de dépendances hebdomadaires, les groupes, le délai, quoi lancer sur chacune |
 | [Releases](releases.fr.md)                     | release-please, les numéros de version, les trois merges d'une release              |
-| [Claude sur GitHub](../ai/github-agents.fr.md) | La revue de PR et le balayage de sécurité nocturne                                  |
+| [Claude sur GitHub](../ai/github-agents.md) | La revue de PR et le balayage de sécurité nocturne                                  |
 
 ## Ce que contient `.github/`
 
@@ -19,8 +19,8 @@ l'[index des docs](../README.fr.md).
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | [`workflows/ci.yml`](../../.github/workflows/ci.yml)                         | Lint, typecheck, tests unitaires, composants, intégration et e2e, la vérification fr/en des docs. Jeton en lecture seule | [CI](ci.fr.md)                                                         |
 | [`workflows/release.yml`](../../.github/workflows/release.yml)               | release-please à chaque push sur `staging` : la PR de version, puis le tag et la Release GitHub                          | [Releases](releases.fr.md)                                             |
-| [`workflows/claude-review.yml`](../../.github/workflows/claude-review.yml)   | La revue d'une PR par Claude, quand le label `review` est ajouté                                                         | [Claude sur GitHub](../ai/github-agents.fr.md#la-revue-de-pr)          |
-| [`workflows/security-sweep.yml`](../../.github/workflows/security-sweep.yml) | Le balayage de sécurité nocturne                                                                                         | [Claude sur GitHub](../ai/github-agents.fr.md#le-balayage-de-sécurité) |
+| [`workflows/claude-review.yml`](../../.github/workflows/claude-review.yml)   | La revue d'une PR par Claude, quand le label `review` est ajouté                                                         | [Claude sur GitHub](../ai/github-agents.md#la-revue-de-pr)          |
+| [`workflows/security-sweep.yml`](../../.github/workflows/security-sweep.yml) | Le balayage de sécurité nocturne                                                                                         | [Claude sur GitHub](../ai/github-agents.md#le-balayage-de-sécurité) |
 | [`dependabot.yml`](../../.github/dependabot.yml)                             | npm chaque lundi, GitHub Actions chaque mois, des PR vers `staging`                                                      | [Dependabot](dependabot.fr.md)                                         |
 | [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)                     | Décide si une PR a besoin des tests d'intégration et e2e                                                                 | [CI](ci.fr.md#changes--sauter-les-tests-lents)                         |
 | [`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)               | Transforme un passage Lighthouse en Summary et en annotations                                                            | [CI](ci.fr.md#lighthouse)                                              |
@@ -92,7 +92,7 @@ Un seul ruleset, **`staging and main`**, dans Settings → Rules → Rulesets :
 - **Repository admin est sur la liste de contournement**, pour les urgences ;
   un contournement est journalisé. L'app Claude ne peut pas le contourner.
   Comme le `gh` local de Claude tourne avec ton jeton d'admin, c'est le
-  [hook `guard-git`](../ai/hooks-and-settings.fr.md#guard-git) qui empêche
+  [hook `guard-git`](../ai/hooks-and-settings.md#guard-git) qui empêche
   Claude de merger ou de pousser sur ces branches.
 
 ### Réglages du dépôt
@@ -112,7 +112,7 @@ Un seul ruleset, **`staging and main`**, dans Settings → Rules → Rulesets :
 
 `ci.yml` et `release.yml` n'ont besoin d'aucun secret : ils utilisent
 `GITHUB_TOKEN`. Les workflows Claude ont aussi besoin de l'app GitHub Claude
-et du label `review` : voir [Claude sur GitHub](../ai/github-agents.fr.md#installation).
+et du label `review` : voir [Claude sur GitHub](../ai/github-agents.md#installation).
 
 ### Un changement de workflow prend effet sur `main`
 
@@ -134,4 +134,4 @@ amené sur `main`.
 | Un commit manque dans le CHANGELOG                            | Son message n'est pas Conventional, ou son type est masqué (`chore`, `docs`…). Voir [Releases](releases.fr.md)    |
 
 Les workflows Claude ont leur propre tableau dans
-[Claude sur GitHub](../ai/github-agents.fr.md#dépannage).
+[Claude sur GitHub](../ai/github-agents.md#dépannage).

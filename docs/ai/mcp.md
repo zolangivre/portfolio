@@ -1,61 +1,62 @@
-# Claude in the CMS (MCP)
+# Claude dans le CMS (MCP)
 
-**English** · [Français](mcp.fr.md)
+Le plugin MCP de Payload permet à un client MCP — Claude Code, Claude
+Desktop — de lire et de modifier directement le contenu du site, via
+`/api/mcp`. Il est configuré dans `src/payload.config.ts` (`mcpPlugin`).
 
-The Payload MCP plugin lets an MCP client — Claude Code, Claude Desktop —
-read and edit the site's content directly, through `/api/mcp`. It is
-configured in `src/payload.config.ts` (`mcpPlugin`).
+## Ce qu'il peut atteindre
 
-## What it can reach
+| Contenu                                                                                                            | Opérations            |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| Projets, journal, expériences, formations, témoignages, compétences, technologies, catégories, entreprises, écoles | lire, créer, modifier |
+| Les huit globals (hero, à propos, contact, navigation, pied de page, réglages, textes et visibilité des sections)  | lire, modifier        |
 
-| Content                                                                                                       | Operations           |
-| ------------------------------------------------------------------------------------------------------------- | -------------------- |
-| Projects, journal, experiences, education, testimonials, skills, technologies, categories, companies, schools | find, create, update |
-| The eight globals (hero, about, contact, navigation, footer, settings, section texts and visibility)          | find, update         |
+Pas de suppression. Ni les messages de contact (données personnelles des
+visiteurs), ni les comptes, ni les médias, ni les vidéos.
 
-No deletion. No contact messages (visitors' personal data), accounts, media or
-videos.
+**Tout ce que Claude écrit est un brouillon.** Dans les collections à
+brouillons et les globals, une création ou une modification MCP est
+enregistrée comme version brouillon (`src/hooks/mcpWritesAreDrafts.ts`), même
+si elle demande à publier : le site ne change pas tant que tu n'as pas relu
+le brouillon (aperçu en direct) et publié. Témoignages, compétences,
+technologies, catégories, entreprises et écoles n'ont pas de brouillons : une modification
+MCP y est en ligne aussitôt. MCP ne peut rien mettre à la corbeille non plus :
+`deletedAt` est retiré de toute écriture MCP.
 
-**Everything Claude writes is a draft.** In the collections with drafts and in
-the globals, an MCP create or update is saved as a draft version
-(`src/hooks/mcpWritesAreDrafts.ts`), even if it asks to publish: the live site
-doesn't change until you review the draft (Live Preview) and publish it.
-Testimonials, skills, technologies, categories, companies and schools have no
-drafts: an
-MCP edit there is live at once. MCP can't trash anything either: `deletedAt`
-is dropped from every MCP write.
+Bon à savoir :
 
-Good to know:
+- Une publication programmée publie la dernière version du document — y
+  compris un brouillon enregistré par Claude après la programmation. Relis
+  avant le passage du cron.
+- Claude lit la version publiée sauf s'il demande `draft: true` : dis-le-lui,
+  pour qu'il parte des brouillons en attente au lieu de les écraser.
+- Une modification MCP n'attend pas un document que tu as ouvert dans
+  l'admin (l'outil passe outre le verrou) : sur une collection à brouillons,
+  elle n'atterrit que dans un brouillon.
+- Supprimer un utilisateur supprime ses clés.
 
-- A scheduled publish publishes the document's latest version — a draft
-  Claude saved after you scheduled it included. Review before the cron runs.
-- Claude reads the published version unless it asks for `draft: true`: tell
-  it to, so it builds on pending drafts instead of overwriting them.
-- An MCP edit doesn't wait for a document you have open in the admin (the
-  tool overrides the lock): on a collection with drafts it only lands in a
-  draft.
-- Deleting a user deletes their keys.
+## Brancher Claude Code
 
-## Connect Claude Code
-
-1. In the admin (Site → **Clés d'API MCP**), create a key. It acts as your
-   user; tick what it may do — nothing is allowed by default.
-2. Enable "API key" on it and copy the key.
-3. Add the server to Claude Code:
+1. Dans l'admin (Site → **Clés d'API MCP**), crée une clé. Elle agit en ton
+   nom ; coche ce qu'elle peut faire — rien n'est permis par défaut.
+2. Active « API key » dessus et copie la clé.
+3. Ajoute le serveur à Claude Code :
 
    ```sh
    claude mcp add --transport http payload-portfolio http://localhost:3000/api/mcp \
-     --header "Authorization: Bearer <key>"
+     --header "Authorization: Bearer <clé>"
    ```
 
-   Use the staging or production URL to work on that environment. A key only
-   exists in the database it was created in: create one per environment.
+   Prends l'URL de staging ou de production pour travailler sur cet
+   environnement. Une clé n'existe que dans la base où elle a été créée : il
+   en faut une par environnement.
 
-   For staging or production, keep the server in this project's local scope
-   (the default, never `-s user`) and turn it off in `/mcp` when you're done.
-   Claude Code connects to every enabled server when a session starts, and
-   each connection is a cold start of a Vercel function: a server enabled for
-   every session spends the free plan's Fluid Active CPU even in sessions
-   that never touch the content.
+   Pour staging ou la production, garde le serveur dans le scope local du
+   projet (par défaut, jamais `-s user`) et désactive-le dans `/mcp` quand tu
+   as fini. Claude Code se connecte à chaque serveur activé au démarrage d'une
+   session, et chaque connexion est un démarrage à froid d'une fonction
+   Vercel : un serveur activé pour toutes les sessions consomme le Fluid
+   Active CPU du plan gratuit même dans les sessions qui ne touchent pas au
+   contenu.
 
-Revoke a key by deleting it, or untick "API key" on it.
+Pour révoquer une clé, supprime-la ou décoche « API key ».
