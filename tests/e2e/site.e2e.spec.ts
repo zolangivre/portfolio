@@ -78,7 +78,21 @@ test.describe('theme toggle', () => {
     // Left of the glass pane: nothing there but the header's fade.
     const box = await header.boundingBox()
     const edge = { height: box!.height, width: 16, x: 0, y: 0 }
-    const before = await brightness(page, edge)
+    // The header goes on settling after its fade reaches 1: measured at once,
+    // the strip read up to 2 points brighter than a moment later, enough to
+    // push a correct reveal past the threshold (CI: 5.0 and 5.24). Read it
+    // until two readings agree.
+    let before = await brightness(page, edge)
+    await expect
+      .poll(async () => {
+        const now = await brightness(page, edge)
+        const steady = Math.abs(now - before) < 0.5
+
+        before = now
+
+        return steady
+      })
+      .toBe(true)
 
     await page
       .getByRole('group', { name: 'Changer de thème' })

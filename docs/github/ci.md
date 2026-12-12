@@ -6,8 +6,13 @@
 its two helper scripts. Back to [GitHub](README.md).
 
 **Runs** on every push to `main` and `staging`, and on every pull request. A
-new push to the same branch cancels the run in progress. The token is
-read-only (`permissions: contents: read`), and no job uses a secret.
+new push to a pull request cancels its run in progress. A push to `staging`
+or `main` is never cancelled: each commit gets a concurrency group of its
+own, so the release-please merge (whose run skips every job) can't cancel or
+replace the run testing the merge before it. Every job has a timeout, about
+five times its usual length, and every action is pinned to a commit SHA
+(Dependabot bumps them). The token is read-only
+(`permissions: contents: read`), and no job uses a secret.
 
 ```mermaid
 flowchart LR
@@ -95,13 +100,32 @@ Locally: `bash .github/check-doc-pairs.sh origin/staging`.
 
 ## Integration tests
 
-A `postgres:16-alpine` service with the database of `.env.test`
+A `postgres:17-alpine` service (production's major version, on Neon) with the database of `.env.test`
 (`payload-portfolio-test`), so the suite runs with no CI-specific config. The
 database starts empty: the suite's global setup builds it with
 `payload migrate:fresh`, from the migrations alone. That also proves a fresh
 `payload migrate` (a new environment, a preview branch) still works. The
 suite refuses to start unless `DATABASE_URL` is a local database named
 `*-test`, and never reads `.env`.
+
+### Postgres 17 locally
+
+`docker-compose.yml` runs Postgres 17 too, on a new volume, `pgdata17`:
+Postgres 17 can't open the files of the old `pgdata` volume (16). To keep a
+local database, dump it from the old volume with a throwaway Postgres 16,
+then load it into the new one (`docker volume ls` gives the volume's exact
+name):
+
+```sh
+docker run --rm -d --name pg16 -p 5433:5432 -e POSTGRES_PASSWORD=postgres \
+  -v payload-portfolio_pgdata:/var/lib/postgresql/data postgres:16-alpine
+PGPASSWORD=postgres pg_dump -h localhost -p 5433 -U postgres payload-portfolio > local.sql
+docker stop pg16
+docker compose up -d postgres
+docker compose exec -T postgres psql -U postgres payload-portfolio < local.sql
+```
+
+Once it works, `docker volume rm payload-portfolio_pgdata`.
 
 ### The schema drift test
 

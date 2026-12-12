@@ -6,9 +6,14 @@
 ses deux scripts d'aide. Retour à [GitHub](README.fr.md).
 
 **Tourne** à chaque push sur `main` et `staging`, et sur chaque pull request.
-Un nouveau push sur la même branche annule le passage en cours. Le jeton est
-en lecture seule (`permissions: contents: read`), et aucun job n'utilise de
-secret.
+Un nouveau push sur une pull request annule son passage en cours. Un push sur
+`staging` ou `main` n'est jamais annulé : chaque commit a son propre groupe de
+concurrence, si bien que le merge de release-please (dont le passage saute
+tous les jobs) ne peut ni annuler ni remplacer le passage qui teste le merge
+d'avant. Chaque job a un délai maximal, environ cinq fois sa durée habituelle,
+et chaque action est figée sur un SHA de commit (Dependabot les monte). Le
+jeton est en lecture seule (`permissions: contents: read`), et aucun job
+n'utilise de secret.
 
 ```mermaid
 flowchart LR
@@ -100,13 +105,32 @@ En local : `bash .github/check-doc-pairs.sh origin/staging`.
 
 ## Tests d'intégration
 
-Un service `postgres:16-alpine` avec la base de `.env.test`
+Un service `postgres:17-alpine` (la version majeure de la production, sur Neon) avec la base de `.env.test`
 (`payload-portfolio-test`) : la suite tourne sans config propre à la CI. La
 base part vide : la mise en place globale de la suite la construit avec
 `payload migrate:fresh`, à partir des seules migrations. Ça prouve aussi
 qu'un `payload migrate` à neuf (un nouvel environnement, une branche de
 preview) marche toujours. La suite refuse de démarrer si `DATABASE_URL`
 n'est pas une base locale nommée `*-test`, et ne lit jamais `.env`.
+
+### Postgres 17 en local
+
+`docker-compose.yml` fait lui aussi tourner Postgres 17, sur un nouveau
+volume, `pgdata17` : Postgres 17 ne sait pas ouvrir les fichiers de l'ancien
+volume `pgdata` (16). Pour garder une base locale, exporte-la de l'ancien
+volume avec un Postgres 16 jetable, puis charge-la dans le nouveau
+(`docker volume ls` donne le nom exact du volume) :
+
+```sh
+docker run --rm -d --name pg16 -p 5433:5432 -e POSTGRES_PASSWORD=postgres \
+  -v payload-portfolio_pgdata:/var/lib/postgresql/data postgres:16-alpine
+PGPASSWORD=postgres pg_dump -h localhost -p 5433 -U postgres payload-portfolio > local.sql
+docker stop pg16
+docker compose up -d postgres
+docker compose exec -T postgres psql -U postgres payload-portfolio < local.sql
+```
+
+Une fois que tout marche : `docker volume rm payload-portfolio_pgdata`.
 
 ### Le test de dérive du schéma
 
