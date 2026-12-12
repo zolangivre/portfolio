@@ -156,7 +156,7 @@ jobs:
       - if: steps.decide.outputs.run == 'true'
         name: Sweep
         id: sweep
-        uses: anthropics/claude-code-action@d70510b174a1244958df0b03166a54912811f3e6 # v1.0.264
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         # pnpm loads a pnpmfile named on the command line (`--config.pnpmfile`)
         # for every command, `pnpm why` included, and runs it: a file the
         # agent may edit would become code run next to the token. The repo has
