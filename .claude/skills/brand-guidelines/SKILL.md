@@ -188,7 +188,9 @@ Bouncy and alive at the moments that matter, quiet everywhere else.
 - Reduced motion keeps fades and drops movement. Every CSS animation needs
   its `prefers-reduced-motion` rule; `motion` components are covered by
   `MotionProvider`.
-- For the craft of a new animation, load the `animate` skill.
+- For the craft of a new animation, load the `animate` skill. Where a general
+  motion skill disagrees with this section (a 300ms ceiling, no bounce), this
+  section wins on this site.
 
 ## 9. Backgrounds
 

@@ -60,7 +60,8 @@ Keep a task list (steps 0 to 4) and update it as you go.
 Read `.claude/skills/ship-plan/SKILL.md` and follow its steps 0 to 7 for
 plan `NNN`: branch from `staging`, tests first by test-writer, implement,
 verify, review by payload-reviewer / ui-reviewer, triage, commit and retire
-the plan. Skip its final "stop": this skill goes on.
+the plan. Skip step 7.5 (the push and the PR): steps 3 and 4 below come
+first.
 
 ## 3. Look at it
 
@@ -69,8 +70,9 @@ CSS, copy in the dictionary or the CMS fields it renders):
 
 1. Run the site on the branch. `:3000` may already belong to a running dev
    server or Docker container: check with `lsof -iTCP:3000 -sTCP:LISTEN`, and
-   use `pnpm dev -p 3100` if it's taken. Don't stop a server you didn't
-   start.
+   use `pnpm dev -p 3200` if it's taken. Port 3100 belongs to the e2e suite:
+   Playwright would reuse your dev server and test the wrong build and data.
+   Don't stop a server you didn't start.
 2. Look at every screen the change touches at 390px and 1280px, in light and
    dark mode, in fr and en. Use the browser tools if they're connected,
    otherwise Playwright's Chromium from `node_modules` (WebKit doesn't

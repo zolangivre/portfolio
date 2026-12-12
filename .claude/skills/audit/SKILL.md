@@ -98,9 +98,10 @@ All with `curl` and a little `node` to read the HTML:
 For each page, **mobile** first (`emulate` with a phone profile and slow
 4G), then desktop:
 
-- Lighthouse (`lighthouse_audit`): Performance score, LCP, CLS, TBT, Speed
-  Index.
-- A performance trace on the home and a project: the LCP element and what
+- A trace with a reload (`performance_start_trace`, then
+  `performance_stop_trace`): LCP and CLS. `lighthouse_audit` has no
+  Performance category.
+- In more depth on the home and a project: the LCP element and what
   delays it, layout shifts (CLS), long tasks, INP on an interaction (open
   the menu, switch the theme, swipe a shelf).
 - Network (`list_network_requests`): images too heavy or without
@@ -132,8 +133,8 @@ approve: the choice is the approval. Write the plan file anyway, since
 - One branch per theme: `fix/seo-…`, `fix/a11y-…`, `perf/…`.
 - Commits `fix(seo): …`, `fix(a11y): …`, `perf(…): …`.
 - After the fix, the same measure is taken again and given **before →
-  after** in the PR. For production, "after" is measured on the PR's Vercel
-  preview, or with `--local`.
+  after** in the PR. Vercel only deploys `staging` and `main`, so a PR has no
+  preview: take both measures with `--local`.
 
 ## Report
 

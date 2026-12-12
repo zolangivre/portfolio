@@ -72,7 +72,7 @@ flowchart LR
    accord.
 4. **Construire**, en suivant les étapes 0 à 7 de `/ship-plan`.
 5. **Regarder.** Si le changement se voit sur le site, il lance la branche
-   (sur 3100 si 3000 est pris ; il n'arrête jamais un serveur qu'il n'a pas
+   (sur 3200 si 3000 est pris ; il n'arrête jamais un serveur qu'il n'a pas
    lancé), regarde chaque écran touché à 390 et 1280px, en clair et en
    sombre, en fr et en en, et garde une capture par écran pour la PR. Les
    corrections rejoignent le commit tant qu'il n'est pas poussé.
@@ -280,7 +280,7 @@ l'onglet SEO, la connexion.
 
 Les mêmes vérifications que la CI, en local, sans rien modifier :
 
-1. `pnpm lint`
+1. `pnpm lint`, puis `pnpm knip` (fichiers, dépendances et exports inutilisés)
 2. `pnpm exec tsc --noEmit`
 3. `pnpm test:coverage` (échoue sous 90 %, il nomme les fichiers qui tirent
    vers le bas)
@@ -489,7 +489,7 @@ lance `payload migrate` sur la prod (voir [Releases](../github/releases.fr.md)).
 
 `/release verify`, après le merge, vérifie la prod : le build Vercel est
 `READY` pour la tête de `main`, `payload migrate` a appliqué chaque nouvelle
-migration (ou l'avait déjà fait, si un autre environnement partage la base),
+migration (la prod a sa propre base : un nom absent du log est à expliquer),
 aucune nouvelle erreur d'exécution, chaque page principale répond 200, la
 release GitHub existe. Si la prod est cassée, il le dit et explique comment
 revenir en arrière, mais ne le fait pas.

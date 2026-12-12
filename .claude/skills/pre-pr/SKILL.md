@@ -1,6 +1,6 @@
 ---
 name: pre-pr
-description: Run the same checks as CI (lint, typecheck, unit coverage, integration) plus the migration and generated-type checks before opening a pull request.
+description: Run the same checks as CI (lint, knip, typecheck, unit coverage, integration) plus the migration and generated-type checks before opening a pull request.
 disable-model-invocation: true
 argument-hint: '[--e2e]'
 ---
@@ -19,7 +19,8 @@ problem at once. Don't fix anything unless asked; report first.
 
 ## Steps
 
-1. **Lint**: `pnpm lint`
+1. **Lint**: `pnpm lint`, then `pnpm knip` (unused files, dependencies and
+   exports). CI runs both in its lint job.
 2. **Typecheck**: `pnpm exec tsc --noEmit`
 3. **Unit tests + coverage**: `pnpm test:coverage`. CI fails below the 90%
    thresholds in `vitest.config.mts`; report the numbers for any file that drags them down.
