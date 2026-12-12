@@ -148,7 +148,7 @@ A failing e2e test keeps a video, a screenshot and a full trace (DOM, network an
 
 ## Agent workflows
 
-Claude Code commands, review subagents and two GitHub workflows (a daily security sweep, a review on pull requests) help ship changes, upgrades and fixes. They propose, and never merge or deploy. How each one works, when to use it and how to set it up: [docs/ai/](docs/ai/README.md). Everything else that runs on its own (CI, Dependabot, releases, the git hook) is in [docs/](docs/README.md).
+Claude Code commands, review subagents and two GitHub workflows (a daily security sweep, a review on pull requests) help ship changes, upgrades and fixes. They propose, and never merge or deploy. How each one works, when to use it and how to set it up: [docs/ai/](docs/ai/README.md) (in French). Everything else that runs on its own (CI, Dependabot, releases, the git hook) is in [docs/](docs/README.md).
 
 ## Versioning
 

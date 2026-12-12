@@ -1,135 +1,147 @@
-# Subagents
+# Sous-agents
 
-**English** · [Français](subagents.fr.md)
+Les quatre agents de [`.claude/agents/`](../../.claude/agents/). Les
+commandes les lancent pour un second avis ; tu en appelles rarement un
+toi-même, mais c'est possible (« demande à payload-reviewer de relire cette
+branche »). Retour à la [vue d'ensemble](README.md).
 
-The four agents in [`.claude/agents/`](../../.claude/agents/). Commands launch
-them for a second opinion; you rarely call one yourself, though you can ("ask
-payload-reviewer to review this branch"). Back to the [overview](README.md).
+Chacun démarre avec un contexte neuf : il ne voit pas la conversation,
+seulement le diff, le plan s'il y en a un, et le dépôt. Il juge donc le
+changement par rapport au plan, pas le raisonnement qui l'a produit. Les
+quatre tournent sur Sonnet.
 
-Each starts with a fresh context: it doesn't see the conversation, only the
-diff, the plan if there is one, and the repo. So it judges the change against
-the plan, not the reasoning that produced it. All four run on Sonnet.
+| Agent                                   | Regarde             | Peut                                                | Lancé par                                                                    |
+| --------------------------------------- | ------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`test-writer`](#test-writer)           | La Target d'un plan | Écrire et lancer des tests, sous `tests/` seulement | `/ship-plan` (donc `/feature`), avant tout code                              |
+| [`payload-reviewer`](#payload-reviewer) | Le back             | Lire, `git`, `grep`, `migrate:status`               | `/ship-plan`, `/bug`, `/upgrade-payload`, `/security-sweep`, la revue GitHub |
+| [`ui-reviewer`](#ui-reviewer)           | Le front            | Lire, `git`, `grep`, lint, `tsc`                    | `/ship-plan`, `/bug`, `/security-sweep`, la revue GitHub                     |
+| [`webkit-reviewer`](#webkit-reviewer)   | Safari et iOS       | Lire, `git`, `grep`, lectures `gh`                  | `/ship-plan`, quand le diff touche ce que WebKit casse                       |
 
-| Agent                                   | Looks at        | Can                                      | Launched by                                                                    |
-| --------------------------------------- | --------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
-| [`test-writer`](#test-writer)           | A plan's Target | Write and run tests, under `tests/` only | `/ship-plan` (so `/feature`), before any code                                  |
-| [`payload-reviewer`](#payload-reviewer) | The back end    | Read, `git`, `grep`, `migrate:status`    | `/ship-plan`, `/bug`, `/upgrade-payload`, `/security-sweep`, the GitHub review |
-| [`ui-reviewer`](#ui-reviewer)           | The front end   | Read, `git`, `grep`, lint, `tsc`         | `/ship-plan`, `/bug`, `/security-sweep`, the GitHub review                     |
-| [`webkit-reviewer`](#webkit-reviewer)   | Safari and iOS  | Read, `git`, `grep`, `gh` reads          | `/ship-plan`, when the diff touches what WebKit breaks                         |
+Les trois reviewers suivent les mêmes règles : seulement des problèmes
+qu'ils peuvent montrer dans le code (ou dans un log de CI), pas de remarques
+de style, pas de conseils génériques. Chaque constat vient avec `fichier:ligne`,
+un scénario concret où ça casse, et le correctif. Rien n'a tenu ? Une ligne
+pour le dire. Ils ne modifient aucun fichier.
 
-The three reviewers share the same rules: only problems they can point to in
-the code (or a CI log), no style nits, no generic advice. Each finding comes
-with `file:line`, a concrete scenario where it breaks, and the fix. Nothing
-survived? One line saying so. They modify no file.
+## Quel reviewer pour quels fichiers
 
-## Which reviewer for which files
+Tiré de l'étape 5 de [`/ship-plan`](skills.md#ship-plan-nnn---local--dun-plan-à-une-pr),
+et utilisé aussi par la [revue GitHub](github-agents.md#la-revue-de-pr) :
 
-From [`/ship-plan`](skills.md#ship-plan-nnn---local-from-a-plan-to-a-pr) step
-5, also used by the [GitHub review](github-agents.md#the-pr-review):
+| Modifié                                                                                                                                                                                                                       | Reviewer           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `src/collections`, `src/globals`, `src/fields`, `src/hooks`, `src/lib/access.ts`, `src/lib/actions`, `src/lib/queries`, `src/lib/cache.ts`, `src/migrations`, `src/payload.config.ts`, `src/proxy.ts`                         | `payload-reviewer` |
+| `src/components`, `src/app/(frontend)`, tout `.css`, `src/lib/motion`, `src/lib/i18n`                                                                                                                                         | `ui-reviewer`      |
+| Animations ou view transitions, défilement ou étagères, l'en-tête ou le menu mobile, une modale ou la lightbox, la vidéo, le focus, du CSS avec `position`, `overflow`, `backdrop-filter`, des unités de viewport ou `:has()` | `webkit-reviewer`  |
+| Seulement de la doc, des tests ou de la CI                                                                                                                                                                                    | aucun              |
 
-| Changed                                                                                                                                                                                               | Reviewer           |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `src/collections`, `src/globals`, `src/fields`, `src/hooks`, `src/lib/access.ts`, `src/lib/actions`, `src/lib/queries`, `src/lib/cache.ts`, `src/migrations`, `src/payload.config.ts`, `src/proxy.ts` | `payload-reviewer` |
-| `src/components`, `src/app/(frontend)`, any `.css`, `src/lib/motion`, `src/lib/i18n`                                                                                                                  | `ui-reviewer`      |
-| Motion or view transitions, scrolling or shelves, the header or mobile menu, a modal or the lightbox, video, focus, CSS with `position`, `overflow`, `backdrop-filter`, viewport units or `:has()`    | `webkit-reviewer`  |
-| Only docs, tests or CI                                                                                                                                                                                | none               |
-
-The ones that apply run in parallel, in the same message. Their findings are
-then triaged by the session that called them: fixed, rejected with a reason,
-or deferred to the Backlog.
+Ceux qui s'appliquent tournent en parallèle, dans le même message. Leurs
+constats sont ensuite triés par la session qui les a appelés : corrigés,
+rejetés avec une raison, ou reportés dans le Backlog.
 
 ## `test-writer`
 
-Writes the tests a plan calls for, **from the Target, not from the
-implementation**: the code may not exist yet, and a test copied from it
-proves nothing. It reads the plan, copies the style of the existing tests,
-and reads source files only for their public surface.
+Écrit les tests qu'un plan demande, **à partir de la Target, pas de
+l'implémentation** : le code n'existe peut-être pas encore, et un test copié
+dessus ne prouve rien. Il lit le plan, reprend le style des tests existants,
+et ne lit les fichiers source que pour leur surface publique.
 
-It picks the lowest layer that can prove the Target:
+Il choisit la couche la plus basse qui peut prouver la Target :
 
-| Layer | Where                     | For                                                                                     |
-| ----- | ------------------------- | --------------------------------------------------------------------------------------- |
-| unit  | `tests/unit/*.spec.ts`    | pure logic in `src/lib`, `src/hooks`, `src/proxy.ts`, the sitemap; I/O mocked           |
-| int   | `tests/int/*.int.spec.ts` | real Payload: access rules (`overrideAccess: false`), schema, hooks against the DB      |
-| dom   | `tests/dom/*.spec.tsx`    | one component's state, ARIA, keyboard, in jsdom                                         |
-| e2e   | `tests/e2e/*.e2e.spec.ts` | visitor flows on the production build; seeded content in `fixtures.ts` and `prepare.ts` |
+| Couche | Où                        | Pour                                                                                                     |
+| ------ | ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| unit   | `tests/unit/*.spec.ts`    | la logique pure de `src/lib`, `src/hooks`, `src/proxy.ts`, le sitemap ; les I/O mockées                  |
+| int    | `tests/int/*.int.spec.ts` | le vrai Payload : règles d'accès (`overrideAccess: false`), schéma, hooks contre la base                 |
+| dom    | `tests/dom/*.spec.tsx`    | l'état, l'ARIA et le clavier d'un composant, dans jsdom                                                  |
+| e2e    | `tests/e2e/*.e2e.spec.ts` | les parcours visiteur sur le build de production ; le contenu de test dans `fixtures.ts` et `prepare.ts` |
 
-Rules: only under `tests/`, never `src/`; each test fails today for the
-reason the plan gives (it runs them and reads the message); elements found
-the way a visitor finds them (`getByRole`, `getByLabel`, French text); no
-snapshots, no `waitForTimeout`, no class-name assertions; coverage stays
-above 90% on `src/lib` and `src/hooks`; never the full e2e suite. What can't
-be tested (animation feel) goes in its "à vérifier à l'œil" list, which ends
-up in the PR.
+Règles : seulement sous `tests/`, jamais `src/` ; chaque test échoue
+aujourd'hui pour la raison que donne le plan (il les lance et lit le
+message) ; les éléments trouvés comme un visiteur les trouve (`getByRole`,
+`getByLabel`, texte français) ; ni snapshots, ni `waitForTimeout`, ni
+assertions sur des noms de classe ; la couverture reste au-dessus de 90 % sur
+`src/lib` et `src/hooks` ; jamais toute la suite e2e. Ce qui ne se teste pas
+(le ressenti d'une animation) va dans sa liste « à vérifier à l'œil », qui
+finit dans la PR.
 
 ## `payload-reviewer`
 
-The back end, starting from `git diff origin/staging...HEAD`, with the
-[`payload` skill](skills.md#payload) references at hand:
+Le back, à partir de `git diff origin/staging...HEAD`, avec les références
+du [skill `payload`](skills.md#payload) sous la main :
 
-1. **Access control.** The REST API is public and answers from the access
-   rules alone (GraphQL is disabled). Every collection and global has explicit access;
-   collections with `visibility` use `readPublicOrAuthenticated`; no
-   collection has a public `create`: visitors write `messages` through the
-   contact form's server action, which validates and caps input. Local API calls with request-derived input need
-   `overrideAccess: false`. Hooks that write pass `req` and don't loop.
-2. **Schema and migration drift.** Every config change that alters the DB
-   shape has a matching, registered migration, with a `down` that reverses it
-   and data copied before a column goes.
-3. **Cache and revalidation.** Every query in `src/lib/queries` lists, in its
-   cache tags, every slug its result inlines (a new relation means a new
-   tag). Rendered collections and globals have the revalidation hooks.
-4. **Queries, server actions, hooks.** `visibility: public` in list **and**
-   by-slug queries, `locale` in the query and the cache key, server actions
-   validated and capped, external services (Resend) that can't fail a save,
-   no `NEXT_PUBLIC_` secret, new env vars in `.env.example`.
+1. **Contrôle d'accès.** L'API REST est publique et répond d'après les
+   seules règles d'accès (GraphQL est désactivé). Chaque collection et global a un accès
+   explicite ; les collections avec `visibility` utilisent
+   `readPublicOrAuthenticated` ; aucune
+   collection n'a de `create` public : les visiteurs écrivent dans
+   `messages` via l'action serveur du formulaire, qui valide et plafonne les
+   entrées. Les appels à la Local
+   API avec des entrées venant de la requête demandent
+   `overrideAccess: false`. Les hooks qui écrivent passent `req` et ne
+   bouclent pas.
+2. **Dérive entre schéma et migrations.** Chaque changement de config qui
+   modifie la forme de la base a une migration correspondante et
+   enregistrée, avec un `down` qui l'annule et les données copiées avant
+   qu'une colonne disparaisse.
+3. **Cache et revalidation.** Chaque requête de `src/lib/queries` liste, dans
+   ses tags de cache, chaque slug que son résultat embarque (une nouvelle
+   relation, c'est un nouveau tag). Les collections et globals affichés ont
+   les hooks de revalidation.
+4. **Requêtes, actions serveur, hooks.** `visibility: public` dans la liste
+   **et** dans la requête par slug, `locale` dans la requête et dans la clé de
+   cache, les actions serveur validées et plafonnées, les services externes
+   (Resend) qui ne peuvent pas faire échouer un enregistrement, aucun secret
+   en `NEXT_PUBLIC_`, les nouvelles variables d'env dans `.env.example`.
 
 ## `ui-reviewer`
 
-The front end, starting from `git diff staging...HEAD` and the uncommitted
-changes, plus the plan if there is one (doing what the plan asks isn't a
-finding; missing its Target is):
+Le front, à partir de `git diff origin/staging...HEAD` et des modifications non
+commitées, plus le plan s'il y en a un (faire ce que le plan demande n'est
+pas un constat ; rater sa Target, si) :
 
-1. **Locales.** No hardcoded French or English in JSX, `aria-label`, `alt` or
-   `title`; new dictionary keys in both locales; dates and numbers in the
-   current locale.
-2. **Motion.** Durations and easings from `src/lib/motion/tokens.ts` and the
-   matching CSS custom properties, kept in sync; `transform` and `opacity`
-   only; no `scale(0)` entrances; a `prefers-reduced-motion` rule for every
-   CSS animation; hover effects inside `@media (hover: hover) and (pointer:
-fine)`.
-3. **Accessibility.** Real buttons and links, labels on icon-only controls,
-   visible focus, alts from Media.
-4. **Design direction.** Rounded and artistic, not technical: no monospace,
-   `//` prefixes or grid motifs, no radius under ~16px on cards and buttons,
-   Bagel Fat One only for the hero name and the logo, theme tokens rather
-   than hardcoded colours.
-5. **Server/client boundary.** `'use client'` only where needed; no client
-   component imports `payload`.
+1. **Langues.** Pas de français ou d'anglais en dur dans le JSX,
+   `aria-label`, `alt` ou `title` ; les nouvelles clés du dictionnaire dans
+   les deux langues ; dates et nombres dans la langue courante.
+2. **Mouvement.** Durées et courbes tirées de `src/lib/motion/tokens.ts` et
+   des propriétés CSS correspondantes, gardées en phase ; `transform` et
+   `opacity` seulement ; pas d'entrée en `scale(0)` ; une règle
+   `prefers-reduced-motion` pour chaque animation CSS ; les effets de survol
+   dans `@media (hover: hover) and (pointer: fine)`.
+3. **Accessibilité.** De vrais boutons et liens, un libellé sur les
+   contrôles à icône seule, un focus visible, les alt venant de Media.
+4. **Direction de design.** Arrondi et artistique, pas technique : pas de
+   monospace, de préfixes `//` ni de motifs de grille, pas de rayon sous
+   ~16px sur les cartes et les boutons, Bagel Fat One seulement pour le nom
+   du hero et le logo, des tokens de thème plutôt que des couleurs en dur.
+5. **Frontière serveur/client.** `'use client'` seulement là où il faut ;
+   aucun composant client n'importe `payload`.
 
 ## `webkit-reviewer`
 
-WebKit doesn't install on this Mac, so the `mobile-safari` Playwright
-project (iPhone 15, `mobile.e2e.spec.ts` and `navigation.e2e.spec.ts`) only
-runs on CI. This agent works from the code and from CI:
+WebKit ne s'installe pas sur ce Mac : le projet Playwright `mobile-safari`
+(iPhone 15, `mobile.e2e.spec.ts` et `navigation.e2e.spec.ts`) ne tourne
+qu'en CI. Cet agent travaille à partir du code et de la CI :
 
-1. **The diff**, for WebKit pitfalls: view transitions (Safari 18+, unique
-   names), `overflow: hidden` + `border-radius` over a composited child
-   (square corners without `isolation: isolate`), `-webkit-backdrop-filter`,
-   `100vh` under the iOS toolbar, `fixed`/`sticky` under a transformed
-   ancestor, safe-area insets, scroll-snap, feature support (the last two
-   Safari versions), video autoplay (`muted playsinline`), inputs under 16px
-   that zoom, sticky hover, Tab skipping links, `new Date('YYYY-MM-DD HH:mm')`.
-2. **CI**: the branch's latest run, `mobile-safari` failures and flakes, the
-   Playwright report and traces. Each is classed as an expected Safari
-   difference (the test adapts), a real WebKit bug (file and line), or
-   instability (see `/flaky`).
-3. **Coverage**: a phone path the diff touches that no `mobile-safari` spec
-   covers, with the test to add to `mobile.e2e.spec.ts`.
+1. **Le diff**, à la recherche des pièges WebKit : view transitions (Safari
+   18+, noms uniques), `overflow: hidden` + `border-radius` au-dessus d'un
+   enfant composité (coins carrés sans `isolation: isolate`),
+   `-webkit-backdrop-filter`, `100vh` sous la barre d'iOS, `fixed`/`sticky`
+   sous un ancêtre transformé, les marges de zone sûre, scroll-snap, le
+   support des fonctionnalités (les deux dernières versions de Safari),
+   l'autoplay vidéo (`muted playsinline`), les champs sous 16px qui zooment,
+   le survol qui reste collé, Tab qui saute les liens,
+   `new Date('YYYY-MM-DD HH:mm')`.
+2. **La CI** : le dernier passage de la branche, les échecs et instabilités
+   `mobile-safari`, le rapport et les traces Playwright. Chacun est classé en
+   différence Safari attendue (le test s'adapte), vrai bug WebKit (fichier et
+   ligne), ou instabilité (voir `/flaky`).
+3. **La couverture** : un parcours téléphone touché par le diff qu'aucune
+   spec `mobile-safari` ne couvre, avec le test à ajouter à
+   `mobile.e2e.spec.ts`.
 
-## Changing an agent
+## Modifier un agent
 
-The frontmatter sets its `name`, the `description` Claude reads to decide
-when to use it, its `tools` and its `model`. The body is its whole brief:
-edit it like code, in a PR. The GitHub review reads the agents from
-`staging`, so a change reaches it once merged.
+L'en-tête fixe son `name`, la `description` que Claude lit pour décider
+quand l'utiliser, ses `tools` et son `model`. Le corps est toute sa
+consigne : on le modifie comme du code, dans une PR. La revue GitHub lit les
+agents depuis `staging`, donc un changement l'atteint une fois mergé.

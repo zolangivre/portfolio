@@ -87,14 +87,14 @@ Then:
 
 ## 6. Checks, review, ship
 
-- Checks: `.claude/skills/pre-pr/SKILL.md` steps 1–4, 7 and 8, fixing what
+- Checks: `.claude/skills/pre-pr/SKILL.md` steps 1–4 and 7, fixing what
   fails (three attempts at most on the same failure, then stop and explain).
 - Review: launch **payload-reviewer** and/or **ui-reviewer** on the diff, as
   in step 5 of `.claude/skills/ship-plan/SKILL.md`, with the bug in two
   lines instead of a plan path. Fix what's real.
 - If the bug showed on the site, look at the fixed screen as in step 3 of
   `/feature`.
-- Ship: `.claude/skills/ship/SKILL.md` from step 3. The commit is a
+- Ship: `.claude/skills/ship-portfolio/SKILL.md` from step 3. The commit is a
   `fix(<scope>): …` and will be in the changelog. Its body says **the cause**,
   not just the symptom, and names the test that guards it.
 

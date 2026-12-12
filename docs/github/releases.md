@@ -92,7 +92,7 @@ A commit that reaches `staging` between 2 and 3 ships under the new version
 without being in its CHANGELOG. A migration that fails at 3 fails the
 production build, and the previous deployment stays live.
 
-[`/release`](../ai/skills.md#release-and-release-verify) prepares all of
+[`/release`](../ai/skills.md#release-et-release-verify) prepares all of
 this: what ships and what waits, staging green on CI and Vercel, every
 migration read, the release PR written, and the merge order. You merge.
 After the deploy, `/release verify` checks the build, the migrations, the

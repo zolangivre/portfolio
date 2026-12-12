@@ -7,21 +7,22 @@ configuration de Claude Code, GitHub Actions et les hooks git. Le site
 lui-même (stack, modèle de contenu, tests, déploiement) est décrit dans le
 [README principal](../README.fr.md).
 
-Chaque document existe en anglais et en français (`<nom>.fr.md`). La CI fait
-échouer une PR qui modifie une langue sans l'autre : voir
+Chaque document existe en anglais et en français (`<nom>.fr.md`), sauf le
+guide de Claude Code dans `ai/`, en français seulement. La CI fait échouer une
+PR qui modifie une langue sans l'autre : voir
 [la vérification fr/en des docs](github/ci.fr.md#docs-fren-synchronisées).
 
 ## Plan
 
-### Claude Code : [`ai/`](ai/README.fr.md)
+### Claude Code : [`ai/`](ai/README.md)
 
-| Document                                         | Couvre                                                                                                                                              | Où ça vit                                                                                  |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [Vue d'ensemble](ai/README.fr.md)                | Comment les pièces s'emboîtent, ce qui reste à faire à la main, le dossier `plans/`, ce qui consomme ton quota Claude                               |                                                                                            |
-| [Skills](ai/skills.fr.md)                        | Les 16 commandes (`/feature`, `/ship`, `/bug`, `/release`…) et les 2 skills que Claude charge tout seul (`payload`, `i18n-copy`), groupés par usage | [`.claude/skills/`](../.claude/skills/)                                                    |
-| [Sous-agents](ai/subagents.fr.md)                | `test-writer`, `payload-reviewer`, `ui-reviewer`, `webkit-reviewer` : ce que chacun lit, qui l'appelle                                              | [`.claude/agents/`](../.claude/agents/)                                                    |
-| [Hooks et réglages](ai/hooks-and-settings.fr.md) | Les 6 hooks qui encadrent les actions de Claude, les permissions, `CLAUDE.md` / `AGENTS.md`, Codex, les serveurs MCP                                | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/`](../.claude/hooks/) |
-| [Claude sur GitHub](ai/github-agents.fr.md)      | La revue de PR (label `review`) et le balayage de sécurité nocturne : déclencheurs, protections, installation, dépannage                            | [`.github/workflows/`](../.github/workflows/)                                              |
+| Document                                      | Couvre                                                                                                                                                                            | Où ça vit                                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Vue d'ensemble](ai/README.md)                | Comment les pièces s'emboîtent, ce qui reste à faire à la main, le dossier `plans/`, ce qui consomme ton quota Claude                                                             |                                                                                            |
+| [Skills](ai/skills.md)                        | Les 15 commandes (`/feature`, `/ship-portfolio`, `/bug`, `/release`…) et les 3 skills que Claude charge tout seul (`payload`, `i18n-copy`, `brand-guidelines`), groupés par usage | [`.claude/skills/`](../.claude/skills/)                                                    |
+| [Sous-agents](ai/subagents.md)                | `test-writer`, `payload-reviewer`, `ui-reviewer`, `webkit-reviewer` : ce que chacun lit, qui l'appelle                                                                            | [`.claude/agents/`](../.claude/agents/)                                                    |
+| [Hooks et réglages](ai/hooks-and-settings.md) | Les 6 hooks qui encadrent les actions de Claude, les permissions, `CLAUDE.md` / `AGENTS.md`, les serveurs MCP                                                                     | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/`](../.claude/hooks/) |
+| [Claude sur GitHub](ai/github-agents.md)      | La revue de PR (label `review`) et le balayage de sécurité nocturne : déclencheurs, protections, installation, dépannage                                                          | [`.github/workflows/`](../.github/workflows/)                                              |
 
 ### GitHub : [`github/`](github/README.fr.md)
 
@@ -39,16 +40,16 @@ s'installe, et pourquoi rien (à part toi) ne le contourne.
 
 ## Qui lance quoi
 
-| Déclencheur                                     | Ce qui tourne                                                                                                              |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Tu tapes une commande dans Claude Code          | Un skill : [`/feature`, `/ship`, `/release`…](ai/skills.fr.md)                                                             |
-| Claude modifie un fichier ou lance une commande | Les [hooks de Claude Code](ai/hooks-and-settings.fr.md#hooks) : garde-fou, formatage, types, tests liés                    |
-| Un commit, le tien ou celui de Claude           | Le [hook git `commit-msg`](git-hooks.fr.md)                                                                                |
-| Push ou PR                                      | La [CI](github/ci.fr.md) ; sur un push vers `staging`, [release-please](github/releases.fr.md)                             |
-| Tu ajoutes le label `review` à une PR           | [La revue de Claude](ai/github-agents.fr.md#la-revue-de-pr)                                                                |
-| Chaque nuit, 00:17 UTC                          | [Le balayage de sécurité](ai/github-agents.fr.md#le-balayage-de-sécurité) (Claude ne tourne que si les alertes ont changé) |
-| Chaque lundi                                    | [Les PR npm de Dependabot](github/dependabot.fr.md) (GitHub Actions : chaque mois)                                         |
-| Push sur `staging` ou `main`                    | Un déploiement Vercel, qui lance d'abord `payload migrate` ([`vercel.json`](../vercel.json))                               |
+| Déclencheur                                     | Ce qui tourne                                                                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Tu tapes une commande dans Claude Code          | Un skill : [`/feature`, `/ship-portfolio`, `/release`…](ai/skills.md)                                                   |
+| Claude modifie un fichier ou lance une commande | Les [hooks de Claude Code](ai/hooks-and-settings.md#hooks) : garde-fou, formatage, types, tests liés                    |
+| Un commit, le tien ou celui de Claude           | Le [hook git `commit-msg`](git-hooks.fr.md)                                                                             |
+| Push ou PR                                      | La [CI](github/ci.fr.md) ; sur un push vers `staging`, [release-please](github/releases.fr.md)                          |
+| Tu ajoutes le label `review` à une PR           | [La revue de Claude](ai/github-agents.md#la-revue-de-pr)                                                                |
+| Chaque nuit, 00:17 UTC                          | [Le balayage de sécurité](ai/github-agents.md#le-balayage-de-sécurité) (Claude ne tourne que si les alertes ont changé) |
+| Chaque lundi                                    | [Les PR npm de Dependabot](github/dependabot.fr.md) (GitHub Actions : chaque mois)                                      |
+| Push sur `staging` ou `main`                    | Un déploiement Vercel, qui lance d'abord `payload migrate` ([`vercel.json`](../vercel.json))                            |
 
 Rien dans cette liste ne merge de PR, ne déploie à la main ni n'écrit dans le
 CMS de production. Le merge reste toujours à toi.
