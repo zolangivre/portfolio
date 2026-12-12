@@ -95,7 +95,7 @@ du [skill `payload`](skills.md#payload) sous la main :
 
 ## `ui-reviewer`
 
-Le front, à partir de `git diff staging...HEAD` et des modifications non
+Le front, à partir de `git diff origin/staging...HEAD` et des modifications non
 commitées, plus le plan s'il y en a un (faire ce que le plan demande n'est
 pas un constat ; rater sa Target, si) :
 

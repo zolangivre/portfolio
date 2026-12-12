@@ -8,7 +8,7 @@ demande. Retour à la [vue d'ensemble](README.md).
 - [En un coup d'œil](#en-un-coup-dœil)
 - [Construire et livrer](#construire-et-livrer) : `/feature`, `/ship-plan`, `/bug`, `/flaky`, `/ship-son-of-amano`
 - [Base de données et Payload](#base-de-données-et-payload) : `/new-migration`, `/upgrade-payload`
-- [Vérifications et audits](#vérifications-et-audits) : `/pre-pr`, `/audit`, `/preview-check`, `/site-health`, `/content-audit`
+- [Vérifications et audits](#vérifications-et-audits) : `/pre-pr`, `/audit`, `/preview-check`, `/content-audit`
 - [Dépendances et sécurité](#dépendances-et-sécurité) : `/security-sweep`, `/triage-deps`
 - [Release](#release) : `/release`, `/release verify`
 - [Ménage](#ménage) : `/menage`
@@ -30,7 +30,7 @@ demande. Retour à la [vue d'ensemble](README.md).
 | Vérifier une branche avant d'ouvrir une PR                     | `/pre-pr` (ajouter `--e2e` pour les tests navigateur)       | Un rapport, aucune modification                       |
 | Auditer SEO, accessibilité et vitesse, puis corriger           | `/audit` (ou `/audit seo`, `/audit --local`)                | Un rapport ; puis une PR par correctif choisi         |
 | Regarder staging avant une release                             | `/preview-check` (ou `/preview-check local`)                | Des captures et un rapport dans `plans/`              |
-| Vérifier que la prod va bien                                   | `/site-health`                                              | Un rapport dans `plans/`                              |
+| Vérifier que la prod va bien                                   | `/audit health`                                             | Un rapport dans `plans/`                              |
 | Relire les textes fr/en du site                                | `/content-audit`                                            | Un fichier de textes dans `plans/`                    |
 | Traiter les alertes de sécurité                                | `/security-sweep`                                           | Un commit local, ou une PR quand c'est la CI          |
 | Trancher sur une PR Dependabot                                 | `/triage-deps 79`                                           | Un verdict, rien de mergé                             |
@@ -72,7 +72,7 @@ flowchart LR
    accord.
 4. **Construire**, en suivant les étapes 0 à 7 de `/ship-plan`.
 5. **Regarder.** Si le changement se voit sur le site, il lance la branche
-   (sur 3100 si 3000 est pris ; il n'arrête jamais un serveur qu'il n'a pas
+   (sur 3200 si 3000 est pris ; il n'arrête jamais un serveur qu'il n'a pas
    lancé), regarde chaque écran touché à 390 et 1280px, en clair et en
    sombre, en fr et en en, et garde une capture par écran pour la PR. Les
    corrections rejoignent le commit tant qu'il n'est pas poussé.
@@ -280,7 +280,7 @@ l'onglet SEO, la connexion.
 
 Les mêmes vérifications que la CI, en local, sans rien modifier :
 
-1. `pnpm lint`
+1. `pnpm lint`, puis `pnpm knip` (fichiers, dépendances et exports inutilisés)
 2. `pnpm exec tsc --noEmit`
 3. `pnpm test:coverage` (échoue sous 90 %, il nomme les fichiers qui tirent
    vers le bas)
@@ -297,11 +297,13 @@ d'un coup.
 
 ### `/audit [--local] [seo|a11y|perf] [chemin…]`
 
-Là où `/site-health` surveille la prod chaque semaine et compare, `/audit`
-creuse une fois, puis corrige. Sur la prod en lecture seule, ou avec
-`--local` sur le build de production avec contenu de test de la branche
-courante (http://localhost:3100). Pages par défaut, dans les deux langues :
-l'accueil, le premier projet, le journal et sa première entrée.
+Deux modes. Par défaut, `/audit` creuse une fois, puis corrige ; avec
+`health`, il fait le bilan hebdomadaire de la prod, en lecture seule (voir
+[plus bas](#audit-health-url-du-site)). Le mode par défaut tourne sur la
+prod en lecture seule, ou avec `--local` sur le build de production avec
+contenu de test de la branche courante (http://localhost:3100). Pages par
+défaut, dans les deux langues : l'accueil, le premier projet, le journal et
+sa première entrée.
 
 - **SEO** : `robots.txt`, un sitemap dont chaque URL répond 200, et par page :
   titre et description (uniques), `<html lang>`, une canonique égale à l'URL
@@ -345,16 +347,16 @@ mouvement. Avec `local`, il vérifie la branche courante sur le build avec
 contenu de test, pour la mise en page cassée seulement. Les captures vont
 dans `plans/.preview/`. Lecture seule.
 
-### `/site-health [URL du site]`
+### `/audit health [URL du site]`
 
-Un coup d'œil hebdomadaire à la prod, comparé au bilan précédent
-(`plans/.health/*.json`) :
+L'ancien `/site-health`, devenu un mode d'`/audit`. Un coup d'œil hebdomadaire
+à la prod, comparé au bilan précédent (`plans/.health/*.json`) :
 
 - **Vercel** : les derniers déploiements, les groupes d'erreurs d'exécution
   sur 7 jours (nouveaux ou connus), les pages vues cette semaine et la
   précédente ;
 - **pages et liens** avec
-  [`check-links.sh`](../../.claude/skills/site-health/check-links.sh) :
+  [`check-links.sh`](../../.claude/skills/audit/check-links.sh) :
   chaque page du sitemap (200, moins de 1,5 s) et chaque lien externe du
   contenu (un 403 ou 999 de LinkedIn et consorts ne prouve pas qu'un lien est
   mort) ;
@@ -487,7 +489,7 @@ lance `payload migrate` sur la prod (voir [Releases](../github/releases.fr.md)).
 
 `/release verify`, après le merge, vérifie la prod : le build Vercel est
 `READY` pour la tête de `main`, `payload migrate` a appliqué chaque nouvelle
-migration (ou l'avait déjà fait, si un autre environnement partage la base),
+migration (la prod a sa propre base : un nom absent du log est à expliquer),
 aucune nouvelle erreur d'exécution, chaque page principale répond 200, la
 release GitHub existe. Si la prod est cassée, il le dit et explique comment
 revenir en arrière, mais ne le fait pas.

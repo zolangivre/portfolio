@@ -96,7 +96,7 @@ output. Don't weaken a test to make it pass.
 
 ## 5. Review
 
-Pick the reviewers from `git diff --name-only staging...HEAD` plus uncommitted files:
+Pick the reviewers from `git diff --name-only origin/staging...HEAD` plus uncommitted files:
 
 - **payload-reviewer** (back end): `src/collections`, `src/globals`,
   `src/fields`, `src/hooks`, `src/lib/access.ts`, `src/lib/actions`,
@@ -111,8 +111,8 @@ Pick the reviewers from `git diff --name-only staging...HEAD` plus uncommitted f
 
 Launch the ones that apply **in the same message** so they run in parallel.
 They don't see this conversation, so each prompt says: the plan path, that the
-base is `staging`, and that the change isn't committed yet (`git diff HEAD`
-plus `git diff staging...HEAD`).
+base is `origin/staging`, and that the change isn't committed yet (`git diff HEAD`
+plus `git diff origin/staging...HEAD`).
 
 ## 6. Triage and fix
 
@@ -127,7 +127,7 @@ you fixed, and stop there: two rounds at most.
 
 ## 7. Deliver and retire the plan
 
-1. Read `.claude/skills/pre-pr/SKILL.md` and run its steps 1–4, 6 and 7.
+1. Read `.claude/skills/pre-pr/SKILL.md` and run its steps 1–4 and 7.
 2. Copy into `plans/README.md`, under `## Backlog` (create it if missing):
    every **Hors périmètre** item and every deferred finding, each with its
    `file:line` and a one-line why. They outlive the plan.

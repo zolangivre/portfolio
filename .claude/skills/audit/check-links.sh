@@ -33,7 +33,7 @@ urls() {
 
 check() {
   local kind=$1 url=$2 result
-  result=$(curl -sS -o /dev/null --max-time 20 -A 'Mozilla/5.0 (site-health)' \
+  result=$(curl -sS -o /dev/null --max-time 20 -A 'Mozilla/5.0 (audit-health)' \
     --proto '=http,https' \
     -w '%{http_code}\t%{time_total}' --url "$url" 2>/dev/null) || result=$'000\t0'
   printf '%s\t%s\t%s\n' "$kind" "$result" "$url"
