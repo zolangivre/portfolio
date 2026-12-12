@@ -14,7 +14,7 @@ between, go on without asking for confirmation, except for a real blocker
 
 The work itself runs through the existing loops, which you read and follow
 (they're user-invoked skills, so they can't be invoked from here):
-`/ship-plan` builds the change from a plan, `/ship` delivers it.
+`/ship-plan` builds the change from a plan, `/ship-son-of-amano` delivers it.
 
 Keep a task list (steps 0 to 4) and update it as you go.
 
@@ -28,7 +28,7 @@ Keep a task list (steps 0 to 4) and update it as you go.
 
 - The working tree must be clean (`plans/` is gitignored, so plans don't
   count). If it isn't, stop and ask what to do with those changes: ship them
-  first with `/ship`, or leave them. Never set them aside yourself (`stash`,
+  first with `/ship-son-of-amano`, or leave them. Never set them aside yourself (`stash`,
   `reset`, `checkout`).
 - `git fetch origin staging`.
 
@@ -85,7 +85,7 @@ say so in the report.
 
 ## 4. Ship
 
-Read `.claude/skills/ship/SKILL.md` and follow it from step 3 (the checks
+Read `.claude/skills/ship-son-of-amano/SKILL.md` and follow it from step 3 (the checks
 just ran): commits if anything is still uncommitted, push, PR into `staging`
 with the screenshots from step 3, CI followed until it's green.
 

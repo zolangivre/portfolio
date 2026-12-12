@@ -1,12 +1,12 @@
 # Skills
 
 Tous les skills de [`.claude/skills/`](../../.claude/skills/). Seize sont des
-commandes que tu tapes (`/feature`, `/ship`…) : elles ne tournent que quand
+commandes que tu tapes (`/feature`, `/ship-son-of-amano`…) : elles ne tournent que quand
 tu les lances. Trois sont chargés par Claude tout seul quand la tâche le
 demande. Retour à la [vue d'ensemble](README.md).
 
 - [En un coup d'œil](#en-un-coup-dœil)
-- [Construire et livrer](#construire-et-livrer) : `/feature`, `/ship-plan`, `/bug`, `/flaky`, `/ship`
+- [Construire et livrer](#construire-et-livrer) : `/feature`, `/ship-plan`, `/bug`, `/flaky`, `/ship-son-of-amano`
 - [Base de données et Payload](#base-de-données-et-payload) : `/new-migration`, `/upgrade-payload`
 - [Vérifications et audits](#vérifications-et-audits) : `/pre-pr`, `/audit`, `/preview-check`, `/site-health`, `/content-audit`
 - [Dépendances et sécurité](#dépendances-et-sécurité) : `/security-sweep`, `/triage-deps`
@@ -24,7 +24,7 @@ demande. Retour à la [vue d'ensemble](README.md).
 | Livrer un changement que tu as planifié                        | `/ship-plan 007` (`--local` pour s'arrêter avant le push)   | Une PR vers `staging`, CI verte                       |
 | Corriger un bug                                                | `/bug les dates des projets ont un mois d'avance`           | Une PR vers `staging`, CI verte                       |
 | Corriger un test instable                                      | `/flaky` (ou `/flaky e2e --repeat 20`)                      | Une PR vers `staging`, CI verte                       |
-| Livrer le travail en cours                                     | `/ship` (`--draft` pour une PR brouillon)                   | Une PR vers `staging`, CI verte                       |
+| Livrer le travail en cours                                     | `/ship-son-of-amano` (`--draft` pour une PR brouillon)      | Une PR vers `staging`, CI verte                       |
 | Modifier le schéma de la base                                  | `/new-migration add_project_tagline`                        | Un fichier de migration, prouvé par un migrate à neuf |
 | Mettre à jour Payload (ou réparer la PR Payload de Dependabot) | `/upgrade-payload 3.92.0` ou `/upgrade-payload 123`         | Une PR vers `staging`, CI verte                       |
 | Vérifier une branche avant d'ouvrir une PR                     | `/pre-pr` (ajouter `--e2e` pour les tests navigateur)       | Un rapport, aucune modification                       |
@@ -54,7 +54,7 @@ flowchart LR
   Q --> P[plan dans plans/,<br/>tu approuves]
   P --> S[boucle ship-plan :<br/>tests, code, vérifs, revue]
   S --> L[regarder les écrans :<br/>390 et 1280px,<br/>clair/sombre, fr/en]
-  L --> SH["/ship : PR,<br/>CI suivie"]
+  L --> SH["/ship-son-of-amano : PR,<br/>CI suivie"]
   SH --> M[tu relis<br/>et tu merges]
 ```
 
@@ -76,7 +76,7 @@ flowchart LR
    lancé), regarde chaque écran touché à 390 et 1280px, en clair et en
    sombre, en fr et en en, et garde une capture par écran pour la PR. Les
    corrections rejoignent le commit tant qu'il n'est pas poussé.
-6. **Livrer**, en suivant `/ship` à partir de l'étape 3.
+6. **Livrer**, en suivant `/ship-son-of-amano` à partir de l'étape 3.
 
 Il s'arrête et demande si le plan ne tient plus (une migration imprévue, un
 choix de design non tranché), après trois tentatives ratées sur le même
@@ -96,7 +96,7 @@ flowchart LR
   V --> R[reviewers]
   R -->|constats| I
   R --> C[commit,<br/>plan supprimé]
-  C --> SH["/ship : PR,<br/>CI suivie"]
+  C --> SH["/ship-son-of-amano : PR,<br/>CI suivie"]
 ```
 
 0. **Garde-fou** : arbre propre, le plan existe et n'est pas DONE, il a une
@@ -132,7 +132,7 @@ flowchart LR
    périmètre** et les constats reportés copiés dans le **Backlog** ; un commit
    Conventional dont le corps reprend le Problème, la Target, les fichiers de
    test et `Plan: NNN` ; puis le fichier du plan est supprimé. Sans
-   `--local`, il enchaîne avec `/ship` à partir de l'étape 4.
+   `--local`, il enchaîne avec `/ship-son-of-amano` à partir de l'étape 4.
 
 ### `/bug <description>` : d'un bug à une PR
 
@@ -188,16 +188,20 @@ Interdit : augmenter `retries`, `test.skip` / `test.fixme`, un timeout plus
 long sans savoir pourquoi il expire, changer l'app pour arranger un test. Le
 skill tient un tableau **Known cases**, mis à jour dans la même PR.
 
-### `/ship [--draft]` : du travail en cours à une PR
+### `/ship-son-of-amano [--draft]` : du travail en cours à une PR
 
 La dernière étape de `/feature`, `/ship-plan`, `/bug`, `/flaky` et
 `/upgrade-payload`, ou seule pour un correctif fait en conversation.
+
+Le nom évite la collision avec `/ship`, une commande intégrée à Claude Code
+qui ferait autre chose : taper `/ship` lance celle de Claude Code, pas ce
+skill.
 
 1. **Branche** : sur `staging` ou `main` avec des modifications, il crée
    `<type>/<slug>` et les garde. Des modifications sans rapport (un correctif
    et un changement de configuration) deviennent des branches et des PR
    séparées.
-2. **Vérifs** : les étapes 1–4, 7 et 8 de `/pre-pr`, plus chaque spec e2e
+2. **Vérifs** : les étapes 1–4 et 7 de `/pre-pr`, plus chaque spec e2e
    touchée. Ici il **corrige** les échecs, trois tentatives au plus.
 3. **Commits** : un par unité logique, fichiers ajoutés par chemin (jamais
    `-A`), messages en anglais au format Conventional. Les PR sont mergées avec
@@ -265,7 +269,7 @@ ce qui touche ce projet), `generate:types` et `generate:importmap` (une
 import map périmée casse l'admin), le test de dérive et la migration qu'il
 réclame, les corrections de code (les nouvelles API plutôt que des casts),
 toutes les vérifs e2e comprises, `payload-reviewer`, des commits séparés pour
-la migration, le code et les dépendances, et `/ship`. Le rapport liste ce
+la migration, le code et les dépendances, et `/ship-son-of-amano`. Le rapport liste ce
 qu'il faut vérifier après le déploiement de `staging` : `payload migrate` dans
 le log Vercel, l'envoi d'une image et d'une vidéo (R2), le texte riche,
 l'onglet SEO, la connexion.
@@ -284,10 +288,9 @@ Les mêmes vérifications que la CI, en local, sans rien modifier :
 5. `pnpm test:int` (demande le Postgres local)
 6. avec `--e2e` : `pnpm test:e2e`, dans Chromium et les projets mobiles en
    émulation Chromium (la CI lance le vrai WebKit)
-7. chaque message de commit au format Conventional
-8. un changement de schéma vient avec une migration enregistrée dans
+7. un changement de schéma vient avec une migration enregistrée dans
    `index.ts`
-9. `src/payload-types.ts` est à jour
+8. `src/payload-types.ts` est à jour
 
 Il continue après un échec, pour que le rapport liste tous les problèmes
 d'un coup.
@@ -493,7 +496,7 @@ revenir en arrière, mais ne le fait pas.
 
 ### `/menage [--dry-run]`
 
-Chaque `/feature`, `/bug` et `/ship` laisse une branche derrière lui, et le
+Chaque `/feature`, `/bug` et `/ship-son-of-amano` laisse une branche derrière lui, et le
 dépôt ne les supprime pas au merge. `/menage` liste les branches locales
 mergées (dans git, ou dont la PR a été mergée sur GitHub), les branches
 orphelines, les branches distantes des PR mergées ou fermées, les worktrees
@@ -561,17 +564,17 @@ Un skill qu'on tape ne peut pas être invoqué depuis un autre skill. Quand
 l'un s'appuie sur un autre, il lit son `SKILL.md` et suit les étapes qu'il
 nomme :
 
-| Skill              | Lit et suit                                                      | Lance                                                       |
-| ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------- |
-| `/feature`         | `/ship-plan` 0–7, puis `/ship` à partir de 3                     | via `/ship-plan`                                            |
-| `/ship-plan`       | `/new-migration` (schéma), `/pre-pr`, puis `/ship` à partir de 4 | `test-writer`, puis les reviewers qui correspondent au diff |
-| `/bug`             | `/feature` (garde-fou, regard), `/pre-pr`, `/ship` à partir de 3 | `payload-reviewer`, `ui-reviewer`                           |
-| `/flaky`           | `/bug` (une vraie course), `/ship` à partir de 1                 |                                                             |
-| `/upgrade-payload` | `/new-migration`, `/ship` à partir de 4                          | `payload-reviewer`                                          |
-| `/ship`            | `/pre-pr`, `/new-migration`                                      |                                                             |
-| `/audit`           | `/feature` à partir de 2, pour chaque correctif choisi           | via `/feature`                                              |
-| `/security-sweep`  |                                                                  | `payload-reviewer`, `ui-reviewer` si `src/` a changé        |
-| `/release`         | suggère `/triage-deps`, `/upgrade-payload`, `/preview-check`     |                                                             |
+| Skill                | Lit et suit                                                                   | Lance                                                       |
+| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `/feature`           | `/ship-plan` 0–7, puis `/ship-son-of-amano` à partir de 3                     | via `/ship-plan`                                            |
+| `/ship-plan`         | `/new-migration` (schéma), `/pre-pr`, puis `/ship-son-of-amano` à partir de 4 | `test-writer`, puis les reviewers qui correspondent au diff |
+| `/bug`               | `/feature` (garde-fou, regard), `/pre-pr`, `/ship-son-of-amano` à partir de 3 | `payload-reviewer`, `ui-reviewer`                           |
+| `/flaky`             | `/bug` (une vraie course), `/ship-son-of-amano` à partir de 1                 |                                                             |
+| `/upgrade-payload`   | `/new-migration`, `/ship-son-of-amano` à partir de 4                          | `payload-reviewer`                                          |
+| `/ship-son-of-amano` | `/pre-pr`, `/new-migration`                                                   |                                                             |
+| `/audit`             | `/feature` à partir de 2, pour chaque correctif choisi                        | via `/feature`                                              |
+| `/security-sweep`    |                                                                               | `payload-reviewer`, `ui-reviewer` si `src/` a changé        |
+| `/release`           | suggère `/triage-deps`, `/upgrade-payload`, `/preview-check`                  |                                                             |
 
 ## Anatomie d'un skill
 
@@ -582,7 +585,7 @@ côté. L'en-tête :
 ---
 name: ship
 description: … # ce que Claude lit pour décider quand le skill s'applique
-disable-model-invocation: true # ne tourne que quand tu tapes /ship
+disable-model-invocation: true # ne tourne que quand tu tapes /ship-son-of-amano
 argument-hint: '[--draft]' # affiché après le nom de la commande
 ---
 ```

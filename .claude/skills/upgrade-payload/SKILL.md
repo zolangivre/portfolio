@@ -1,6 +1,6 @@
 ---
 name: upgrade-payload
-description: Upgrade Payload (with the Next/React versions it requires) safely, from Dependabot's payload-next-react PR or by hand. Reads the release notes, regenerates types and import map, finds the columns Payload adds on its own with the schema drift test, writes the migration, runs every check, then ships it with /ship (PR into staging, CI followed). Never merges.
+description: Upgrade Payload (with the Next/React versions it requires) safely, from Dependabot's payload-next-react PR or by hand. Reads the release notes, regenerates types and import map, finds the columns Payload adds on its own with the schema drift test, writes the migration, runs every check, then ships it with /ship-son-of-amano (PR into staging, CI followed). Never merges.
 disable-model-invocation: true
 argument-hint: <Dependabot PR number | target Payload version, e.g. 3.91.0>
 ---
@@ -130,7 +130,7 @@ Commit in Conventional format, separately:
 - in a manual upgrade, `chore(deps): upgrade Payload to <version>` for
   `package.json`, the lockfile, the types and the import map.
 
-Then read `.claude/skills/ship/SKILL.md` and follow it from step 4 (the
+Then read `.claude/skills/ship-son-of-amano/SKILL.md` and follow it from step 4 (the
 checks and commits are done): push, PR into `staging` (on a Dependabot
 branch, its existing PR), CI followed until it's green. The merge stays with
 Zolan.

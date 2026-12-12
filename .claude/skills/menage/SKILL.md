@@ -9,7 +9,7 @@ argument-hint: '[--dry-run]'
 
 Arguments: `$ARGUMENTS`. `--dry-run`: the inventory only, nothing is deleted.
 
-Every `/feature`, `/bug` and `/ship` leaves a work branch behind, locally and
+Every `/feature`, `/bug` and `/ship-son-of-amano` leaves a work branch behind, locally and
 on GitHub (the repo doesn't delete branches on merge). This clears them once
 their PR is merged, without ever losing work that isn't pushed.
 
@@ -92,7 +92,3 @@ checking the pushed-commits rule.
 
 What was deleted, by category. What was kept and why (unpushed work, local
 changes, a closed PR's branch). The quiet PRs to look at.
-
-## Modèle des sous-agents
-
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "haiku"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.

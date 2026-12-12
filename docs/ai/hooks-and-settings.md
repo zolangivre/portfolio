@@ -129,9 +129,17 @@ locales que tous les workflows utilisent :
 
 - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm exec prettier`
 - `pnpm generate:types`, `pnpm generate:importmap`
-- `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
-- `pnpm payload migrate:status`
+- `pnpm test:unit`, `pnpm test:dom`, `pnpm test:e2e`, `pnpm test:int`,
+  `pnpm test:coverage`
+- `pnpm knip`, `pnpm payload migrate:status`
 - `gh pr view`, `gh pr checks`, `gh run view`, `gh run list`, `gh run watch`
+
+Il interdit aussi de lire les fichiers de secrets : `.env`, `.env.local`,
+`.env.*.local` et `.env.production*`. Les fichiers versionnés (`.env.example`,
+`.env.test`, `.env.e2e`) restent lisibles. Une règle `deny` passe avant toute
+autorisation, y compris en mode bypass ; `protect-files` refuse déjà de les
+modifier. La règle vise les outils de lecture de fichiers, pas le shell : un
+`cat .env` dans Bash n'est pas bloqué.
 
 Tout le reste demande, sauf si tu l'as autorisé dans
 `.claude/settings.local.json` : ton fichier à toi, ignoré par ton gitignore
@@ -146,11 +154,11 @@ propres `--allowedTools` et `--disallowedTools` exacts (voir
 
 ## Fichiers d'instructions
 
-| Fichier                        | Versionné                 | Lu par                               | Dit                                                                                                                                    |
-| ------------------------------ | ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](../../CLAUDE.md) | oui                       | Claude Code                          | Utiliser le skill `payload` de `.claude/skills/payload/`                                                                               |
-| `AGENTS.md`                    | non (ignoré par git)      | Les skills qui disent de le lire     | Le bloc qu'écrit `next dev` : cette version de Next.js diffère des données d'entraînement, lire d'abord `node_modules/next/dist/docs/` |
-| `plans/README.md`              | non (`plans/` est ignoré) | `/feature`, `/ship-plan`, les agents | Les **Décisions** contraignantes, le **Backlog**, les plans en cours                                                                   |
+| Fichier                        | Versionné                 | Lu par                               | Dit                                                                                                                                                                                                                             |
+| ------------------------------ | ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](../../CLAUDE.md) | oui                       | Claude Code, à chaque session        | Les règles valables partout : PR vers `staging` sans jamais merger, Conventional Commits, migrations à la main, fichiers générés, texte en deux langues, pas de WebKit en local, langue des docs, docs Next.js, skill `payload` |
+| `AGENTS.md`                    | oui                       | Les skills qui disent de le lire     | Le bloc qu'écrit `next dev` : cette version de Next.js diffère des données d'entraînement, lire d'abord `node_modules/next/dist/docs/`                                                                                          |
+| `plans/README.md`              | non (`plans/` est ignoré) | `/feature`, `/ship-plan`, les agents | Les **Décisions** contraignantes, le **Backlog**, les plans en cours                                                                                                                                                            |
 
 `next dev` réécrit son bloc dans `AGENTS.md` à chaque démarrage : le retirer
 d'un diff ne fait que le faire revenir.
