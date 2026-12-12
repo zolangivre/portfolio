@@ -19,7 +19,7 @@ ne déploie ni n'écrit dans le CMS de production tout seul.
 ```mermaid
 flowchart TB
   subgraph You["Toi, dans Claude Code"]
-    C["/feature, /ship-son-of-amano, /bug, /release…<br/>(skills que tu tapes)"]
+    C["/feature, /ship-portfolio, /bug, /release…<br/>(skills que tu tapes)"]
   end
   subgraph Claude["La session de Claude"]
     BG["payload, i18n-copy<br/>(skills chargés tout seuls)"]
@@ -37,7 +37,7 @@ flowchart TB
   W -->|mêmes skills et agents| SA
 ```
 
-- **Les skills que tu tapes** (`/feature`, `/ship-son-of-amano`, `/security-sweep`…) :
+- **Les skills que tu tapes** (`/feature`, `/ship-portfolio`, `/security-sweep`…) :
   chacun est un `SKILL.md` dans [`.claude/skills/`](../../.claude/skills/).
   Ils ne tournent que quand tu les tapes. Voir [Skills](skills.md).
 - **Les skills que Claude charge tout seul** : `payload` (la référence de
@@ -68,7 +68,7 @@ Presque toutes les commandes finissent pareil : une branche, une PR vers
 
 ```mermaid
 flowchart LR
-  R["/feature, /bug,<br/>/ship-plan, /flaky,<br/>/upgrade-payload"] --> S["/ship-son-of-amano :<br/>commits, push,<br/>PR vers staging"]
+  R["/feature, /bug,<br/>/ship-plan, /flaky,<br/>/upgrade-payload"] --> S["/ship-portfolio :<br/>commits, push,<br/>PR vers staging"]
   S --> CI[CI suivie,<br/>corrigée jusqu'au vert]
   CI --> M[tu relis<br/>et tu merges]
   M --> REL["/release :<br/>PR staging → main"]
@@ -100,7 +100,7 @@ Ce qui reste à toi, toujours :
 | `plans/NNN-<slug>.md`                     | toi, ou `/feature` | Un plan par changement, à partir de [`plan-template.md`](../../.claude/skills/ship-plan/plan-template.md) |
 | `plans/README.md`                         | toi, et les skills | **En cours** (plans en cours), **Backlog** (relevé mais pas planifié), **Décisions** (contraignantes)     |
 | `plans/textes-audit-<date>.md`            | `/content-audit`   | Les textes corrigés, prêts à coller dans l'admin                                                          |
-| `plans/sante-<date>.md`, `plans/.health/` | `/site-health`     | Le bilan hebdomadaire, et les chiffres pour la comparaison suivante                                       |
+| `plans/sante-<date>.md`, `plans/.health/` | `/audit health`    | Le bilan hebdomadaire, et les chiffres pour la comparaison suivante                                       |
 | `plans/.preview/<date>/`                  | `/preview-check`   | Les captures de staging et de la prod côte à côte                                                         |
 | `plans/.content-audit/`                   | `/content-audit`   | Les réponses de l'API et les paires fr/en lues                                                            |
 

@@ -94,7 +94,7 @@ Then:
   lines instead of a plan path. Fix what's real.
 - If the bug showed on the site, look at the fixed screen as in step 3 of
   `/feature`.
-- Ship: `.claude/skills/ship-son-of-amano/SKILL.md` from step 3. The commit is a
+- Ship: `.claude/skills/ship-portfolio/SKILL.md` from step 3. The commit is a
   `fix(<scope>): …` and will be in the changelog. Its body says **the cause**,
   not just the symptom, and names the test that guards it.
 

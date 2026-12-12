@@ -15,13 +15,13 @@ changes one language without the other: see
 
 ### Claude Code: [`ai/`](ai/README.md) (in French)
 
-| Document                                       | Covers                                                                                                                                                    | Lives in                                                                                   |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [Overview](ai/README.md)                       | How the pieces fit, what you still do by hand, the `plans/` folder, what uses your Claude quota                                                           |                                                                                            |
-| [Skills](ai/skills.md)                         | The 16 commands (`/feature`, `/ship-son-of-amano`, `/bug`, `/release`…) and the 2 skills Claude loads on its own (`payload`, `i18n-copy`), grouped by use | [`.claude/skills/`](../.claude/skills/)                                                    |
-| [Subagents](ai/subagents.md)                   | `test-writer`, `payload-reviewer`, `ui-reviewer`, `webkit-reviewer`: what each reads, who calls it                                                        | [`.claude/agents/`](../.claude/agents/)                                                    |
-| [Hooks and settings](ai/hooks-and-settings.md) | The 6 hooks that run around Claude's actions, permissions, `CLAUDE.md` / `AGENTS.md`, MCP servers                                                         | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/`](../.claude/hooks/) |
-| [Claude on GitHub](ai/github-agents.md)        | The PR review (`review` label) and the nightly security sweep: triggers, protections, setup, troubleshooting                                              | [`.github/workflows/`](../.github/workflows/)                                              |
+| Document                                       | Covers                                                                                                                                                                     | Lives in                                                                                   |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Overview](ai/README.md)                       | How the pieces fit, what you still do by hand, the `plans/` folder, what uses your Claude quota                                                                            |                                                                                            |
+| [Skills](ai/skills.md)                         | The 15 commands (`/feature`, `/ship-portfolio`, `/bug`, `/release`…) and the 3 skills Claude loads on its own (`payload`, `i18n-copy`, `brand-guidelines`), grouped by use | [`.claude/skills/`](../.claude/skills/)                                                    |
+| [Subagents](ai/subagents.md)                   | `test-writer`, `payload-reviewer`, `ui-reviewer`, `webkit-reviewer`: what each reads, who calls it                                                                         | [`.claude/agents/`](../.claude/agents/)                                                    |
+| [Hooks and settings](ai/hooks-and-settings.md) | The 6 hooks that run around Claude's actions, permissions, `CLAUDE.md` / `AGENTS.md`, MCP servers                                                                          | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/`](../.claude/hooks/) |
+| [Claude on GitHub](ai/github-agents.md)        | The PR review (`review` label) and the nightly security sweep: triggers, protections, setup, troubleshooting                                                               | [`.github/workflows/`](../.github/workflows/)                                              |
 
 ### GitHub: [`github/`](github/README.md)
 
@@ -41,7 +41,7 @@ installed, and why nothing (you excepted) gets around it.
 
 | Trigger                               | What runs                                                                                                  |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| You type a command in Claude Code     | A skill: [`/feature`, `/ship-son-of-amano`, `/release`…](ai/skills.md)                                     |
+| You type a command in Claude Code     | A skill: [`/feature`, `/ship-portfolio`, `/release`…](ai/skills.md)                                        |
 | Claude edits a file or runs a command | The [Claude Code hooks](ai/hooks-and-settings.md#hooks): guard, format, types, related tests               |
 | You (or Claude) commit                | The [`commit-msg` git hook](git-hooks.md)                                                                  |
 | Push or PR                            | [CI](github/ci.md); on a push to `staging`, [release-please](github/releases.md)                           |

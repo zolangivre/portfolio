@@ -58,6 +58,12 @@ test('the theme switches from the menu of a scrolled page', async ({ page }) => 
   await expect(header).toHaveAttribute('data-scrolled', 'true')
 
   await openButton(page).click()
+  // The drawer slides in sideways, and the two theme buttons sit side by
+  // side: a tap while it still moves can land on « Thème clair », which
+  // changes nothing (CI: the page stayed light). Tap once it's at rest.
+  await expect
+    .poll(() => page.locator('.site-header-nav').evaluate((nav) => getComputedStyle(nav).transform))
+    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
   await page
     .getByRole('group', { name: 'Changer de thème' })
     .getByRole('button', { name: 'Thème sombre' })

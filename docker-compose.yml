@@ -19,8 +19,11 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/payload-portfolio
 
+  # Same major version as production (Neon) and CI: 17. The data lives in
+  # pgdata17: Postgres 17 can't read the files of the old pgdata (16), see
+  # docs/github/ci.md for moving a local database across.
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: payload-portfolio
@@ -29,9 +32,9 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata17:/var/lib/postgresql/data
 
 volumes:
-  pgdata:
+  pgdata17:
   node_modules:
   next_cache:

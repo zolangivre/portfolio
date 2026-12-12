@@ -1,6 +1,6 @@
 ---
 name: flaky
-description: Hunt flaky tests — Playwright e2e (chromium, mobile-safari), Vitest unit and integration. Finds them in CI history (tests that passed on retry) and by local repetition, finds the cause (shared seeded data, timing, animation, cache, order), fixes the test or the app, and proves it by repetition. Never hides a flaky test behind retries or a skip. Ships the fix with /ship-son-of-amano. Example: /flaky, /flaky e2e --repeat 20.
+description: Hunt flaky tests — Playwright e2e (chromium, mobile-safari), Vitest unit and integration. Finds them in CI history (tests that passed on retry) and by local repetition, finds the cause (shared seeded data, timing, animation, cache, order), fixes the test or the app, and proves it by repetition. Never hides a flaky test behind retries or a skip. Ships the fix with /ship-portfolio. Example: /flaky, /flaky e2e --repeat 20.
 disable-model-invocation: true
 argument-hint: '[e2e|unit|int] [--repeat N]'
 ---
@@ -110,7 +110,7 @@ The fixed test passes **N times in a row** in the conditions where it failed
 `mobile-safari` fix is proven on CI: say so in the PR, and check the job's
 result there.
 
-Then ship with `.claude/skills/ship-son-of-amano/SKILL.md`, from step 1. Commit
+Then ship with `.claude/skills/ship-portfolio/SKILL.md`, from step 1. Commit
 `test(<scope>): …` with the cause in the body; `fix(<scope>): …` if it was
 the app, `ci: …` if it was the CI. Update **Known cases** in the same commit.
 
@@ -121,6 +121,7 @@ the app, `ci: …` if it was the CI. Update **Known cases** in the same commit.
 
 Add the flaky tests found but not fixed, with what's known of their cause.
 
-## Modèle des sous-agents
+## Subagents
 
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "sonnet"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.
+Work directly by default. Hand a subagent only a large, independent read (many
+changelogs, many CI logs), with `model: "sonnet"`, and don't redo its work.
