@@ -1,5 +1,5 @@
 ---
-name: ship-son-of-amano
+name: ship-portfolio
 description: Ship the work in progress — checks, Conventional Commits, push of a work branch, a PR into staging, then follow GitHub CI until it's green, fixing what fails. Never merges. Called at the end of /feature, /ship-plan and /upgrade-payload, or on its own.
 disable-model-invocation: true
 argument-hint: '[--draft]'
@@ -9,7 +9,7 @@ argument-hint: '[--draft]'
 
 Arguments: `$ARGUMENTS`. `--draft` opens the PR as a draft.
 
-Running `/ship-son-of-amano` is asking for the commits, the push and the PR. Zolan reviews
+Running `/ship-portfolio` is asking for the commits, the push and the PR. Zolan reviews
 and merges every PR into `staging`, then ships `staging → main` with
 `/release`. Your job ends at a PR whose CI is green.
 

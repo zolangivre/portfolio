@@ -1,6 +1,6 @@
 ---
 name: ship-plan
-description: Take one plan from plans/ through the whole agent loop (branch, tests first, implement, verify, independent review by subagents, fix, commit, retire the plan), then ship it with /ship-son-of-amano — push, PR into staging, CI followed until green. With --local, stops before pushing. Never merges.
+description: Take one plan from plans/ through the whole agent loop (branch, tests first, implement, verify, independent review by subagents, fix, commit, retire the plan), then ship it with /ship-portfolio — push, PR into staging, CI followed until green. With --local, stops before pushing. Never merges.
 disable-model-invocation: true
 argument-hint: <plan number, e.g. 007> [--local]
 ---
@@ -137,7 +137,7 @@ you fixed, and stop there: two rounds at most.
    One commit unless the plan has clearly separate steps.
 4. Once the commit has succeeded, delete the plan file and remove its row
    from the table in `plans/README.md`.
-5. With `--local`, stop here. Otherwise read `.claude/skills/ship-son-of-amano/SKILL.md`
+5. With `--local`, stop here. Otherwise read `.claude/skills/ship-portfolio/SKILL.md`
    and follow it from step 4 (the checks and the commit are done): push, PR
    into `staging`, CI followed until it's green. The PR body carries the
    report's tests and its "check by eye" list. Called from `/feature`, skip
@@ -150,5 +150,5 @@ you fixed, and stop there: two rounds at most.
 - Reviewer findings: fixed, rejected (why), deferred (now in the Backlog).
 - What a person must still check by eye: animation feel, mobile on a real
   device, dark mode, both locales.
-- The PR link and its CI state. With `--local`, say to run `/ship-son-of-amano` when
+- The PR link and its CI state. With `--local`, say to run `/ship-portfolio` when
   ready.

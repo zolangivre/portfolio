@@ -56,7 +56,7 @@ flowchart LR
 ## The PR template
 
 [`pull_request_template.md`](../../.github/pull_request_template.md) gives
-every PR body four sections. `/ship-son-of-amano` fills them in; fill them in by hand
+every PR body four sections. `/ship-portfolio` fills them in; fill them in by hand
 otherwise:
 
 1. **What and why**, for someone who didn't follow the work.

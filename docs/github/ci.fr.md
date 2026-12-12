@@ -184,4 +184,4 @@ gh run view <run-id> --log-failed | grep -iE -m20 "error|failed|✘|expected"
 Un échec d'infrastructure (téléchargement de police, registre npm, réseau,
 runner) qui est vert sur `staging` pour le même code mérite une relance
 (`gh run rerun <run-id> --failed`). S'il échoue encore, il est réel. C'est
-exactement ce que fait `/ship-son-of-amano` quand il suit la CI d'une PR.
+exactement ce que fait `/ship-portfolio` quand il suit la CI d'une PR.

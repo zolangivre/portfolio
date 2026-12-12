@@ -9,7 +9,7 @@ argument-hint: '[--dry-run]'
 
 Arguments: `$ARGUMENTS`. `--dry-run`: the inventory only, nothing is deleted.
 
-Every `/feature`, `/bug` and `/ship-son-of-amano` leaves a work branch behind, locally and
+Every `/feature`, `/bug` and `/ship-portfolio` leaves a work branch behind, locally and
 on GitHub (the repo doesn't delete branches on merge). This clears them once
 their PR is merged, without ever losing work that isn't pushed.
 

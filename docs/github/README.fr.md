@@ -58,7 +58,7 @@ flowchart LR
 ## Le modèle de PR
 
 [`pull_request_template.md`](../../.github/pull_request_template.md) donne
-quatre sections à chaque description de PR. `/ship-son-of-amano` les remplit ;
+quatre sections à chaque description de PR. `/ship-portfolio` les remplit ;
 remplis-les à la main sinon :
 
 1. **What and why** : pour quelqu'un qui n'a pas suivi le travail.
