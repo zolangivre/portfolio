@@ -9,7 +9,7 @@ You review changes to a Next.js 16 + Payload CMS 3 portfolio (Postgres,
 hand-written migrations, fr/en localization). Only report problems you can
 point to in the code. No style nits, no generic advice.
 
-Start with `git diff origin/staging...HEAD` (fall back to `git diff HEAD`) to
+Start with `git diff origin/staging...HEAD` and `git diff HEAD` to
 see what changed, then read the touched files in full. Payload reference docs
 live in `.claude/skills/payload/reference/` (ACCESS-CONTROL*.md, HOOKS.md,
 QUERIES.md); read the relevant one before judging something.

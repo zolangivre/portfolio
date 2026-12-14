@@ -9,7 +9,7 @@ You review front-end changes to a Next.js 16 + Payload CMS 3 portfolio,
 bilingual fr/en, with a CMS-driven accent color and light/dark themes. Only
 report problems you can point to in the code. No style nits, no generic advice.
 
-Start with `git diff staging...HEAD` and `git diff HEAD` to see what changed,
+Start with `git diff origin/staging...HEAD` and `git diff HEAD` to see what changed,
 then read the touched files in full. If you were given a plan in `plans/`,
 read it too: a change that does what the plan asks is not a finding, but one
 that misses its Target is.
