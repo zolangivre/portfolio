@@ -210,8 +210,9 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                 // Never taller than 70% of the screen: whole on a laptop, the
                 // width shrinking to keep the photo's proportions, centred.
                 className="mx-auto mt-8 block h-auto max-h-[70svh] w-auto max-w-full rounded-card bg-surface"
+                fetchPriority="high"
                 height={coverImage?.height ?? 900}
-                priority
+                loading="eager"
                 sizes="(min-width: 1200px) 1160px, 100vw"
                 src={imageUrl}
                 width={coverImage?.width ?? 1600}

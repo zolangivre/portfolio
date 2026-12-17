@@ -19,3 +19,27 @@ export async function openMenuIfCollapsed(page: Page) {
 
 export const primaryNav = (page: Page) =>
   page.getByRole('navigation', { name: 'Navigation principale' })
+
+/**
+ * What is still hidden in the home page's hero: faded out (itself or a parent),
+ * or a letter of the name not typed yet. Empty once its entrance is over.
+ */
+export const hiddenInHero = (page: Page) =>
+  page.evaluate(() => {
+    const fadedOut = (element: Element) => {
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        if (getComputedStyle(node).opacity !== '1') {
+          return true
+        }
+      }
+
+      return false
+    }
+    const name = document.querySelector('#hero-title')!
+
+    return [name, ...name.querySelectorAll('*'), ...document.querySelectorAll('.hero-rise')]
+      .filter(
+        (element) => fadedOut(element) || getComputedStyle(element).color === 'rgba(0, 0, 0, 0)',
+      )
+      .map((element) => element.outerHTML)
+  })

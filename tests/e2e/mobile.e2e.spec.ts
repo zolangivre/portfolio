@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { journalEntries, projects } from './fixtures'
-import { primaryNav } from './ui'
+import { hiddenInHero, primaryNav } from './ui'
 
 /**
  * Runs in the mobile project only (an iPhone on WebKit, see
@@ -103,3 +103,10 @@ for (const path of [
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+// The hero's entrance is CSS alone: WebKit has to play it to the end too.
+test('the hero of the home page finishes its entrance', async ({ page }) => {
+  await page.goto('/fr')
+
+  await expect.poll(() => hiddenInHero(page)).toEqual([])
+})

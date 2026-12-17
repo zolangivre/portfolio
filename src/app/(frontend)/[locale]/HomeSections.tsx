@@ -67,13 +67,13 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
   return (
     <>
       {sections?.hero !== false ? (
-        <Reveal>
-          <HeroSection
-            fallbackTitle={dictionary.hero.fallbackTitle}
-            hero={hero}
-            settings={settings}
-          />
-        </Reveal>
+        // No <Reveal>: it would hide the hero until hydration. Its entrance is
+        // in CSS, see HeroSection.
+        <HeroSection
+          fallbackTitle={dictionary.hero.fallbackTitle}
+          hero={hero}
+          settings={settings}
+        />
       ) : null}
       {sections?.projects !== false ? (
         <Reveal>
