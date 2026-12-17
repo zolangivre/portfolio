@@ -23,7 +23,8 @@ type FrameProps = {
   /** Blurred previews (Payload, see placeholder.ts), light and dark. */
   placeholder?: string | null
   darkPlaceholder?: string | null
-  priority?: boolean
+  /** The page's opener: fetched first, not when it scrolls into view. */
+  eager?: boolean
   src: string
   videoLabels: MockupVideoLabels
   width: number
@@ -38,8 +39,8 @@ type MockupMediaProps = FrameProps & {
 /**
  * What fills the frame: a capture, or a screen recording of the project
  * walking through itself. Both honour the light/dark pair — only the variant
- * the current theme shows is marked `priority`, so a hidden twin never
- * competes with the real LCP image for early bandwidth.
+ * shown by default is fetched first (`eager`), so a hidden twin never competes
+ * with the real LCP image for early bandwidth.
  */
 function MockupMedia({
   alt,
@@ -47,10 +48,10 @@ function MockupMedia({
   compact,
   darkPlaceholder,
   darkSrc,
+  eager,
   height,
   mimeType,
   placeholder,
-  priority,
   sizes,
   src,
   videoLabels,
@@ -98,7 +99,7 @@ function MockupMedia({
         alt={alt}
         className={`${visibility} ${className}`}
         height={height}
-        priority={isLight ? priority : undefined}
+        {...(isLight && eager ? { fetchPriority: 'high', loading: 'eager' } : {})}
         sizes={sizes}
         src={mediaSrc}
         width={width}
@@ -306,7 +307,8 @@ type DeviceMockupProps = {
   frame: MockupFrame
   image?: MediaRelation
   imageDark?: MediaRelation
-  priority?: boolean
+  /** This device is the page's largest image: fetch it first. */
+  eager?: boolean
   /**
    * Shared by the card and the page of one project: navigating between them,
    * the browser morphs this device from one into the other.
@@ -327,11 +329,11 @@ type DeviceMockupProps = {
  * dimensions instead of silently falling back to the light slot's.
  */
 export function DeviceMockup({
+  eager,
   fallbackAlt,
   frame,
   image,
   imageDark,
-  priority,
   transitionName,
   variant = 'page',
   videoLabels,
@@ -361,7 +363,7 @@ export function DeviceMockup({
       height={primary.height ?? height}
       mimeType={primary.mimeType}
       placeholder={'placeholder' in primary ? primary.placeholder : null}
-      priority={priority}
+      eager={eager}
       src={src}
       videoLabels={videoLabels}
       width={primary.width ?? width}

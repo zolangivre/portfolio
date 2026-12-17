@@ -212,6 +212,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                 <span className="sm:hidden">
                   <ProjectLogo
                     className="h-10 max-w-32"
+                    eager
                     image={project.coverImage}
                     imageDark={project.coverImageDark}
                     size={128}
@@ -262,6 +263,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                 <span className="hidden shrink-0 self-center sm:block">
                   <ProjectLogo
                     className="h-24 max-w-56 lg:h-28 lg:max-w-64"
+                    eager
                     image={project.coverImage}
                     imageDark={project.coverImageDark}
                     size={256}
@@ -277,11 +279,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
             empty box. Plain <Image> for the cover for the same reason. */}
           {mockupFrame && mockupUrl ? (
             <DeviceMockup
+              eager
               fallbackAlt={project.title}
               frame={mockupFrame}
               image={project.mockupImage}
               imageDark={project.mockupImageDark}
-              priority
               transitionName={`project-media-${project.slug}`}
               videoLabels={{
                 pause: dictionary.video.pauseLabel,
@@ -299,8 +301,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                   <Image
                     alt={imageAlt}
                     className={`h-full w-full object-contain${darkImageUrl ? ' dark:hidden' : ''}`}
+                    fetchPriority="high"
                     height={900}
-                    priority
+                    loading="eager"
                     sizes="(min-width: 1200px) 1160px, 100vw"
                     src={imageUrl}
                     width={1600}

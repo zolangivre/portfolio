@@ -7,8 +7,8 @@ type AnimatedTitleProps = {
 }
 
 /**
- * Reuses the homepage Hero's title entrance (character-by-character
- * typewriter + blinking cursor, src/hooks/useTypewriter.ts) on a plain `h1`
+ * The same entrance as the homepage Hero's name (character-by-character
+ * typewriter + blinking cursor), run by src/hooks/useTypewriter.ts on a plain `h1`
  * — no `id`/class beyond what the caller already had, so it keeps inheriting
  * the ordinary h1 rule in styles.css rather than Hero's special
  * `#hero-title` display-font override. Used by project/journal detail pages,

@@ -82,7 +82,44 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withSentryConfig(withPayload(nextConfig, { devBundleServerPackages: false }), {
+const COLOR_SCHEME_HINT = 'Sec-CH-Prefers-Color-Scheme'
+
+/**
+ * withPayload asks every route for the visitor's colour scheme (`Accept-CH`,
+ * `Critical-CH`, `Vary`), which only the admin reads, to pick its theme on the
+ * server. `Critical-CH` makes Chrome drop its first request and send it again
+ * with the hint, so on the site it cost a first visit a round trip for
+ * nothing: keep the three headers on the admin alone.
+ */
+function withAdminOnlyColorSchemeHint(config: NextConfig): NextConfig {
+  return {
+    ...config,
+    headers: async () => {
+      const rules = (await config.headers?.()) ?? []
+
+      return rules.flatMap((rule) => {
+        const hints = rule.headers.filter(({ value }) => value === COLOR_SCHEME_HINT)
+
+        if (hints.length === 0) {
+          return [rule]
+        }
+
+        const others = rule.headers.filter(({ value }) => value !== COLOR_SCHEME_HINT)
+
+        return [
+          ...(others.length > 0 ? [{ ...rule, headers: others }] : []),
+          { ...rule, headers: hints, source: '/admin/:path*' },
+        ]
+      })
+    },
+  }
+}
+
+const payloadConfig = withAdminOnlyColorSchemeHint(
+  withPayload(nextConfig, { devBundleServerPackages: false }),
+)
+
+export default withSentryConfig(payloadConfig, {
   org: 'zolan-givre-organisation',
   project: 'portfolio',
   // Uploads the source maps so errors show the real code. Without the token
