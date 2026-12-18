@@ -1425,11 +1425,40 @@
     .nav-scrim[data-open='true'] {
       pointer-events: auto;
     }
+  }
 
+  /* A finger needs a 44px target wherever the pointer is coarse (an iPad in
+   landscape too), not only on a narrow screen; a mouse keeps the compact
+   sizes at any width. */
+  @media (pointer: coarse), (pointer: none) {
     .language-switcher-item,
     .theme-toggle-item {
       min-height: 44px;
       min-width: 44px;
+    }
+
+    .category-filter-item {
+      min-height: 44px;
+    }
+
+    /* Padding up to a 44px box rather than a min-height: the hover underline
+     then sits at a fixed distance from the last line, 0.3rem under it, even
+     when a long address wraps. */
+    .site-footer a {
+      --tap-pad: max(0px, calc((44px - 1lh) / 2));
+
+      padding-block: var(--tap-pad);
+    }
+
+    .site-footer a::after {
+      bottom: calc(var(--tap-pad) - 0.3rem);
+    }
+
+    /* The dot row keeps its 24px height; only the hit area grows to 44px. */
+    .shelf-dot::after {
+      content: '';
+      inset: -10px 0;
+      position: absolute;
     }
   }
 
@@ -2437,8 +2466,9 @@
   }
 
   /* Copy button beside the contact email (CopyButton.tsx). */
-  /* Just the icon: no fill, no outline. The box around it stays a full
-     2.5rem so it's still an easy target for a thumb. */
+  /* Just the icon: no fill, no outline. The box around it is a full 44px
+     so it's an easy target for a thumb; the negative margin keeps it taking
+     the 2.5rem it always did in the row. */
   .copy-button {
     align-items: center;
     background: none;
@@ -2447,13 +2477,14 @@
     color: var(--fg-muted);
     cursor: pointer;
     display: inline-flex;
-    height: 2.5rem;
+    height: 2.75rem;
     justify-content: center;
+    margin: -0.125rem;
     padding: 0;
     transition:
       color var(--duration-fast) ease,
       scale var(--duration-ui) var(--ease-bounce);
-    width: 2.5rem;
+    width: 2.75rem;
   }
 
   .copy-button:hover {
@@ -2541,8 +2572,8 @@
     }
   }
 
-  /* Each dot is a 24px target around a 6px mark; the current one stretches
-   into a short bar, as on iOS. */
+  /* Each dot is a 24px target around a 6px mark (WCAG 2.5.8); the current
+   one stretches into a short bar, as on iOS. */
   .shelf-dot {
     align-items: center;
     background: none;
@@ -2551,8 +2582,9 @@
     display: inline-flex;
     height: 1.5rem;
     justify-content: center;
-    min-width: 1.25rem;
+    min-width: 1.5rem;
     padding: 0;
+    position: relative;
   }
 
   .shelf-dot::before {
@@ -2658,10 +2690,6 @@
     .site-footer-inner {
       align-items: flex-start;
       flex-direction: column;
-    }
-
-    .category-filter-item {
-      min-height: 44px;
     }
 
     h1 {

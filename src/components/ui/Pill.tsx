@@ -6,10 +6,10 @@ const BASE =
   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-label uppercase'
 
 const TONES: Record<PillTone, string> = {
-  accent: 'border-accent-soft-border bg-accent-soft text-accent',
+  accent: 'border-accent-soft-border bg-accent-soft text-accent-ink',
   neutral: 'border-border bg-surface text-fg-muted',
   // Sits on top of a cover image, so it needs an opaque-ish backing.
-  floating: 'border-accent-soft-border bg-bg-elevated/90 text-accent backdrop-blur-sm',
+  floating: 'border-accent-soft-border bg-bg-elevated/90 text-accent-ink backdrop-blur-sm',
 }
 
 const INTERACTIVE = 'transition hover:scale-105 hover:border-accent-soft-border hover:text-fg'

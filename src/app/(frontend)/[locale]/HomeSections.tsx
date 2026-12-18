@@ -74,7 +74,11 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
           hero={hero}
           settings={settings}
         />
-      ) : null}
+      ) : (
+        // The hero carries the page's h1; without it, every section opens on
+        // an h2, so the page still gets one, for screen readers only.
+        <h1 className="sr-only">{settings?.name || dictionary.meta.fallbackName}</h1>
+      )}
       {sections?.projects !== false ? (
         <Reveal>
           <ProjectsSection

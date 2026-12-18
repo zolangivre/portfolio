@@ -7,6 +7,7 @@ import Video from 'yet-another-react-lightbox/plugins/video'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import 'yet-another-react-lightbox/styles.css'
 
+import type { Dictionary } from '@/lib/i18n/dictionary'
 import { isVideo } from '@/lib/media'
 
 import { FadeImage } from './FadeImage'
@@ -138,19 +139,11 @@ function runMorph(update: () => void | Promise<void>): Promise<void> {
 
 type MediaGalleryProps = {
   ariaLabel?: string
-  closeLabel: string
   images: GalleryImage[]
-  nextLabel: string
-  previousLabel: string
+  labels: Dictionary['lightbox']
 }
 
-export function MediaGallery({
-  ariaLabel,
-  closeLabel,
-  images,
-  nextLabel,
-  previousLabel,
-}: MediaGalleryProps) {
+export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
   const [index, setIndex] = useState(-1)
   // While a morph runs the lightbox drops its own opening scale (see
   // .yarl__portal.is-morphing): the photo is already travelling into place.
@@ -304,7 +297,20 @@ export function MediaGallery({
         // so dismissing is a throw rather than a hunt for the close button.
         controller={{ closeOnPullDown: true }}
         index={index}
-        labels={{ Close: closeLabel, Next: nextLabel, Previous: previousLabel }}
+        // Every string the lightbox and its Zoom plugin announce; anything left
+        // out is read in English, whatever the page's language.
+        labels={{
+          Carousel: labels.carouselRole,
+          Close: labels.closeLabel,
+          Lightbox: labels.dialogLabel,
+          Next: labels.nextLabel,
+          'Photo gallery': labels.galleryLabel,
+          Previous: labels.previousLabel,
+          Slide: labels.slideRole,
+          'Zoom in': labels.zoomInLabel,
+          'Zoom out': labels.zoomOutLabel,
+          '{index} of {total}': labels.slideCounter,
+        }}
         on={{
           exiting: onExiting,
           view: ({ index: viewed }) => {
