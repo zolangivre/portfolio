@@ -248,7 +248,6 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
               <Divider />
               <Reveal>
                 <MediaGallery
-                  closeLabel={dictionary.lightbox.closeLabel}
                   images={gallery.map((media) => ({
                     id: `media-${media.id}`,
                     src: getImageSrc(media) ?? '',
@@ -258,8 +257,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                     width: media.width ?? undefined,
                     height: media.height ?? undefined,
                   }))}
-                  nextLabel={dictionary.lightbox.nextLabel}
-                  previousLabel={dictionary.lightbox.previousLabel}
+                  labels={dictionary.lightbox}
                 />
               </Reveal>
             </>

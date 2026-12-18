@@ -13,6 +13,7 @@ import { getPayload, type CollectionSlug } from 'payload'
 import { textToLexicalParagraphs } from '../../src/lib/richText'
 import { assertTestDatabase, loadTestEnv } from '../helpers/testDatabase'
 import {
+  contactEmail,
   contactSuccess,
   editor,
   hero,
@@ -87,7 +88,7 @@ for (const locale of ['fr', 'en'] as const) {
   })
   await payload.updateGlobal({
     context,
-    data: { _status: 'published', profession: profession[locale] },
+    data: { _status: 'published', contactEmail, profession: profession[locale] },
     locale,
     slug: 'settings',
   })

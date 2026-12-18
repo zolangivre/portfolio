@@ -30,7 +30,9 @@ export function TestimonialCard({ dictionary, testimonial }: TestimonialCardProp
           lessLabel={dictionary.testimonials.readLessLabel}
           moreLabel={dictionary.testimonials.readMoreLabel}
         >
-          “{testimonial.quote}”
+          {dictionary.testimonials.openQuote}
+          {testimonial.quote}
+          {dictionary.testimonials.closeQuote}
         </ClampedText>
         <div className="mt-6 flex items-center gap-3">
           {avatarUrl ? (

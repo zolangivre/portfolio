@@ -367,7 +367,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
               <Reveal>
                 <MediaGallery
                   ariaLabel={`${project.title} ${dictionary.projects.galleryAriaLabelSuffix}`}
-                  closeLabel={dictionary.lightbox.closeLabel}
                   images={gallery.map(({ doc, key }) => ({
                     id: key,
                     src: (isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)) ?? '',
@@ -378,8 +377,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                     width: doc.width ?? undefined,
                     height: doc.height ?? undefined,
                   }))}
-                  nextLabel={dictionary.lightbox.nextLabel}
-                  previousLabel={dictionary.lightbox.previousLabel}
+                  labels={dictionary.lightbox}
                 />
               </Reveal>
             </>

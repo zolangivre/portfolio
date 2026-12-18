@@ -124,3 +124,46 @@ test('the contact fields are at least 16px, so iOS does not zoom on focus', asyn
     expect(fontSize, label).toBeGreaterThanOrEqual(16)
   }
 })
+
+// WCAG 2.5.8: a target is at least 24 CSS px wide and tall (plan 014, UX-1).
+test('the dots of the projects shelf are at least 24px wide', async ({ page }) => {
+  await page.goto('/fr#projects')
+
+  const dots = page.locator('#projects').getByRole('group', { name: 'Aller à un projet' })
+  const buttons = dots.getByRole('button')
+
+  await expect(buttons).toHaveCount(projects.length)
+
+  for (const button of await buttons.all()) {
+    const box = await button.boundingBox()
+
+    expect(box!.width).toBeGreaterThanOrEqual(24)
+    expect(box!.height).toBeGreaterThanOrEqual(24)
+  }
+})
+
+test('the copy-email button answers a tap on a 44px square', async ({ page }) => {
+  await page.goto('/fr#contact')
+
+  const button = page.getByRole('button', { name: 'Copier l’adresse email' })
+
+  await button.scrollIntoViewIfNeeded()
+  const box = (await button.boundingBox())!
+  // Probe just inside a 44px square centred on the button, whether the extra
+  // room comes from the box itself or from a pseudo-element around it.
+  const reach = 44 / 2 - 0.5
+  const hits = (x: number, y: number) =>
+    page.evaluate(
+      ([px, py]) =>
+        document.elementFromPoint(px!, py!)?.closest('button')?.getAttribute('aria-label') ?? null,
+      [x, y],
+    )
+  const label = await button.getAttribute('aria-label')
+  const middleX = box.x + box.width / 2
+  const middleY = box.y + box.height / 2
+
+  expect(await hits(middleX - reach, middleY)).toBe(label)
+  expect(await hits(middleX + reach, middleY)).toBe(label)
+  expect(await hits(middleX, middleY - reach)).toBe(label)
+  expect(await hits(middleX, middleY + reach)).toBe(label)
+})

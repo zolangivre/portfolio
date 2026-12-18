@@ -33,6 +33,10 @@
   --accent-strong: color-mix(in srgb, var(--accent) 82%, black);
   --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
   --accent-soft-border: color-mix(in srgb, var(--accent) 22%, transparent);
+  /* Accent text on a tinted or grey fill (pills, secondary button hover).
+     Several CMS accents fall just short of 4.5:1 there in light mode; the
+     darker shade clears it for every palette entry (palette.spec.ts). */
+  --accent-ink: var(--accent-strong);
 
   /*
    * Durations — the easings they pair with live in @theme below. Every
@@ -89,6 +93,7 @@
   --accent-strong: color-mix(in srgb, var(--accent) 78%, white);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-soft-border: color-mix(in srgb, var(--accent) 24%, transparent);
+  --accent-ink: var(--accent);
 }
 
 @theme inline {
@@ -106,6 +111,7 @@
   --color-fg-subtle: var(--fg-subtle);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-border: var(--accent-soft-border);

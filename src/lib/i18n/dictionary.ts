@@ -82,6 +82,9 @@ export interface Dictionary {
     /** The toggle under a quote too long to show in full. */
     readMoreLabel: string
     readLessLabel: string
+    /** Wrap a quote: « » with non-breaking spaces in French, “ ” in English. */
+    openQuote: string
+    closeQuote: string
   }
   contact: {
     eyebrow: string
@@ -132,6 +135,16 @@ export interface Dictionary {
     closeLabel: string
     nextLabel: string
     previousLabel: string
+    /** The lightbox dialog's accessible name. */
+    dialogLabel: string
+    galleryLabel: string
+    /** aria-roledescription of the slide track and of each slide. */
+    carouselRole: string
+    slideRole: string
+    /** Each slide's name; the lightbox replaces "{index}" and "{total}". */
+    slideCounter: string
+    zoomInLabel: string
+    zoomOutLabel: string
   }
   video: {
     playLabel: string
@@ -141,6 +154,27 @@ export interface Dictionary {
   preview: {
     banner: string
     exit: string
+  }
+  /** The error boundary of a page (RouteError). */
+  routeError: {
+    title: string
+    description: string
+    retry: string
+  }
+  /** The 404 page (RouteNotFound). */
+  notFound: {
+    title: string
+    description: string
+    home: string
+    back: string
+    hint: string
+  }
+  /** Fallbacks while the CMS settings are empty. */
+  meta: {
+    defaultTitle: string
+    defaultDescription: string
+    /** In the header, while the site name is empty. */
+    fallbackName: string
   }
 }
 
@@ -226,6 +260,8 @@ const dictionaries: Record<Locale, Dictionary> = {
       emptyState: 'Aucun témoignage n’a encore été publié.',
       readMoreLabel: 'Lire la suite',
       readLessLabel: 'Réduire',
+      openQuote: '«\u00a0',
+      closeQuote: '\u00a0»',
     },
     contact: {
       eyebrow: 'Contact',
@@ -279,6 +315,13 @@ const dictionaries: Record<Locale, Dictionary> = {
       closeLabel: 'Fermer',
       nextLabel: 'Image suivante',
       previousLabel: 'Image précédente',
+      dialogLabel: 'Visionneuse d’images',
+      galleryLabel: 'Galerie de photos',
+      carouselRole: 'carrousel',
+      slideRole: 'diapositive',
+      slideCounter: '{index} sur {total}',
+      zoomInLabel: 'Zoom avant',
+      zoomOutLabel: 'Zoom arrière',
     },
     video: {
       playLabel: 'Lire la vidéo',
@@ -287,6 +330,24 @@ const dictionaries: Record<Locale, Dictionary> = {
     preview: {
       banner: 'Aperçu des brouillons',
       exit: 'Quitter l’aperçu',
+    },
+    routeError: {
+      title: 'Une erreur est survenue.',
+      description: 'Merci de réessayer dans un instant.',
+      retry: 'Réessayer',
+    },
+    notFound: {
+      title: 'Cette page n’existe pas.',
+      description:
+        'Le lien est peut-être obsolète, ou la page a été dépubliée. Le reste du site est toujours là.',
+      home: 'Retour à l’accueil',
+      back: 'Voir les projets',
+      hint: 'Psst… essayez de lancer les formes.',
+    },
+    meta: {
+      defaultTitle: 'Portfolio de développeur',
+      defaultDescription: 'Portfolio d’un développeur, construit avec Payload CMS et Next.js.',
+      fallbackName: 'Portfolio',
     },
   },
   en: {
@@ -371,6 +432,8 @@ const dictionaries: Record<Locale, Dictionary> = {
       emptyState: 'No testimonials have been published yet.',
       readMoreLabel: 'Read more',
       readLessLabel: 'Show less',
+      openQuote: '“',
+      closeQuote: '”',
     },
     contact: {
       eyebrow: 'Contact',
@@ -423,6 +486,13 @@ const dictionaries: Record<Locale, Dictionary> = {
       closeLabel: 'Close',
       nextLabel: 'Next image',
       previousLabel: 'Previous image',
+      dialogLabel: 'Image viewer',
+      galleryLabel: 'Photo gallery',
+      carouselRole: 'carousel',
+      slideRole: 'slide',
+      slideCounter: '{index} of {total}',
+      zoomInLabel: 'Zoom in',
+      zoomOutLabel: 'Zoom out',
     },
     video: {
       playLabel: 'Play video',
@@ -431,6 +501,24 @@ const dictionaries: Record<Locale, Dictionary> = {
     preview: {
       banner: 'Previewing drafts',
       exit: 'Exit preview',
+    },
+    routeError: {
+      title: 'Something went wrong.',
+      description: 'Please try again in a moment.',
+      retry: 'Try again',
+    },
+    notFound: {
+      title: 'This page does not exist.',
+      description:
+        'The link may be outdated, or the page may have been unpublished. Everything else is still where you left it.',
+      home: 'Back to home',
+      back: 'Browse the projects',
+      hint: 'Psst… try throwing the shapes around.',
+    },
+    meta: {
+      defaultTitle: 'Developer Portfolio',
+      defaultDescription: 'Developer portfolio built with Payload CMS and Next.js.',
+      fallbackName: 'Portfolio',
     },
   },
 }
