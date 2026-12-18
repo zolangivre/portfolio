@@ -37,7 +37,7 @@ export const Videos: CollectionConfig = {
   admin: {
     group: adminGroups.site,
     description:
-      'Captures vidéo (mockups, démos). Sans limite de taille, contrairement aux médias — mais compressez quand même : le fichier est téléchargé tel quel par les visiteurs.',
+      'Captures vidéo (mockups, démos), téléchargées telles quelles par les visiteurs : visez moins de 5 Mo (H.264 en 720p, environ 1,5 Mbit/s, sans piste audio). Ajoutez une affiche, montrée avant la lecture.',
     useAsTitle: 'alt',
     defaultColumns: ['filename', 'alt', 'updatedAt'],
   },
@@ -59,6 +59,20 @@ export const Videos: CollectionConfig = {
       required: true,
       admin: {
         description: 'Décrit ce que montre la vidéo — lu par les lecteurs d’écran.',
+      },
+    },
+    {
+      // Shown before playback, and in place of the video when its file fails
+      // to load. It also lets the players use `preload="none"`: without it,
+      // the first frame has to come from the video itself.
+      name: 'poster',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Affiche',
+      filterOptions: { mimeType: { contains: 'image' } },
+      admin: {
+        description:
+          'Image montrée tant que la vidéo n’est pas lancée, et à sa place si elle ne charge pas. Idéalement, la première image de la vidéo.',
       },
     },
   ],

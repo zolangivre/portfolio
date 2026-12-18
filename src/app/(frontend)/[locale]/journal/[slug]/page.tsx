@@ -17,7 +17,7 @@ import { RichText } from '@/components/ui/RichText'
 import { getAdjacentBySlug } from '@/lib/adjacent'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
-import { getMediaUrl, placeholderProps } from '@/lib/media'
+import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
 import { readingTimeLabel } from '@/lib/richText'
 import {
   getGlobalSettings,
@@ -124,6 +124,8 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
   }
 
   const imageUrl = getMediaUrl(entry.coverImage)
+  // The same cover for <Image>, with the copies its srcSet can pick from.
+  const imageSrc = getImageSrc(entry.coverImage)
   const coverImage = typeof entry.coverImage === 'object' ? entry.coverImage : null
   const imageAlt = coverImage ? coverImage.alt : entry.title
   const categoryLabel =
@@ -145,7 +147,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
             typeof adjacent.coverImage === 'object' && adjacent.coverImage
               ? adjacent.coverImage.alt
               : adjacent.title,
-          imageUrl: getMediaUrl(adjacent.coverImage),
+          imageUrl: getImageSrc(adjacent.coverImage),
           meta: dateFormatters[locale].format(new Date(adjacent.date)),
           title: adjacent.title,
           transitionName: `journal-media-${adjacent.slug}`,
@@ -202,7 +204,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
           {/* Not wrapped in <Reveal>: the card's cover lands here (named as in
             JournalCard), and a view transition snapshots it as the page
             commits — mid-fade, it would morph into an empty box. */}
-          {imageUrl ? (
+          {imageSrc ? (
             <ViewTransition default="none" name={`journal-media-${entry.slug}`} share="media-morph">
               <FadeImage
                 {...placeholderProps(coverImage)}
@@ -214,7 +216,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                 height={coverImage?.height ?? 900}
                 loading="eager"
                 sizes="(min-width: 1200px) 1160px, 100vw"
-                src={imageUrl}
+                src={imageSrc}
                 width={coverImage?.width ?? 1600}
               />
             </ViewTransition>
@@ -249,7 +251,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                   closeLabel={dictionary.lightbox.closeLabel}
                   images={gallery.map((media) => ({
                     id: `media-${media.id}`,
-                    src: getMediaUrl(media) ?? '',
+                    src: getImageSrc(media) ?? '',
                     alt: media.alt,
                     mimeType: media.mimeType,
                     placeholder: 'placeholder' in media ? media.placeholder : null,

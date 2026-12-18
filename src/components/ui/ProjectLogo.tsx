@@ -1,5 +1,5 @@
 import { SafeImage } from '@/components/ui/SafeImage'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import type { Media } from '@/payload-types'
 
 type ProjectLogoProps = {
@@ -21,8 +21,8 @@ type ProjectLogoProps = {
 export function ProjectLogo({ className, eager, image, imageDark, size }: ProjectLogoProps) {
   const light = typeof image === 'object' ? image : null
   const dark = typeof imageDark === 'object' ? imageDark : null
-  const lightUrl = getMediaUrl(light)
-  const darkUrl = getMediaUrl(dark)
+  const lightUrl = getImageSrc(light)
+  const darkUrl = getImageSrc(dark)
 
   if (!lightUrl && !darkUrl) {
     return null

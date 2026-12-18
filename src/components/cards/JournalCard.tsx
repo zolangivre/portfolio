@@ -6,7 +6,7 @@ import { cardClassName, cardFrameClassName } from '@/components/ui/Card'
 import { Pill } from '@/components/ui/Pill'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl, placeholderProps } from '@/lib/media'
+import { getImageSrc, placeholderProps } from '@/lib/media'
 import { readingTimeLabel } from '@/lib/richText'
 import type { Journal } from '@/payload-types'
 
@@ -35,7 +35,7 @@ const dateFormatters: Record<Locale, Intl.DateTimeFormat> = {
 }
 
 export function JournalCard({ dictionary, entry, locale }: JournalCardProps) {
-  const imageUrl = getMediaUrl(entry.coverImage)
+  const imageUrl = getImageSrc(entry.coverImage)
   const imageAlt =
     typeof entry.coverImage === 'object' && entry.coverImage ? entry.coverImage.alt : entry.title
   const categoryLabel =
