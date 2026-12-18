@@ -110,3 +110,17 @@ test('the hero of the home page finishes its entrance', async ({ page }) => {
 
   await expect.poll(() => hiddenInHero(page)).toEqual([])
 })
+
+test('the contact fields are at least 16px, so iOS does not zoom on focus', async ({ page }) => {
+  await page.goto('/fr#contact')
+
+  const form = page.locator('#contact form')
+
+  for (const label of ['Nom', 'Email', 'Message']) {
+    const fontSize = await form
+      .getByLabel(label)
+      .evaluate((field) => parseFloat(getComputedStyle(field).fontSize))
+
+    expect(fontSize, label).toBeGreaterThanOrEqual(16)
+  }
+})

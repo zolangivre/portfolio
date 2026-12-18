@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { submitContactForm } from '@/lib/actions/contact'
-import { createMessage } from '@/lib/queries/messages'
+import { countMessagesSince, createMessage } from '@/lib/queries/messages'
 
-vi.mock('@/lib/queries/messages', () => ({ createMessage: vi.fn() }))
+vi.mock('@/lib/queries/messages', () => ({
+  CONTACT_CEILING: { max: 10, windowMs: 10 * 60 * 1000 },
+  countMessagesSince: vi.fn(),
+  createMessage: vi.fn(),
+}))
 
 const valid = { email: 'visitor@example.com', message: 'Hello there', name: 'Visitor' }
 
@@ -19,6 +23,7 @@ const submit = (fields: Record<string, string>) => {
 
 beforeEach(() => {
   vi.mocked(createMessage).mockResolvedValue({ success: true })
+  vi.mocked(countMessagesSince).mockResolvedValue(0)
 })
 
 describe('submitContactForm', () => {
@@ -107,5 +112,48 @@ describe('submitContactForm', () => {
     expect(await submit({ ...valid, email: ' nope ' })).toMatchObject({
       values: { ...valid, email: 'nope' },
     })
+  })
+
+  it('still saves the 10th message of the window', async () => {
+    vi.mocked(countMessagesSince).mockResolvedValue(9)
+
+    expect(await submit(valid)).toEqual({ success: true })
+    expect(createMessage).toHaveBeenCalledWith(valid)
+  })
+
+  it('refuses the 11th message of the window, keeping what was typed', async () => {
+    vi.mocked(countMessagesSince).mockResolvedValue(10)
+
+    const result = await submit(valid)
+
+    expect(result).toEqual({
+      error: 'rate-limited',
+      field: undefined,
+      success: false,
+      values: valid,
+    })
+    expect(result.field).toBeUndefined()
+    expect(createMessage).not.toHaveBeenCalled()
+  })
+
+  it('counts the messages of the last 10 minutes', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-18T12:00:00.000Z'))
+
+    try {
+      await submit(valid)
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(countMessagesSince).toHaveBeenCalledWith(new Date('2026-12-18T11:50:00.000Z'))
+  })
+
+  it('does not consult the ceiling for a honeypot or an invalid message', async () => {
+    await submit({ ...valid, company: 'Spam Inc' })
+    await submit({ ...valid, email: 'nope' })
+    await submit({ ...valid, name: '  ' })
+
+    expect(countMessagesSince).not.toHaveBeenCalled()
   })
 })

@@ -247,6 +247,8 @@ const dictionaries: Record<Locale, Dictionary> = {
         'missing-fields': 'Merci de renseigner tous les champs.',
         'invalid-email': 'Merci de saisir une adresse email valide.',
         'server-error': 'Une erreur est survenue. Merci de réessayer plus tard.',
+        'rate-limited':
+          'Beaucoup de messages arrivent en ce moment. Réessayez dans quelques minutes, ou écrivez-moi directement par email.',
       },
       fieldErrors: {
         name: 'Merci d’indiquer votre nom.',
@@ -390,6 +392,8 @@ const dictionaries: Record<Locale, Dictionary> = {
         'missing-fields': 'Please fill in all fields.',
         'invalid-email': 'Please enter a valid email address.',
         'server-error': 'Something went wrong. Please try again later.',
+        'rate-limited':
+          'A lot of messages are coming in right now. Please try again in a few minutes, or email me directly.',
       },
       fieldErrors: {
         name: 'Please enter your name.',

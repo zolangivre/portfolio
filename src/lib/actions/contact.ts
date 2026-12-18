@@ -1,7 +1,7 @@
 'use server'
 
 import { EMAIL_PATTERN, type ContactField } from '@/lib/contactValidation'
-import { createMessage } from '@/lib/queries/messages'
+import { CONTACT_CEILING, countMessagesSince, createMessage } from '@/lib/queries/messages'
 
 export type ContactFormState = {
   error?: string
@@ -58,6 +58,13 @@ export async function submitContactForm(
 
   if (overLong) {
     return fail('missing-fields', overLong)
+  }
+
+  // Only a message that would be saved counts against the ceiling.
+  const recent = await countMessagesSince(new Date(Date.now() - CONTACT_CEILING.windowMs))
+
+  if (recent >= CONTACT_CEILING.max) {
+    return fail('rate-limited')
   }
 
   const result = await createMessage({ email, message, name })
