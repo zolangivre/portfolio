@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.6.1](https://github.com/zolangivre/portfolio/compare/v1.6.0...v1.6.1) (2026-12-18)
+
+
+### Corrections
+
+* **a11y:** translate the lightbox, darken pill text and enlarge touch targets ([71d61d4](https://github.com/zolangivre/portfolio/commit/71d61d4a3a54a6cc6cbfb9a0bd971d9f6282492e))
+* **contact:** cap the contact form at 10 messages per 10 minutes ([3818b48](https://github.com/zolangivre/portfolio/commit/3818b4888bdb27d3b4ac30f9a2b9468e502015b7))
+* **deps:** patch cross-spawn, ws, dompurify, glob and minimatch ([7fba9d3](https://github.com/zolangivre/portfolio/commit/7fba9d31bd08bc888427f8659a2d4ddb099bc36f))
+* **migrations:** let the journal migration roll back ([f9e2d28](https://github.com/zolangivre/portfolio/commit/f9e2d280693fa46534c8017c9a1549959c3a4b47))
+* **migrations:** rename the foreign key Payload 3.94.1 renames ([5534ac4](https://github.com/zolangivre/portfolio/commit/5534ac476cead88db3d2000b9304686f5e7dd7bf))
+
+
+### Performances
+
+* **hero:** show the hero at first paint instead of after hydration ([836a982](https://github.com/zolangivre/portfolio/commit/836a982b97d97fd75a8fb1d2ca778d83f407f04a))
+* **media:** serve smaller image copies and give videos a poster ([74b7362](https://github.com/zolangivre/portfolio/commit/74b7362ed7c158a67733e7ead4ac561ea511c5e3))
+
 ## [1.6.0](https://github.com/zolangivre/portfolio/compare/v1.5.2...v1.6.0) (2026-11-24)
 
 
