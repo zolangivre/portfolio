@@ -5,6 +5,7 @@ import {
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
 import { adminGroups } from '@/lib/adminLabels'
+import { MEDIA_VARIANT_WIDTHS, variantFilename, variantSizeName } from '@/lib/mediaVariants'
 import { canHavePlaceholder, makePlaceholder } from '@/lib/placeholder'
 import { withUniqueSuffix } from '@/lib/uploadFilename'
 
@@ -102,10 +103,24 @@ export const Media: CollectionConfig = {
       format: 'webp',
       options: { quality: 80 },
     },
-    // No named imageSizes: getMediaUrl() (src/lib/media.ts) only ever reads
-    // the main file's url, so thumbnail/card/hero derivatives were generated
-    // and stored in R2 on every upload without a single component reading
-    // them back.
+    // Smaller copies for the srcSet, generated here at upload time so that
+    // nothing transforms images at request time (no Vercel optimizer, see
+    // `images` in next.config.ts). Width only, no `height`: each copy keeps
+    // the photo's proportions. `withoutEnlargement` left unset on purpose:
+    // Payload then skips a size wider than the original instead of storing
+    // an upscaled copy. Named after the nominal width alone, so the next/image
+    // loader can find a copy from the main file's URL (lib/mediaVariants.ts).
+    // Uploads from before these sizes are filled in by
+    // scripts/backfill-media-variants.ts.
+    imageSizes: MEDIA_VARIANT_WIDTHS.map((width) => ({
+      name: variantSizeName(width),
+      width,
+      formatOptions: { format: 'webp' as const, options: { quality: 80 } },
+      generateImageName: ({ originalName }: { originalName: string }) =>
+        variantFilename(originalName, width),
+    })),
+    // The admin's list and pickers show the smallest copy, not the 1920px file.
+    adminThumbnail: variantSizeName(MEDIA_VARIANT_WIDTHS[0]),
     // Videos deliberately excluded: they belong in the `videos` collection,
     // whose storage instance bypasses the 4.5MB Vercel body limit that a
     // server-side upload here cannot clear. Leaving 'video/*' accepted would

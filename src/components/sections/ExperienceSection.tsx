@@ -5,7 +5,7 @@ import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { formatMonthRange } from '@/lib/dates'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Experience } from '@/payload-types'
 
@@ -46,7 +46,7 @@ export function ExperienceSection({
                 typeof experience.company === 'object' && experience.company
                   ? experience.company
                   : null
-              const companyLogoUrl = getMediaUrl(company?.logo)
+              const companyLogoUrl = getImageSrc(company?.logo)
               const technologies = presentTechnologies(experience.technologies)
 
               return (

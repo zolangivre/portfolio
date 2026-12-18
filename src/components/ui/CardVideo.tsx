@@ -2,10 +2,16 @@
 
 import { useEffect, useRef } from 'react'
 
+import { savesData } from '@/lib/connection'
+
+import { useVideoFailed } from './useVideoFailed'
+
 type CardVideoProps = {
   ariaLabel: string
   className?: string
   height: number
+  /** Shown at rest and if the file fails (see Videos' `poster`). */
+  poster?: string | null
   src: string
   width: number
 }
@@ -20,9 +26,14 @@ type CardVideoProps = {
  *
  * The `#t` fragment makes Safari paint that first frame from metadata alone;
  * without it, a paused video with `preload="metadata"` stays blank there.
+ * With a poster the card rests on it instead and `preload="none"` fetches
+ * nothing until the hover — and nothing at all when the visitor saves data
+ * or is on a slow connection, where the hover preview is off. If the file
+ * fails, the poster stays; with none, the empty video is hidden.
  */
-export function CardVideo({ ariaLabel, className, height, src, width }: CardVideoProps) {
+export function CardVideo({ ariaLabel, className, height, poster, src, width }: CardVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const { failed, onError } = useVideoFailed(videoRef)
 
   useEffect(() => {
     const video = videoRef.current
@@ -39,7 +50,7 @@ export function CardVideo({ ariaLabel, className, height, src, width }: CardVide
     const onEnter = () => {
       // The light/dark twin the current theme hides (`display: none`) has no
       // box: playing it would download and decode a loop nobody sees.
-      if (canPreview.matches && video.getClientRects().length > 0) {
+      if (canPreview.matches && !savesData() && video.getClientRects().length > 0) {
         void video.play().catch(() => {})
       }
     }
@@ -61,12 +72,14 @@ export function CardVideo({ ariaLabel, className, height, src, width }: CardVide
   return (
     <video
       aria-label={ariaLabel}
-      className={className}
+      className={`${className ?? ''}${failed && !poster ? ' invisible' : ''}`}
       height={height}
       loop
       muted
+      onError={onError}
       playsInline
-      preload="metadata"
+      poster={poster ?? undefined}
+      preload={poster ? 'none' : 'metadata'}
       ref={videoRef}
       src={`${src}#t=0.001`}
       width={width}

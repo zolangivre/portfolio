@@ -8,7 +8,7 @@ import { Pill } from '@/components/ui/Pill'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
-import { getMediaUrl, getRelationUrl } from '@/lib/media'
+import { getImageSrc, getRelationUrl } from '@/lib/media'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
 import type { Project } from '@/payload-types'
@@ -36,9 +36,9 @@ export function ProjectCard({
   mediaRight = false,
   project,
 }: ProjectCardProps) {
-  const imageUrl = getMediaUrl(project.coverImage)
+  const imageUrl = getImageSrc(project.coverImage)
   const technologies = presentTechnologies(project.technologies)
-  const darkImageUrl = getMediaUrl(project.coverImageDark)
+  const darkImageUrl = getImageSrc(project.coverImageDark)
   const imageAlt =
     typeof project.coverImage === 'object' && project.coverImage
       ? project.coverImage.alt

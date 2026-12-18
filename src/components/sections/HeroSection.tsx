@@ -5,7 +5,7 @@ import { AvailabilityBadge, resolveAvailability } from '@/components/ui/Availabi
 import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { RichText } from '@/components/ui/RichText'
-import { getMediaUrl, placeholderProps } from '@/lib/media'
+import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
 import type { Hero, Setting } from '@/payload-types'
 
 type HeroSectionProps = {
@@ -51,7 +51,7 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
   const resumeCta = hero?.resumeCta
   const resumeUrl = getMediaUrl(resumeCta?.file)
   const photo = settings?.photo
-  const photoUrl = getMediaUrl(photo)
+  const photoUrl = getImageSrc(photo)
   const photoWidth = (typeof photo === 'object' && photo?.width) || 800
   const photoHeight = (typeof photo === 'object' && photo?.height) || 1000
 
@@ -145,8 +145,7 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
               fetchPriority="high"
               height={photoHeight}
               loading="eager"
-              quality={90}
-              sizes="(min-width: 1024px) 320px, 240px"
+              sizes="(min-width: 1024px) 320px, (min-width: 640px) 240px, 208px"
               src={photoUrl}
               width={photoWidth}
             />

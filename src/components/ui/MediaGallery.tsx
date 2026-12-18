@@ -11,6 +11,7 @@ import { isVideo } from '@/lib/media'
 
 import { FadeImage } from './FadeImage'
 import { Reveal } from './Reveal'
+import { useVideoFailed } from './useVideoFailed'
 
 type GalleryImage = {
   /** `<collection>-<id>`: ids alone are not unique across media and videos. */
@@ -20,8 +21,51 @@ type GalleryImage = {
   mimeType?: string | null
   /** Blurred preview shown while the photo loads (Payload, see placeholder.ts). */
   placeholder?: string | null
+  /**
+   * A video's poster. The lightbox reuses it rather than a larger one: the
+   * thumbnail has already loaded it, so the slide the morph lands on isn't
+   * an empty box while a second file arrives.
+   */
+  poster?: string | null
   width?: number
   height?: number
+}
+
+/**
+ * A video's thumbnail: its poster, or its first frame (the `#t` fragment
+ * makes Safari paint it from the metadata). With a poster nothing is fetched
+ * until the lightbox plays it. If the file fails, the play badge goes and,
+ * without a poster, the empty video is hidden.
+ */
+function GalleryVideo({ image }: { image: GalleryImage }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const { failed, onError } = useVideoFailed(videoRef)
+
+  return (
+    <>
+      <video
+        className={`rounded-inset bg-surface${failed && !image.poster ? ' invisible' : ''}`}
+        height={image.height ?? 1200}
+        muted
+        onError={onError}
+        playsInline
+        poster={image.poster ?? undefined}
+        preload={image.poster ? 'none' : 'metadata'}
+        ref={videoRef}
+        src={`${image.src}#t=0.001`}
+        width={image.width ?? 1600}
+      />
+      {failed ? null : (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="media-gallery-play-badge flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white">
+            <svg fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+        </span>
+      )}
+    </>
+  )
 }
 
 /** The one name the open photo and its thumbnail share while one morphs into the other. */
@@ -211,24 +255,7 @@ export function MediaGallery({
               type="button"
             >
               {isVideo(image.mimeType) ? (
-                <>
-                  <video
-                    className="rounded-inset bg-surface"
-                    height={image.height ?? 1200}
-                    muted
-                    playsInline
-                    preload="metadata"
-                    src={image.src}
-                    width={image.width ?? 1600}
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="media-gallery-play-badge flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white">
-                      <svg fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </span>
-                  </span>
-                </>
+                <GalleryVideo image={image} />
               ) : (
                 <FadeImage
                   {...(image.placeholder
@@ -293,6 +320,7 @@ export function MediaGallery({
                 width: image.width,
                 height: image.height,
                 controls: true,
+                poster: image.poster ?? undefined,
                 sources: [{ src: image.src, type: image.mimeType ?? 'video/mp4' }],
               }
             : {

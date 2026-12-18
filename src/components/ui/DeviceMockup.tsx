@@ -4,7 +4,14 @@ import { ViewTransition } from 'react'
 import { CardVideo } from '@/components/ui/CardVideo'
 import { FadeImage } from '@/components/ui/FadeImage'
 import { MockupVideo, type MockupVideoLabels } from '@/components/ui/MockupVideo'
-import { asMediaDoc, getMediaUrl, isVideo } from '@/lib/media'
+import {
+  asMediaDoc,
+  getImageSrc,
+  getMediaUrl,
+  getPosterUrl,
+  isVideo,
+  type MediaDoc,
+} from '@/lib/media'
 import type { MediaRelation } from '@/lib/media'
 
 export type MockupFrame = 'phone' | 'desktop' | 'custom'
@@ -25,6 +32,9 @@ type FrameProps = {
   darkPlaceholder?: string | null
   /** The page's opener: fetched first, not when it scrolls into view. */
   eager?: boolean
+  /** A screen recording's posters (see Videos' `poster`), light and dark. */
+  poster?: string | null
+  darkPoster?: string | null
   src: string
   videoLabels: MockupVideoLabels
   width: number
@@ -47,11 +57,13 @@ function MockupMedia({
   className,
   compact,
   darkPlaceholder,
+  darkPoster,
   darkSrc,
   eager,
   height,
   mimeType,
   placeholder,
+  poster,
   sizes,
   src,
   videoLabels,
@@ -59,6 +71,7 @@ function MockupMedia({
 }: MockupMediaProps) {
   const renderOne = (mediaSrc: string, visibility: string, isLight: boolean) => {
     const preview = isLight ? placeholder : darkPlaceholder
+    const videoPoster = isLight ? poster : darkPoster
     const previewProps = preview ? { blurDataURL: preview, placeholder: 'blur' as const } : {}
 
     return compact ? (
@@ -69,6 +82,7 @@ function MockupMedia({
           ariaLabel={alt}
           className={`${visibility} ${className}`}
           height={height}
+          poster={videoPoster}
           src={mediaSrc}
           width={width}
         />
@@ -89,6 +103,7 @@ function MockupMedia({
         className={className}
         height={height}
         labels={videoLabels}
+        poster={videoPoster}
         src={mediaSrc}
         visibilityClassName={visibility}
         width={width}
@@ -344,7 +359,15 @@ export function DeviceMockup({
   // twin of nothing — so it is never also the dark variant.
   const primary = light ?? dark
   const secondary = light ? dark : null
-  const src = getMediaUrl(primary)
+  // A recording plays from its plain url; an image goes through the loader,
+  // which needs the list of copies its src carries (getImageSrc).
+  const srcOf = (doc: MediaDoc | null) =>
+    doc && isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)
+  // A poster sized for the frame: a card is never wider than ~960px.
+  const posterWidth = variant === 'page' ? 1440 : 960
+  const posterOf = (doc: MediaDoc | null) =>
+    doc && 'poster' in doc ? getPosterUrl(doc, posterWidth) : null
+  const src = srcOf(primary)
 
   if (!primary || !src) {
     return null
@@ -359,10 +382,12 @@ export function DeviceMockup({
       compact={compact}
       large={variant === 'featured'}
       darkPlaceholder={secondary && 'placeholder' in secondary ? secondary.placeholder : null}
-      darkSrc={getMediaUrl(secondary)}
+      darkPoster={posterOf(secondary)}
+      darkSrc={srcOf(secondary)}
       height={primary.height ?? height}
       mimeType={primary.mimeType}
       placeholder={'placeholder' in primary ? primary.placeholder : null}
+      poster={posterOf(primary)}
       eager={eager}
       src={src}
       videoLabels={videoLabels}

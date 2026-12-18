@@ -1,7 +1,7 @@
 import { cardClassName } from '@/components/ui/Card'
 import { ClampedText } from '@/components/ui/ClampedText'
 import { FadeImage } from '@/components/ui/FadeImage'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Testimonial } from '@/payload-types'
 
@@ -11,7 +11,7 @@ type TestimonialCardProps = {
 }
 
 export function TestimonialCard({ dictionary, testimonial }: TestimonialCardProps) {
-  const avatarUrl = getMediaUrl(testimonial.avatar)
+  const avatarUrl = getImageSrc(testimonial.avatar)
   const company =
     typeof testimonial.company === 'object' && testimonial.company ? testimonial.company.name : null
 

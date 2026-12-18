@@ -2,7 +2,7 @@ import { cardClassName } from '@/components/ui/Card'
 import { CopyButton } from '@/components/ui/CopyButton'
 import { Container } from '@/components/ui/Container'
 import { SafeImage } from '@/components/ui/SafeImage'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Contact, Setting } from '@/payload-types'
 
@@ -58,7 +58,7 @@ export function ContactSection({ contact, dictionary, settings }: ContactSection
             {socialLinks.length > 0 ? (
               <div className="mt-6 flex flex-wrap gap-4 text-sm text-fg-muted">
                 {socialLinks.map((link) => {
-                  const iconUrl = getMediaUrl(link.icon)
+                  const iconUrl = getImageSrc(link.icon)
 
                   return (
                     <a

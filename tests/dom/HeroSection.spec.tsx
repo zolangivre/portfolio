@@ -133,6 +133,74 @@ describe('HeroSection server HTML', () => {
       expect(photo(renderHero()).getAttribute('fetchpriority')).toBe('high')
     })
 
+    describe('responsive variants', () => {
+      const variant = (width: number) => ({
+        filename: `photo-w${width}.webp`,
+        url: `https://media.test/photo-w${width}.webp`,
+        width,
+      })
+      const withVariants = {
+        name: 'Nom du site',
+        photo: media('photo', {
+          height: 2880,
+          sizes: { w1440: variant(1440), w480: variant(480), w960: variant(960) },
+          width: 1920,
+        }),
+      } as unknown as Setting
+      const withoutVariants = {
+        name: 'Nom du site',
+        photo: media('photo', { height: 2880, width: 1920 }),
+      } as unknown as Setting
+
+      /** srcSet entries as [url, descriptor]. */
+      const entries = (html: string) =>
+        (photo(html).getAttribute('srcset') ?? '')
+          .split(',')
+          .map((entry) => entry.trim().split(/\s+/) as [string, string])
+          .filter(([url]) => url)
+
+      it('lists the three variants in the srcSet', () => {
+        const urls = entries(renderHero('Zolan Givre', withVariants)).map(([url]) => url)
+
+        expect(urls).toContain('https://media.test/photo-w480.webp')
+        expect(urls).toContain('https://media.test/photo-w960.webp')
+        expect(urls).toContain('https://media.test/photo-w1440.webp')
+      })
+
+      it('ends on the main file for the widest candidate', () => {
+        const widest = entries(renderHero('Zolan Givre', withVariants)).find(
+          ([, descriptor]) => descriptor === '1920w',
+        )
+
+        expect(widest?.[0]).toBe('https://media.test/photo.webp')
+      })
+
+      it('serves each width from the smallest variant that covers it', () => {
+        const byWidth = Object.fromEntries(
+          entries(renderHero('Zolan Givre', withVariants)).map(([url, w]) => [w, url]),
+        )
+
+        // No candidate below 480w: there is no smaller file to point at.
+        expect(Object.keys(byWidth)).toEqual(['480w', '960w', '1440w', '1920w'])
+        expect(byWidth['480w']).toBe('https://media.test/photo-w480.webp')
+        expect(byWidth['960w']).toBe('https://media.test/photo-w960.webp')
+        expect(byWidth['1440w']).toBe('https://media.test/photo-w1440.webp')
+      })
+
+      it('never goes through the image optimizer', () => {
+        expect(renderHero('Zolan Givre', withVariants)).not.toContain('/_next/image')
+      })
+
+      it('points nowhere near a variant when the photo has none', () => {
+        const html = renderHero('Zolan Givre', withoutVariants)
+        const srcset = photo(html).getAttribute('srcset') ?? ''
+
+        expect(srcset).not.toMatch(/-w\d+\.webp/)
+        expect(photo(html).getAttribute('src')).toBe('https://media.test/photo.webp')
+        expect(html).not.toContain('/_next/image')
+      })
+    })
+
     it('is absent when settings carry no photo, and the title stays', () => {
       const html = renderHero('Zolan Givre', { name: 'Nom du site' } as Setting)
 
@@ -184,6 +252,48 @@ describe('DeviceMockup eager', () => {
     expect(imageByName(container, 'light').getAttribute('loading')).toBe('lazy')
     expect(imageByName(container, 'dark').getAttribute('loading')).toBe('lazy')
     expect(imageByName(container, 'light').getAttribute('fetchpriority')).not.toBe('high')
+  })
+})
+
+describe('DeviceMockup poster', () => {
+  const sized = (width: number) => ({
+    filename: `poster-w${width}.webp`,
+    url: `https://media.test/poster-w${width}.webp`,
+    width,
+  })
+  const clip = {
+    alt: 'Démo',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    id: 5,
+    mimeType: 'video/mp4',
+    poster: media('poster', {
+      height: 1080,
+      id: 6,
+      sizes: { w1440: sized(1440), w480: sized(480), w960: sized(960) },
+      width: 1920,
+    }),
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    url: 'https://media.test/demo.mp4',
+  }
+  const mockup = (variant: 'card' | 'page') =>
+    mount(
+      renderToStaticMarkup(
+        <DeviceMockup
+          fallbackAlt="Capture"
+          frame="desktop"
+          image={{ relationTo: 'videos', value: clip as never }}
+          variant={variant}
+          videoLabels={labels}
+        />,
+      ),
+    ).querySelector('video')!
+
+  it('hands the page player the 1440 poster', () => {
+    expect(mockup('page').getAttribute('poster')).toBe('https://media.test/poster-w1440.webp')
+  })
+
+  it('hands the card player the 960 poster', () => {
+    expect(mockup('card').getAttribute('poster')).toBe('https://media.test/poster-w960.webp')
   })
 })
 

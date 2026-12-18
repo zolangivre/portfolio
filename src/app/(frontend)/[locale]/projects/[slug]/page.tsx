@@ -19,7 +19,15 @@ import { RichText } from '@/components/ui/RichText'
 import { getAdjacentBySlug } from '@/lib/adjacent'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
-import { asMediaDoc, getMediaUrl, getRelationUrl } from '@/lib/media'
+import {
+  asMediaDoc,
+  getImageSrc,
+  getMediaUrl,
+  getPosterUrl,
+  getRelationUrl,
+  isVideo,
+  placeholderProps,
+} from '@/lib/media'
 import {
   getAllProjects,
   getGlobalSettings,
@@ -108,6 +116,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
 
   const imageUrl = getMediaUrl(project.coverImage)
   const darkImageUrl = getMediaUrl(project.coverImageDark)
+  // The same covers for <Image>, with the copies its srcSet can pick from.
+  const imageSrc = getImageSrc(project.coverImage)
+  const darkImageSrc = getImageSrc(project.coverImageDark)
   const imageAlt =
     typeof project.coverImage === 'object' && project.coverImage
       ? project.coverImage.alt
@@ -161,8 +172,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         typeof adjacent.coverImage === 'object' && adjacent.coverImage
           ? adjacent.coverImage.alt
           : adjacent.title,
-      imageUrl: getMediaUrl(adjacent.coverImage) ?? null,
-      darkImageUrl: getMediaUrl(adjacent.coverImageDark) ?? null,
+      imageUrl: getImageSrc(adjacent.coverImage),
+      darkImageUrl: getImageSrc(adjacent.coverImageDark),
       meta: [adjacentCategory, adjacent.year].filter(Boolean).join(' · ') || null,
       title: adjacent.title,
     }
@@ -297,25 +308,29 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
               share="media-morph"
             >
               <div className="relative mt-8 aspect-video overflow-hidden rounded-card bg-surface">
-                {imageUrl ? (
+                {/* The card's cover morphs into this one, from a smaller copy:
+                    the blurred preview fills the box until this copy lands. */}
+                {imageSrc ? (
                   <Image
+                    {...placeholderProps(project.coverImage)}
                     alt={imageAlt}
                     className={`h-full w-full object-contain${darkImageUrl ? ' dark:hidden' : ''}`}
                     fetchPriority="high"
                     height={900}
                     loading="eager"
                     sizes="(min-width: 1200px) 1160px, 100vw"
-                    src={imageUrl}
+                    src={imageSrc}
                     width={1600}
                   />
                 ) : null}
-                {darkImageUrl ? (
+                {darkImageSrc ? (
                   <Image
+                    {...placeholderProps(project.coverImageDark)}
                     alt={imageAlt}
                     className="hidden h-full w-full object-contain dark:block"
                     height={900}
                     sizes="(min-width: 1200px) 1160px, 100vw"
-                    src={darkImageUrl}
+                    src={darkImageSrc}
                     width={1600}
                   />
                 ) : null}
@@ -355,7 +370,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                   closeLabel={dictionary.lightbox.closeLabel}
                   images={gallery.map(({ doc, key }) => ({
                     id: key,
-                    src: getMediaUrl(doc) ?? '',
+                    src: (isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)) ?? '',
+                    poster: 'poster' in doc ? getPosterUrl(doc, 960) : null,
                     alt: doc.alt,
                     mimeType: doc.mimeType,
                     placeholder: 'placeholder' in doc ? doc.placeholder : null,
