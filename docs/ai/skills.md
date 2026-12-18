@@ -74,8 +74,9 @@ flowchart LR
 5. **Regarder.** Si le changement se voit sur le site, il lance la branche
    (sur 3200 si 3000 est pris ; il n'arrête jamais un serveur qu'il n'a pas
    lancé), regarde chaque écran touché à 390 et 1280px, en clair et en
-   sombre, en fr et en en, et garde une capture par écran pour la PR. Les
-   corrections rejoignent le commit tant qu'il n'est pas poussé.
+   sombre, en fr et en en. Les captures ne servent qu'à lui : la PR n'en
+   porte pas. Les corrections rejoignent le commit tant qu'il n'est pas
+   poussé.
 6. **Livrer**, en suivant `/ship-portfolio` à partir de l'étape 3.
 
 Il s'arrête et demande si le plan ne tient plus (une migration imprévue, un
@@ -223,7 +224,7 @@ skill.
    signalée, pas corrigée ici. Trois tours au plus.
 
 Il ne merge jamais. Le rapport finit par ce qui te reste : relire, regarder,
-glisser les captures dans la PR (`gh` ne sait pas envoyer d'images), merger.
+merger.
 
 ## Base de données et Payload
 

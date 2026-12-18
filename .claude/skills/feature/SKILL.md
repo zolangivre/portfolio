@@ -76,8 +76,8 @@ CSS, copy in the dictionary or the CMS fields it renders):
 2. Look at every screen the change touches at 390px and 1280px, in light and
    dark mode, in fr and en. Use the browser tools if they're connected,
    otherwise Playwright's Chromium from `node_modules` (WebKit doesn't
-   install on this Mac). Keep one screenshot per screen in the scratchpad
-   for the PR.
+   install on this Mac). Screenshots are for your own look only: PRs don't
+   carry them.
 3. Something wrong: fix it, rerun the checks it affects, and fold the fix
    into the commit while it's unpushed (`git commit --amend --no-edit`).
 4. Stop the server you started.
@@ -88,8 +88,8 @@ say so in the report.
 ## 4. Ship
 
 Read `.claude/skills/ship-portfolio/SKILL.md` and follow it from step 3 (the checks
-just ran): commits if anything is still uncommitted, push, PR into `staging`
-with the screenshots from step 3, CI followed until it's green.
+just ran): commits if anything is still uncommitted, push, PR into `staging`,
+CI followed until it's green.
 
 ## Final report
 
@@ -97,8 +97,7 @@ A few lines:
 
 - the PR link and its CI state;
 - what the review fixed, rejected (why) and deferred to the Backlog;
-- what Zolan still has to check by eye, and the screenshots to drag into the
-  PR;
+- what Zolan still has to check by eye;
 - anything noticed nearby and left out of scope;
 - then: review, merge into `staging`, and `/release` when it's time to ship
   to production.
