@@ -1,10 +1,10 @@
-import Image from 'next/image'
 import type { CSSProperties } from 'react'
 
 import { AvailabilityBadge, resolveAvailability } from '@/components/ui/AvailabilityBadge'
 import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { RichText } from '@/components/ui/RichText'
+import { SafeImage } from '@/components/ui/SafeImage'
 import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
 import type { Hero, Setting } from '@/payload-types'
 
@@ -138,7 +138,7 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
               aria-hidden="true"
               className="hero-photo-glow absolute inset-x-0 -inset-y-6 -z-10 rounded-[36px] bg-accent-soft blur-3xl lg:-inset-6"
             />
-            <Image
+            <SafeImage
               {...placeholderProps(photo)}
               alt=""
               className="h-auto w-52 rounded-card border border-border shadow-raised sm:w-60 lg:w-80 lg:shrink-0"

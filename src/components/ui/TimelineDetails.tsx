@@ -4,9 +4,12 @@ import { animate, type AnimationPlaybackControls } from 'motion/react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { springMove } from '@/lib/motion/tokens'
+import type { TimelineFoldHint } from '@/lib/timelineFold'
 
 type TimelineDetailsProps = {
   children: ReactNode
+  /** Whether it folds until measured (timelineFoldHint, from the text's length). */
+  foldHint: TimelineFoldHint
   hideLabel: string
   showLabel: string
 }
@@ -50,13 +53,20 @@ function syncInert(body: HTMLElement, foldable: boolean) {
  * wherever it is right now — tap again mid-way and it turns around without
  * a jump. Reduced motion just switches.
  */
-export function TimelineDetails({ children, hideLabel, showLabel }: TimelineDetailsProps) {
+export function TimelineDetails({
+  children,
+  foldHint,
+  hideLabel,
+  showLabel,
+}: TimelineDetailsProps) {
   const id = useId()
   const bodyRef = useRef<HTMLDivElement>(null)
   const animationRef = useRef<AnimationPlaybackControls | null>(null)
   const [expanded, setExpanded] = useState(false)
-  // Whether there's anything beyond the fold; until measured, assume so.
-  const [foldable, setFoldable] = useState(true)
+  // Whether there's anything beyond the fold; null until measured, while
+  // the server's guess (foldHint) decides, so the first paint already folds
+  // what will stay folded.
+  const [foldable, setFoldable] = useState<boolean | null>(null)
 
   // The fold sits under the first block of the text (its opening paragraph).
   useEffect(() => {
@@ -150,7 +160,7 @@ export function TimelineDetails({ children, hideLabel, showLabel }: TimelineDeta
   }
 
   return (
-    <div className="timeline-details" data-foldable={foldable}>
+    <div className="timeline-details" data-foldable={foldable ?? foldHint}>
       <div className="timeline-details-body" data-folded="true" id={id} ref={bodyRef}>
         {children}
       </div>

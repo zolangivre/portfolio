@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import Lightbox from 'yet-another-react-lightbox'
 import Video from 'yet-another-react-lightbox/plugins/video'
@@ -35,12 +35,16 @@ type GalleryImage = {
 /**
  * A video's thumbnail: its poster, or its first frame (the `#t` fragment
  * makes Safari paint it from the metadata). With a poster nothing is fetched
- * until the lightbox plays it. If the file fails, the play badge goes and,
- * without a poster, the empty video is hidden.
+ * until the lightbox plays it. If the file is known to fail (on mount or
+ * later), `onFail` tells the gallery, which drops the tile.
  */
-function GalleryVideo({ image }: { image: GalleryImage }) {
+function GalleryVideo({ image, onFail }: { image: GalleryImage; onFail: (id: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const { failed, onError } = useVideoFailed(videoRef)
+
+  useEffect(() => {
+    if (failed) onFail(image.id)
+  }, [failed, image.id, onFail])
 
   return (
     <>
@@ -151,6 +155,16 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
   const galleryRef = useRef<HTMLDivElement>(null)
   // The slide on screen, which changes as the visitor swipes through.
   const viewedRef = useRef(-1)
+  // Media whose file failed (deleted from storage, broken URL): their tile
+  // and their slide go, rather than an empty tile opening an unreadable slide.
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set())
+  const markFailed = useCallback((id: string) => {
+    setFailedIds((previous) => (previous.has(id) ? previous : new Set(previous).add(id)))
+  }, [])
+  const shown = images.filter((image) => !failedIds.has(image.id))
+  // A tile can fail while the lightbox is open: it then stays on a slide
+  // that exists rather than pointing past the end.
+  const openIndex = Math.min(index, shown.length - 1)
 
   const thumbnail = (at: number) =>
     galleryRef.current
@@ -233,10 +247,15 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
     })
   }
 
+  // Every file gone: no empty named group for a screen reader to announce.
+  if (shown.length === 0) {
+    return null
+  }
+
   return (
     <>
       <div aria-label={ariaLabel} className="media-gallery" ref={galleryRef} role="group">
-        {images.map((image, imageIndex) => (
+        {shown.map((image, imageIndex) => (
           <Reveal delay={Math.min(imageIndex, 5) * 0.08} key={image.id} scale={0.92}>
             <button
               aria-label={image.alt}
@@ -248,7 +267,7 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
               type="button"
             >
               {isVideo(image.mimeType) ? (
-                <GalleryVideo image={image} />
+                <GalleryVideo image={image} onFail={markFailed} />
               ) : (
                 <FadeImage
                   {...(image.placeholder
@@ -257,6 +276,7 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
                   alt={image.alt}
                   className="rounded-inset bg-surface"
                   height={image.height ?? 1200}
+                  onError={() => markFailed(image.id)}
                   sizes="(min-width: 720px) 33vw, 50vw"
                   src={image.src}
                   width={image.width ?? 1600}
@@ -296,7 +316,7 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
         // The photo follows the finger down and the backdrop fades with it,
         // so dismissing is a throw rather than a hunt for the close button.
         controller={{ closeOnPullDown: true }}
-        index={index}
+        index={openIndex}
         // Every string the lightbox and its Zoom plugin announce; anything left
         // out is read in English, whatever the page's language.
         labels={{
@@ -317,9 +337,9 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
             viewedRef.current = viewed
           },
         }}
-        open={index >= 0}
+        open={openIndex >= 0}
         plugins={[Zoom, Video]}
-        slides={images.map((image) =>
+        slides={shown.map((image) =>
           isVideo(image.mimeType)
             ? {
                 type: 'video' as const,

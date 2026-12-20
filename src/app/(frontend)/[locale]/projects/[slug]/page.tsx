@@ -10,9 +10,9 @@ import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { Container } from '@/components/ui/Container'
 import { DeviceMockup } from '@/components/ui/DeviceMockup'
 import { Divider } from '@/components/ui/Divider'
-import Image from 'next/image'
 import { MediaGallery } from '@/components/ui/MediaGallery'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
+import { SafeImage } from '@/components/ui/SafeImage'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Reveal } from '@/components/ui/Reveal'
 import { RichText } from '@/components/ui/RichText'
@@ -116,7 +116,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
 
   const imageUrl = getMediaUrl(project.coverImage)
   const darkImageUrl = getMediaUrl(project.coverImageDark)
-  // The same covers for <Image>, with the copies its srcSet can pick from.
+  // The same covers for <SafeImage>, with the copies its srcSet can pick from.
   const imageSrc = getImageSrc(project.coverImage)
   const darkImageSrc = getImageSrc(project.coverImageDark)
   const imageAlt =
@@ -287,7 +287,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
           {/* Not wrapped in <Reveal>: this is where the card's device or
             cover lands (named as in ProjectCard), and the browser snapshots
             it the moment the page commits — mid-fade, it would morph into an
-            empty box. Plain <Image> for the cover for the same reason. */}
+            empty box. SafeImage for the cover, with no fade, for the same reason. */}
           {mockupFrame && mockupUrl ? (
             <DeviceMockup
               eager
@@ -311,7 +311,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                 {/* The card's cover morphs into this one, from a smaller copy:
                     the blurred preview fills the box until this copy lands. */}
                 {imageSrc ? (
-                  <Image
+                  <SafeImage
                     {...placeholderProps(project.coverImage)}
                     alt={imageAlt}
                     className={`h-full w-full object-contain${darkImageUrl ? ' dark:hidden' : ''}`}
@@ -324,7 +324,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                   />
                 ) : null}
                 {darkImageSrc ? (
-                  <Image
+                  <SafeImage
                     {...placeholderProps(project.coverImageDark)}
                     alt={imageAlt}
                     className="hidden h-full w-full object-contain dark:block"

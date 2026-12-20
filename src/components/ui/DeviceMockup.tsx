@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import { ViewTransition } from 'react'
 
 import { CardVideo } from '@/components/ui/CardVideo'
@@ -12,6 +11,7 @@ import {
   isVideo,
   type MediaDoc,
 } from '@/lib/media'
+import { SafeImage } from '@/components/ui/SafeImage'
 import type { MediaRelation } from '@/lib/media'
 
 export type MockupFrame = 'phone' | 'desktop' | 'custom'
@@ -87,7 +87,7 @@ function MockupMedia({
           width={width}
         />
       ) : (
-        <Image
+        <SafeImage
           {...previewProps}
           alt={alt}
           className={`${visibility} ${className}`}
