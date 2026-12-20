@@ -73,12 +73,12 @@ Note for each failure the test, the error, and the pass it happened on.
 Isolate the test (`-g "<title>"`, or its file alone), repeat it alone, then
 with the whole suite:
 
-| It fails…                                 | Lead                                                                                                                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| only with the whole suite                 | **shared state**: specs that edit the seeded content and put it back (`revalidation`, `admin`), the contact form's ceiling (10 messages per 10 minutes, all visitors together; e2e rebuilds the database each run), a cache tag revalidated by another spec |
-| alone too, now and then                   | **timing**: a `Reveal` or motion entrance still running, a view transition, a typewriter (`useTypewriter`), a fixed delay, `networkidle`                               |
-| only on CI                                | **environment**: a slower runner (2 CPUs), fonts, WebKit, the production build's data cache                                                                            |
-| depending on order (`--sequence.shuffle`) | **order dependency**: a mock or env not reset (unit runs with `mockReset`, `unstubEnvs`, `unstubGlobals`), int fixtures that collide                                   |
+| It fails…                                 | Lead                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| only with the whole suite                 | **shared state**: specs that edit the seeded content and put it back (`revalidation`, `admin`), the contact form's limits (5 messages per visitor and 30 for everyone together, per 10 minutes; the whole suite is one visitor, and e2e rebuilds the database each run), a cache tag revalidated by another spec |
+| alone too, now and then                   | **timing**: a `Reveal` or motion entrance still running, a view transition, a typewriter (`useTypewriter`), a fixed delay, `networkidle`                                                                                                                                                                         |
+| only on CI                                | **environment**: a slower runner (2 CPUs), fonts, WebKit, the production build's data cache                                                                                                                                                                                                                      |
+| depending on order (`--sequence.shuffle`) | **order dependency**: a mock or env not reset (unit runs with `mockReset`, `unstubEnvs`, `unstubGlobals`), int fixtures that collide                                                                                                                                                                             |
 
 A failure's trace says almost everything (`test-results/<test>/trace.zip`, or
 the CI report):

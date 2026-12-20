@@ -137,6 +137,22 @@ export const Messages: CollectionConfig = {
       index: true,
       // A visitor's message always starts unread: ignoreInboxStateFromVisitors.
     },
+    {
+      // Who sent it, as the contact form's per-visitor limit counts: a keyed
+      // hash of the visitor's address that changes every day
+      // (src/lib/contactClient.ts), never the address itself. Written by the
+      // server action only, with access overridden; nobody reads it, the
+      // admin included, and it stays out of exports.
+      name: 'senderKey',
+      type: 'text',
+      index: true,
+      admin: { hidden: true },
+      access: {
+        create: () => false,
+        read: () => false,
+        update: () => false,
+      },
+    },
   ],
   timestamps: true,
 }

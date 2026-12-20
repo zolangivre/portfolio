@@ -35,6 +35,7 @@ import * as migration_20261028_150000_redirects from './20261028_150000_redirect
 import * as migration_20261028_163000_content_export from './20261028_163000_content_export';
 import * as migration_20261218_092035_payload_3_96_schema from './20261218_092035_payload_3_96_schema';
 import * as migration_20261218_100756_add_media_variants_and_video_poster from './20261218_100756_add_media_variants_and_video_poster';
+import * as migration_20261220_171550_add_message_sender_key from './20261220_171550_add_message_sender_key';
 
 export const migrations = [
   {
@@ -221,5 +222,10 @@ export const migrations = [
     up: migration_20261218_100756_add_media_variants_and_video_poster.up,
     down: migration_20261218_100756_add_media_variants_and_video_poster.down,
     name: '20261218_100756_add_media_variants_and_video_poster'
+  },
+  {
+    up: migration_20261220_171550_add_message_sender_key.up,
+    down: migration_20261220_171550_add_message_sender_key.down,
+    name: '20261220_171550_add_message_sender_key'
   },
 ];
