@@ -5,6 +5,7 @@ import { formatMonthRange } from '@/lib/dates'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
 import { getImageSrc } from '@/lib/media'
+import { timelineFoldHint } from '@/lib/timelineFold'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Education } from '@/payload-types'
 
@@ -100,6 +101,7 @@ export function EducationSection({
                       {entry.description ? (
                         // Folded to its opening paragraph when it runs long.
                         <TimelineDetails
+                          foldHint={timelineFoldHint(entry.description)}
                           hideLabel={dictionary.experience.hideDetailsLabel}
                           showLabel={dictionary.experience.showDetailsLabel}
                         >

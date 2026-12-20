@@ -5,8 +5,8 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { consumePendingScrollHash } from '@/lib/pendingScrollHash'
 
-// Section content can still be streaming in behind the destination route's
-// loading.tsx when this runs, same reasoning as NavScrollSpy's retry.
+// The destination's sections may not be in the DOM yet when this runs (a
+// slow render, the page still arriving): same reasoning as NavScrollSpy's retry.
 const MAX_ATTEMPTS = 20
 const RETRY_DELAY = 150
 

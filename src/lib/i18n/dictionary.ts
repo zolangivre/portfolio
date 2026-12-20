@@ -1,5 +1,7 @@
 import type { Locale } from '../locale'
 
+import { routeErrorCopy } from './routeErrorCopy'
+
 export interface Dictionary {
   nav: {
     primaryLabel: string
@@ -155,7 +157,7 @@ export interface Dictionary {
     banner: string
     exit: string
   }
-  /** The error boundary of a page (RouteError). */
+  /** The error boundary of a page (RouteError); also shown by global-error.tsx (see routeErrorCopy.ts). */
   routeError: {
     title: string
     description: string
@@ -331,11 +333,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       banner: 'Aperçu des brouillons',
       exit: 'Quitter l’aperçu',
     },
-    routeError: {
-      title: 'Une erreur est survenue.',
-      description: 'Merci de réessayer dans un instant.',
-      retry: 'Réessayer',
-    },
+    routeError: routeErrorCopy.fr,
     notFound: {
       title: 'Cette page n’existe pas.',
       description:
@@ -502,11 +500,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       banner: 'Previewing drafts',
       exit: 'Exit preview',
     },
-    routeError: {
-      title: 'Something went wrong.',
-      description: 'Please try again in a moment.',
-      retry: 'Try again',
-    },
+    routeError: routeErrorCopy.en,
     notFound: {
       title: 'This page does not exist.',
       description:

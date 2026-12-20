@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TimelineDetails } from '@/components/ui/TimelineDetails'
@@ -16,6 +17,9 @@ const layout: Record<string, { height: number; top: number }> = {
 
 const geometry = (element: HTMLElement) => layout[element.dataset.block ?? '']
 
+// What the body's scrollHeight reports: 300 overflows the 100px fold, 100 doesn't.
+let bodyScrollHeight = 300
+
 function mockLayout() {
   Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
     configurable: true,
@@ -32,26 +36,30 @@ function mockLayout() {
   Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
     configurable: true,
     get(this: HTMLElement) {
-      return this.classList.contains('timeline-details-body') ? 300 : 0
+      return this.classList.contains('timeline-details-body') ? bodyScrollHeight : 0
     },
   })
 }
 
-const mount = () =>
-  render(
-    <TimelineDetails hideLabel="Masquer" showLabel="Voir le détail">
-      <div className="rich-text">
-        <p data-block="first">Résumé visible</p>
-        <p data-block="second">Suite cachée</p>
-        <p data-block="third">Fin cachée</p>
-      </div>
-    </TimelineDetails>,
-  )
+type FoldHint = 'all' | 'narrow' | 'none'
+
+const details = (foldHint: FoldHint) => (
+  <TimelineDetails foldHint={foldHint} hideLabel="Masquer" showLabel="Voir le détail">
+    <div className="rich-text">
+      <p data-block="first">Résumé visible</p>
+      <p data-block="second">Suite cachée</p>
+      <p data-block="third">Fin cachée</p>
+    </div>
+  </TimelineDetails>
+)
+
+const mount = (foldHint: FoldHint = 'none') => render(details(foldHint))
 
 const block = (text: string) => screen.getByText(text)
 
 describe('TimelineDetails fold', () => {
   beforeEach(() => {
+    bodyScrollHeight = 300
     mockLayout()
     vi.stubGlobal(
       'ResizeObserver',
@@ -104,5 +112,61 @@ describe('TimelineDetails fold', () => {
     expect(block('Résumé visible').hasAttribute('inert')).toBe(false)
     expect(block('Suite cachée').hasAttribute('inert')).toBe(true)
     expect(block('Fin cachée').hasAttribute('inert')).toBe(true)
+  })
+})
+
+describe('TimelineDetails first render', () => {
+  beforeEach(() => {
+    bodyScrollHeight = 300
+    mockLayout()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        disconnect() {}
+        observe() {}
+        unobserve() {}
+      },
+    )
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      addEventListener() {},
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      removeEventListener() {},
+    }))
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    for (const property of ['offsetTop', 'offsetHeight', 'scrollHeight']) {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[property]
+    }
+  })
+
+  it.each(['none', 'narrow', 'all'] as const)(
+    'server-renders data-foldable as the hint (%s), before any measure',
+    (hint) => {
+      const html = renderToString(details(hint))
+      const host = document.createElement('div')
+
+      host.innerHTML = html
+
+      expect(host.querySelector('.timeline-details')?.getAttribute('data-foldable')).toBe(hint)
+    },
+  )
+
+  it('replaces the hint with true once the measure finds text past the fold', () => {
+    const { container } = mount('none')
+
+    expect(container.querySelector('.timeline-details')?.getAttribute('data-foldable')).toBe('true')
+  })
+
+  it('replaces the hint with false once the measure finds nothing past the fold', () => {
+    bodyScrollHeight = 100
+    const { container } = mount('all')
+
+    expect(container.querySelector('.timeline-details')?.getAttribute('data-foldable')).toBe(
+      'false',
+    )
   })
 })

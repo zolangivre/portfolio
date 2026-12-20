@@ -6,6 +6,7 @@ import { formatMonthRange } from '@/lib/dates'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
 import { getImageSrc } from '@/lib/media'
+import { timelineFoldHint } from '@/lib/timelineFold'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Experience } from '@/payload-types'
 
@@ -111,6 +112,7 @@ export function ExperienceSection({
                       {/* Folded to its opening paragraph; the
                           technologies below stay in view. */}
                       <TimelineDetails
+                        foldHint={timelineFoldHint(experience.description)}
                         hideLabel={dictionary.experience.hideDetailsLabel}
                         showLabel={dictionary.experience.showDetailsLabel}
                       >
