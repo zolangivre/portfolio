@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MAX_NOTIFICATIONS_PER_HOUR, notifyNewMessage } from '@/hooks/notifyNewMessage'
+import {
+  MAX_NOTIFICATIONS_PER_HOUR,
+  NOTIFY_AFTER_COMMIT,
+  notifyNewMessage,
+  sendNewMessageNotification,
+} from '@/hooks/notifyNewMessage'
 
 const fetchMock = vi.fn()
 
@@ -11,10 +16,13 @@ const count = vi.fn()
 
 const doc = { email: 'visitor@example.com', id: 1, message: 'Hello!', name: 'Visitor' }
 
-const notify = async (overrides: { operation?: 'create' | 'update'; doc?: object } = {}) => {
+const notify = async (
+  overrides: { context?: object; operation?: 'create' | 'update'; doc?: object } = {},
+) => {
   const input = overrides.doc ?? doc
 
   const returned = await notifyNewMessage({
+    context: overrides.context ?? {},
     doc: input,
     operation: overrides.operation ?? 'create',
     req: { payload: { count, findGlobal, logger } },
@@ -52,6 +60,25 @@ describe('notifyNewMessage', () => {
       text: 'Visitor <visitor@example.com>\n\nHello!',
       to: ['owner@example.com'],
     })
+  })
+
+  it('gives Resend 5 seconds, so a hung request can’t hold the save', async () => {
+    await notify()
+
+    expect(fetchMock.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('leaves a create flagged notify-after-commit to its caller', async () => {
+    await notify({ context: { [NOTIFY_AFTER_COMMIT]: true } })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sends from outside a hook, with no request to share', async () => {
+    await sendNewMessageNotification(doc, { count, findGlobal, logger } as never)
+
+    expect(count.mock.calls[0]![0].req).toBeUndefined()
+    expect(sentBody().to).toEqual(['owner@example.com'])
   })
 
   it('only fires on create', async () => {

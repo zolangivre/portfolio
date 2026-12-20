@@ -1,6 +1,8 @@
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Payload, Where } from 'payload'
 
+import { NOTIFY_AFTER_COMMIT, sendNewMessageNotification } from '@/hooks/notifyNewMessage'
+
 import { getPayloadClient } from '../payload'
 
 export interface CreateMessageInput {
@@ -68,9 +70,11 @@ export async function countMessagesSince(
  * without it, a burst of parallel requests all read a count under the limit
  * and all get through. Released by the commit or the rollback.
  *
- * A waiting submission gives up after CONTACT_LOCK_TIMEOUT ('error'). Each
- * waiter holds a pool connection, so during a flood the waiters could
- * otherwise fill the pool and leave the lock holder without one for good.
+ * The lock covers two counts and an insert, a few milliseconds: the
+ * notification email is sent after the commit. A waiting submission still
+ * gives up after CONTACT_LOCK_TIMEOUT ('error'): each waiter holds a pool
+ * connection, so during a flood the waiters could otherwise fill the pool and
+ * leave the lock holder without one.
  */
 async function lockContactForm(payload: Payload, transactionID: TransactionID): Promise<void> {
   const session = (payload.db as unknown as PostgresAdapter).sessions[transactionID]
@@ -134,12 +138,19 @@ export async function createContactMessage(
       return refusal
     }
 
-    await payload.create({
+    const doc = await payload.create({
       collection: 'messages',
+      // The email waits until the lock is released, below.
+      context: { [NOTIFY_AFTER_COMMIT]: true },
       data: { ...input, senderKey },
       req: { transactionID },
     })
     await payload.db.commitTransaction(transactionID)
+    transactionID = null
+
+    // Outside the lock: a slow or unreachable Resend delays this visitor's
+    // answer only, never the next visitor's submission. Never throws.
+    await sendNewMessageNotification(doc, payload)
 
     return 'created'
   } catch (error) {

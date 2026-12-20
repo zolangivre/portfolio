@@ -52,6 +52,8 @@ beforeAll(async () => {
 // room under the global ceiling.
 afterEach(async () => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   await payload.delete({ collection: 'messages', trash: true, where: { email: { equals: EMAIL } } })
 })
 
@@ -185,6 +187,31 @@ describe('createContactMessage', () => {
     )
     expect(results.filter((result) => result === 'sender-limited')).toHaveLength(3)
     expect(await savedFrom(spammer)).toBe(CONTACT_LIMITS.perClient.max)
+  })
+
+  it('sends the notification outside the lock, so a slow Resend holds up nobody', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test')
+    vi.stubEnv('CONTACT_NOTIFICATION_FROM', 'portfolio@test.local')
+    vi.stubEnv('CONTACT_NOTIFICATION_TO', 'owner@test.local')
+
+    let answerResend!: () => void
+    const hungResend = new Promise<Response>((resolve) => {
+      answerResend = () => resolve(new Response('{}'))
+    })
+    const fetchMock = vi.fn().mockReturnValueOnce(hungResend).mockResolvedValue(new Response('{}'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const first = createContactMessage(input('ceiling-slow-mail'), newSender())
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+
+    // The first visitor is still waiting on Resend. Were the lock held through
+    // the email, this one would wait out the lock timeout and get 'error'.
+    const startedAt = Date.now()
+    expect(await createContactMessage(input('ceiling-next-visitor'), newSender())).toBe('created')
+    expect(Date.now() - startedAt).toBeLessThan(2000)
+
+    answerResend()
+    expect(await first).toBe('created')
   })
 
   it('fails closed when counting throws, and releases the lock', async () => {

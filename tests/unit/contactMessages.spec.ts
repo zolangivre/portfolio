@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NOTIFY_AFTER_COMMIT, sendNewMessageNotification } from '@/hooks/notifyNewMessage'
 import { getPayloadClient } from '@/lib/payload'
 import { CONTACT_LIMITS, createContactMessage } from '@/lib/queries/messages'
 
@@ -10,6 +11,10 @@ import { CONTACT_LIMITS, createContactMessage } from '@/lib/queries/messages'
  */
 
 vi.mock('@/lib/payload', () => ({ getPayloadClient: vi.fn() }))
+vi.mock('@/hooks/notifyNewMessage', () => ({
+  NOTIFY_AFTER_COMMIT: 'notifyAfterCommit',
+  sendNewMessageNotification: vi.fn(),
+}))
 
 const TX = 'tx-1'
 const now = new Date('2026-12-18T12:00:00.000Z')
@@ -41,7 +46,8 @@ beforeEach(() => {
   payload.db.beginTransaction.mockResolvedValue(TX)
   payload.db.rollbackTransaction.mockResolvedValue(undefined)
   payload.db.commitTransaction.mockResolvedValue(undefined)
-  payload.create.mockResolvedValue({ id: 1 })
+  payload.create.mockResolvedValue({ id: 1, ...input })
+  vi.mocked(sendNewMessageNotification).mockResolvedValue(undefined)
   execute.mockResolvedValue(undefined)
 })
 
@@ -54,11 +60,33 @@ describe('createContactMessage', () => {
     expect(execute).toHaveBeenCalledTimes(2) // lock_timeout, then the lock
     expect(payload.create).toHaveBeenCalledWith({
       collection: 'messages',
+      context: { [NOTIFY_AFTER_COMMIT]: true },
       data: { ...input, senderKey: 'sender-a' },
       req: { transactionID: TX },
     })
     expect(payload.db.commitTransaction).toHaveBeenCalledWith(TX)
     expect(payload.db.rollbackTransaction).not.toHaveBeenCalled()
+  })
+
+  it('sends the notification only once the lock is released', async () => {
+    counts(0, 0)
+
+    await create()
+
+    expect(sendNewMessageNotification).toHaveBeenCalledWith({ id: 1, ...input }, payload)
+    expect(vi.mocked(sendNewMessageNotification).mock.invocationCallOrder[0]).toBeGreaterThan(
+      payload.db.commitTransaction.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it('sends no notification for a refused or failed message', async () => {
+    counts(CONTACT_LIMITS.perClient.max, 0)
+    await create()
+
+    payload.count.mockRejectedValue(new Error('connection lost'))
+    await create()
+
+    expect(sendNewMessageNotification).not.toHaveBeenCalled()
   })
 
   it('counts this sender, then everyone, over the window, trash included', async () => {
