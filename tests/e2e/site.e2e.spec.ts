@@ -151,10 +151,13 @@ test('security headers are sent on pages and the admin', async ({ request }) => 
     if (path.startsWith('/admin')) {
       expect(headers['x-frame-options'], path).toBe('DENY')
       expect(headers['content-security-policy'], path).toBeUndefined()
+      expect(headers['content-security-policy-report-only'], path).toBeUndefined()
     } else {
       expect(headers['x-frame-options'], path).toBe('SAMEORIGIN')
       expect(headers['content-security-policy'], path).toBe("frame-ancestors 'self'")
+      expect(headers['content-security-policy-report-only'], path).toContain("object-src 'none'")
     }
+    expect(headers['x-powered-by'], path).toBeUndefined()
     expect(headers['x-content-type-options'], path).toBe('nosniff')
     expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin')
     expect(headers['permissions-policy'], path).toContain('camera=()')
