@@ -3,38 +3,11 @@
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
+import { useRouteCopy } from '@/components/providers/RouteCopyProvider'
 import { PlaygroundBackground } from '@/components/ui/background/PlaygroundBackground'
 import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
-
-/**
- * Copy lives here rather than in the shared dictionary because `not-found.tsx`
- * has to be a client component to read the active locale — the not-found
- * boundary renders without the route's params being passed down. Same tradeoff
- * as `RouteError`.
- */
-const COPY: Record<
-  Locale,
-  { title: string; description: string; home: string; back: string; hint: string }
-> = {
-  en: {
-    title: 'This page does not exist.',
-    description:
-      'The link may be outdated, or the page may have been unpublished. Everything else is still where you left it.',
-    home: 'Back to home',
-    back: 'Browse the projects',
-    hint: 'Psst… try throwing the shapes around.',
-  },
-  fr: {
-    title: 'Cette page n’existe pas.',
-    description:
-      'Le lien est peut-être obsolète, ou la page a été dépubliée. Le reste du site est toujours là.',
-    home: 'Retour à l’accueil',
-    back: 'Voir les projets',
-    hint: 'Psst… essayez de lancer les formes.',
-  },
-}
 
 /** Along the edges of the screen, clear of the centred message. */
 const NOT_FOUND_SPOTS: [number, number][] = [
@@ -50,7 +23,7 @@ export function RouteNotFound() {
   const params = useParams<{ locale?: string }>()
   const raw = params?.locale
   const locale: Locale = locales.includes(raw as Locale) ? (raw as Locale) : defaultLocale
-  const copy = COPY[locale]
+  const copy = useRouteCopy().notFound
 
   return (
     <section className="content-section flex flex-1 items-center">

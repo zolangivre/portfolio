@@ -18,9 +18,10 @@ import { DURATION_BASE, DURATION_FAST, DURATION_UI, EASE_OUT_PREMIUM } from '@/l
  * every browser shows on a focused text input) instead of `outline-none` —
  * the border change alone was ~1.4:1 against the field and failed WCAG's
  * 3:1 for focus indicators. The border still turns accent as a second cue.
+ * 16px on phones: iOS Safari zooms the page into any field smaller than that.
  */
 const FIELD_CLASSNAME =
-  'w-full border border-border bg-surface px-4 py-3 text-sm text-fg transition focus:border-accent aria-invalid:border-danger'
+  'w-full border border-border bg-surface px-4 py-3 text-base text-fg transition sm:text-sm focus:border-accent aria-invalid:border-danger'
 
 const FIELDS: ContactField[] = ['name', 'email', 'message']
 

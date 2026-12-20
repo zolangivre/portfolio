@@ -14,21 +14,20 @@ const nextConfig: NextConfig = {
   // other's content.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
-    // All <Image> sources are Payload media served directly from the R2
-    // custom domain (see generateFileURL in payload.config.ts) — there's no
-    // /public imagery left for Vercel to optimize. Skipping the optimizer
-    // entirely removes both the transformation count AND the Fast Origin
-    // Transfer cost of that route, since the browser fetches straight from
-    // R2/Cloudflare instead of round-tripping through a Vercel function.
-    // next/image still renders explicit width/height + lazy-loading + alt,
-    // it just stops generating resized/reformatted variants server-side.
-    unoptimized: true,
-    // Kept for reference / an easy revert to per-image `unoptimized={false}`
-    // later — inert while images.unoptimized is true above.
-    qualities: [75, 90],
-    deviceSizes: [640, 750, 1080, 1200, 1920, 2560],
-    imageSizes: [16, 32, 48, 64, 96],
-    minimumCacheTTL: 2592000,
+    // No optimizer: every <Image> source is a Payload upload served straight
+    // from the R2 custom domain, and the smaller copies the srcSet needs are
+    // generated once, at upload (`imageSizes` in collections/Media.ts). The
+    // loader only picks one of them per width (src/lib/mediaLoader.ts). With
+    // a custom loader Next answers 404 on /_next/image, so Vercel transforms
+    // nothing and no image round-trips through a function.
+    loader: 'custom',
+    loaderFile: './src/lib/mediaLoader.ts',
+    // The srcSet candidates: the three copies, then the main file (capped at
+    // 1920px). No imageSizes: below 480 there is no smaller file to point at,
+    // so those steps would only repeat the 480px copy under a false width.
+    // A small fixed-width image (a logo) then gets the 480px copy at 1x.
+    deviceSizes: [480, 960, 1440, 1920],
+    imageSizes: [],
   },
   // Baseline security headers. Deliberately not a full Content-Security-Policy:
   // Next injects inline bootstrap scripts and this layout renders an inline
@@ -82,7 +81,44 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withSentryConfig(withPayload(nextConfig, { devBundleServerPackages: false }), {
+const COLOR_SCHEME_HINT = 'Sec-CH-Prefers-Color-Scheme'
+
+/**
+ * withPayload asks every route for the visitor's colour scheme (`Accept-CH`,
+ * `Critical-CH`, `Vary`), which only the admin reads, to pick its theme on the
+ * server. `Critical-CH` makes Chrome drop its first request and send it again
+ * with the hint, so on the site it cost a first visit a round trip for
+ * nothing: keep the three headers on the admin alone.
+ */
+function withAdminOnlyColorSchemeHint(config: NextConfig): NextConfig {
+  return {
+    ...config,
+    headers: async () => {
+      const rules = (await config.headers?.()) ?? []
+
+      return rules.flatMap((rule) => {
+        const hints = rule.headers.filter(({ value }) => value === COLOR_SCHEME_HINT)
+
+        if (hints.length === 0) {
+          return [rule]
+        }
+
+        const others = rule.headers.filter(({ value }) => value !== COLOR_SCHEME_HINT)
+
+        return [
+          ...(others.length > 0 ? [{ ...rule, headers: others }] : []),
+          { ...rule, headers: hints, source: '/admin/:path*' },
+        ]
+      })
+    },
+  }
+}
+
+const payloadConfig = withAdminOnlyColorSchemeHint(
+  withPayload(nextConfig, { devBundleServerPackages: false }),
+)
+
+export default withSentryConfig(payloadConfig, {
   org: 'zolan-givre-organisation',
   project: 'portfolio',
   // Uploads the source maps so errors show the real code. Without the token

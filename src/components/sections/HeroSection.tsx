@@ -1,15 +1,11 @@
-'use client'
-
-import { motion } from 'motion/react'
-import Image from 'next/image'
+import type { CSSProperties } from 'react'
 
 import { AvailabilityBadge, resolveAvailability } from '@/components/ui/AvailabilityBadge'
 import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { RichText } from '@/components/ui/RichText'
-import { useTypewriter } from '@/hooks/useTypewriter'
-import { getMediaUrl, placeholderProps } from '@/lib/media'
-import { DURATION_SLOW, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import { SafeImage } from '@/components/ui/SafeImage'
+import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
 import type { Hero, Setting } from '@/payload-types'
 
 type HeroSectionProps = {
@@ -19,19 +15,16 @@ type HeroSectionProps = {
   settings: Setting | null
 }
 
-const heroContainerVariants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08 } },
-}
+/** Place in the hero's entrance cascade, read by `.hero-rise` (styles.css). */
+const riseStep = (step: number) => ({ '--hero-step': step }) as CSSProperties
 
-const heroItemVariants = {
-  hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: DURATION_SLOW, ease: EASE_OUT_PREMIUM },
-  },
-}
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/**
+ * The name as characters a reader would count: an accent or an emoji made of
+ * several code points is typed in one go.
+ */
+const splitLetters = (text: string) => Array.from(graphemes.segment(text), ({ segment }) => segment)
 
 /**
  * The title line wraps on phones, and should never break inside a
@@ -43,9 +36,14 @@ function keepTogether(text: string) {
   return text.replace(/(\p{L})-(?=\p{L})/gu, '$1\u2011').replace(/ ([—–])/g, '\u00a0$1')
 }
 
+/**
+ * The entrance is CSS only (`.hero-rise`, `.hero-photo` and
+ * `.hero-title-letter` in styles.css), so it starts with the first paint: run
+ * from JavaScript, it left the whole hero invisible until hydration, seconds
+ * on a phone.
+ */
 export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps) {
   const title = hero?.title || settings?.name || fallbackTitle
-  const typedLength = useTypewriter(title)
   const availability = resolveAvailability(hero)
   const highlights = (hero?.highlights ?? []).filter((item) => item.value.trim().length > 0)
   const primaryCta = hero?.primaryCta
@@ -53,7 +51,7 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
   const resumeCta = hero?.resumeCta
   const resumeUrl = getMediaUrl(resumeCta?.file)
   const photo = settings?.photo
-  const photoUrl = getMediaUrl(photo)
+  const photoUrl = getImageSrc(photo)
   const photoWidth = (typeof photo === 'object' && photo?.width) || 800
   const photoHeight = (typeof photo === 'object' && photo?.height) || 1000
 
@@ -71,47 +69,41 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
         // lg they sit side by side, text on the left.
         className="flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-12"
       >
-        <motion.div
-          animate="visible"
-          className="hero-copy contents lg:block"
-          initial="hidden"
-          variants={heroContainerVariants}
-        >
+        <div className="hero-copy contents lg:block">
           {availability ? (
-            <motion.div className="mb-5 self-center lg:self-auto" variants={heroItemVariants}>
+            <div className="hero-rise mb-5 self-center lg:self-auto" style={riseStep(0)}>
               <AvailabilityBadge label={availability} />
-            </motion.div>
+            </div>
           ) : null}
           {hero?.eyebrow ? (
-            <motion.p className="eyebrow hero-eyebrow" variants={heroItemVariants}>
+            <p className="hero-rise eyebrow hero-eyebrow" style={riseStep(1)}>
               {keepTogether(hero.eyebrow)}
-            </motion.p>
+            </p>
           ) : null}
-          <motion.h1
-            aria-label={title}
-            className="self-center lg:self-auto"
-            id="hero-title"
-            variants={heroItemVariants}
-          >
-            {/* The full name, invisible, holds the final width: centred, the
-                box doesn't shift as letters are typed in — they fill it
-                from the left instead of re-centring on every keystroke. */}
-            <span aria-hidden="true" className="hero-title-stack">
-              <span className="hero-title-ghost">{title}</span>
-              <span>
-                {title.slice(0, typedLength)}
-                <span className="hero-title-cursor" />
-              </span>
+          <h1 aria-label={title} className="self-center lg:self-auto" id="hero-title">
+            {/* Every letter is there from the start and holds its place, so
+                the box doesn't shift as they're typed in. Keyed by the title:
+                edited in the live preview, it's typed again. */}
+            <span aria-hidden="true" className="hero-title-letters" key={title}>
+              {splitLetters(title).map((letter, index) => (
+                <span
+                  className="hero-title-letter"
+                  key={index}
+                  style={{ '--hero-letter': index } as CSSProperties}
+                >
+                  {letter}
+                </span>
+              ))}
             </span>
-          </motion.h1>
+          </h1>
           {hero?.description ? (
-            <motion.div className="order-3 lg:order-none" variants={heroItemVariants}>
+            <div className="hero-rise order-3 lg:order-none" style={riseStep(2)}>
               <RichText content={hero.description} />
-            </motion.div>
+            </div>
           ) : null}
-          <motion.div
-            className="order-2 mb-8 flex flex-wrap justify-center gap-3 lg:order-none lg:mt-8 lg:mb-0 lg:justify-start"
-            variants={heroItemVariants}
+          <div
+            className="hero-rise order-2 mb-8 flex flex-wrap justify-center gap-3 lg:order-none lg:mt-8 lg:mb-0 lg:justify-start"
+            style={riseStep(3)}
           >
             {primaryCta?.label && primaryCta?.href ? (
               <a className={buttonClassName()} href={primaryCta.href}>
@@ -128,41 +120,36 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
                 {resumeCta.label}
               </a>
             ) : null}
-          </motion.div>
+          </div>
           {highlights.length > 0 ? (
-            <motion.div
-              className="hero-highlights dot-list order-3 mt-8 justify-center gap-y-2 text-sm text-fg-muted lg:order-none lg:justify-start"
-              variants={heroItemVariants}
+            <div
+              className="hero-rise hero-highlights dot-list order-3 mt-8 justify-center gap-y-2 text-sm text-fg-muted lg:order-none lg:justify-start"
+              style={riseStep(4)}
             >
               {highlights.map((item, index) => (
                 <span key={`${item.value}-${index}`}>{item.value}</span>
               ))}
-            </motion.div>
+            </div>
           ) : null}
-        </motion.div>
+        </div>
         {photoUrl ? (
-          <motion.div
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            className="hero-photo relative order-1 mb-7 self-center lg:order-none lg:mb-0 lg:self-auto"
-            initial={{ opacity: 0, scale: 0.94, rotate: -2 }}
-            transition={{ delay: 0.15, duration: DURATION_SLOW, ease: EASE_OUT_PREMIUM }}
-          >
+          <div className="hero-photo relative order-1 mb-7 self-center lg:order-none lg:mb-0 lg:self-auto">
             <div
               aria-hidden="true"
               className="hero-photo-glow absolute inset-x-0 -inset-y-6 -z-10 rounded-[36px] bg-accent-soft blur-3xl lg:-inset-6"
             />
-            <Image
+            <SafeImage
               {...placeholderProps(photo)}
               alt=""
               className="h-auto w-52 rounded-card border border-border shadow-raised sm:w-60 lg:w-80 lg:shrink-0"
+              fetchPriority="high"
               height={photoHeight}
-              priority
-              quality={90}
-              sizes="(min-width: 1024px) 320px, 240px"
+              loading="eager"
+              sizes="(min-width: 1024px) 320px, (min-width: 640px) 240px, 208px"
               src={photoUrl}
               width={photoWidth}
             />
-          </motion.div>
+          </div>
         ) : null}
       </Container>
     </section>

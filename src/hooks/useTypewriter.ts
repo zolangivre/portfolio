@@ -8,8 +8,9 @@ const subscribeToNothing = () => () => {}
  * Reveals `text` one character at a time, like it's being typed live.
  * Starts after `delay` (roughly when a fade-in entrance finishes, so typing
  * doesn't run underneath still-translucent text) and skips straight to the
- * full text for prefers-reduced-motion. Shared by the homepage Hero title
- * and any other title reusing the same entrance (project/journal details).
+ * full text for prefers-reduced-motion. Used by the titles of the project and
+ * journal pages (AnimatedTitle); the homepage name has the same effect in CSS
+ * (`.hero-title-letter`), as it can't wait for hydration.
  *
  * The server render — and the hydration pass that has to match it — gets
  * the full text, so the h1 in the HTML carries the real title for crawlers

@@ -700,6 +700,12 @@
     }
   }
 
+  /* The photo's file is gone (SafeImage took the img out): the glow goes
+   with it, rather than glowing behind nothing. */
+  .hero-photo:not(:has(img)) {
+    display: none;
+  }
+
   .ambient-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
@@ -1425,11 +1431,40 @@
     .nav-scrim[data-open='true'] {
       pointer-events: auto;
     }
+  }
 
+  /* A finger needs a 44px target wherever the pointer is coarse (an iPad in
+   landscape too), not only on a narrow screen; a mouse keeps the compact
+   sizes at any width. */
+  @media (pointer: coarse), (pointer: none) {
     .language-switcher-item,
     .theme-toggle-item {
       min-height: 44px;
       min-width: 44px;
+    }
+
+    .category-filter-item {
+      min-height: 44px;
+    }
+
+    /* Padding up to a 44px box rather than a min-height: the hover underline
+     then sits at a fixed distance from the last line, 0.3rem under it, even
+     when a long address wraps. */
+    .site-footer a {
+      --tap-pad: max(0px, calc((44px - 1lh) / 2));
+
+      padding-block: var(--tap-pad);
+    }
+
+    .site-footer a::after {
+      bottom: calc(var(--tap-pad) - 0.3rem);
+    }
+
+    /* The dot row keeps its 24px height; only the hit area grows to 44px. */
+    .shelf-dot::after {
+      content: '';
+      inset: -10px 0;
+      position: absolute;
     }
   }
 
@@ -1662,20 +1697,120 @@
     max-width: 900px;
   }
 
-  /* The typed name over an invisible copy of the whole name (HeroSection):
-   both in one grid cell, so the box is always the finished width. */
-  .hero-title-stack {
-    display: inline-grid;
+  /*
+ * The hero's entrance, in CSS so that it starts with the first paint instead
+ * of waiting for hydration.
+ *
+ * The photo is the page's largest paint on phones and must never start from
+ * `opacity: 0`: Chrome then leaves it out of LCP altogether, whatever it fades
+ * in to. It only moves.
+ */
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
   }
 
-  .hero-title-stack > * {
-    grid-area: 1 / 1;
+  @keyframes hero-fade {
+    from {
+      opacity: 0;
+    }
   }
 
-  .hero-title-ghost {
-    /* Room for the cursor that follows the typed copy. */
+  @keyframes hero-photo-settle {
+    from {
+      transform: scale(0.94) rotate(-2deg);
+    }
+  }
+
+  .hero-rise {
+    animation: hero-rise var(--duration-slow) var(--ease-out-premium)
+      calc(var(--hero-step, 0) * 80ms) backwards;
+  }
+
+  .hero-photo {
+    animation: hero-photo-settle var(--duration-slow) var(--ease-out-premium);
+  }
+
+  /*
+ * The name typing itself in. Each letter is transparent for as long as its
+ * animation runs, then simply there; it keeps its place meanwhile, so nothing
+ * moves. The cursor is the background of the next letter to come, then a
+ * pseudo-element after the last one. Not a pseudo-element on every letter:
+ * between two of them, it stops the browser from kerning the pair.
+ */
+  @keyframes hero-letter-untyped {
+    from,
+    to {
+      color: transparent;
+    }
+  }
+
+  @keyframes hero-letter-next {
+    from,
+    to {
+      background-size: 0.06em 0.8em;
+    }
+  }
+
+  .hero-title-letters {
+    --hero-type-delay: 300ms;
+    --hero-type-speed: 55ms;
+    /* Room for the cursor after the last letter. */
     padding-right: 0.14em;
-    visibility: hidden;
+  }
+
+  .hero-title-letter {
+    --hero-typed-at: calc(var(--hero-type-delay) + var(--hero-letter) * var(--hero-type-speed));
+    animation:
+      hero-letter-untyped var(--hero-typed-at),
+      hero-letter-next var(--hero-type-speed) calc(var(--hero-typed-at) - var(--hero-type-speed));
+    /* 0.28em is Bagel Fat One's descent: the cursor stands on the baseline. */
+    background: linear-gradient(var(--accent), var(--accent)) left 0.08em bottom 0.28em / 0 0
+      no-repeat;
+  }
+
+  /* Nothing typed yet: the cursor waits before the first letter. */
+  .hero-title-letter:first-child {
+    animation:
+      hero-letter-untyped var(--hero-typed-at),
+      hero-letter-next var(--hero-typed-at);
+  }
+
+  .hero-title-letter:last-child {
+    position: relative;
+  }
+
+  .hero-title-letter:last-child::after {
+    animation: logo-cursor-blink 1.1s step-end var(--hero-typed-at) infinite;
+    background: var(--accent);
+    bottom: 0.28em;
+    content: '';
+    height: 0.8em;
+    left: calc(100% + 0.08em);
+    opacity: 0;
+    position: absolute;
+    width: 0.06em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rise {
+      /* Over the 0.01ms safety net of globals.css: a fade isn't movement. */
+      animation-duration: var(--duration-slow) !important;
+      animation-name: hero-fade;
+    }
+
+    .hero-photo,
+    .hero-title-letter,
+    .hero-title-letter:first-child,
+    .hero-title-letter:last-child::after {
+      animation: none;
+    }
+
+    .hero-title-letter:last-child::after {
+      opacity: 1;
+    }
   }
 
   /* Phones and tablets: the title line above the name is centred with the
@@ -1691,17 +1826,46 @@
     }
   }
 
-  .hero-title-cursor {
+  /* The typed titles of the project and journal pages (AnimatedTitle). The
+   whole title is always laid out, the part not typed yet invisible, so the
+   h1 has its final height from the first paint. */
+  .animated-title-untyped {
+    color: transparent;
+  }
+
+  /* High contrast would repaint it in the forced text colour: the whole
+   title would show at once, the cursor in the middle of it. */
+  @media (forced-colors: active) {
+    .animated-title-untyped {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* The cursor stands before the next letter to type, or after the last
+   one once typed. The letter's own inline carries it, so it takes no width
+   and changes no line break; the bar is its ::after, out of the flow. */
+  .animated-title-caret {
+    position: relative;
+  }
+
+  .animated-title-caret::after {
     animation: logo-cursor-blink 1.1s step-end infinite;
     background: var(--accent);
-    display: inline-block;
+    content: '';
     height: 0.8em;
-    margin-left: 0.08em;
+    left: 0;
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
     width: 0.06em;
   }
 
+  .animated-title-caret.is-end::after {
+    left: calc(100% + 0.08em);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .hero-title-cursor {
+    .animated-title-caret::after {
       animation: none;
     }
   }
@@ -2336,8 +2500,9 @@
   }
 
   /* Copy button beside the contact email (CopyButton.tsx). */
-  /* Just the icon: no fill, no outline. The box around it stays a full
-     2.5rem so it's still an easy target for a thumb. */
+  /* Just the icon: no fill, no outline. The box around it is a full 44px
+     so it's an easy target for a thumb; the negative margin keeps it taking
+     the 2.5rem it always did in the row. */
   .copy-button {
     align-items: center;
     background: none;
@@ -2346,13 +2511,14 @@
     color: var(--fg-muted);
     cursor: pointer;
     display: inline-flex;
-    height: 2.5rem;
+    height: 2.75rem;
     justify-content: center;
+    margin: -0.125rem;
     padding: 0;
     transition:
       color var(--duration-fast) ease,
       scale var(--duration-ui) var(--ease-bounce);
-    width: 2.5rem;
+    width: 2.75rem;
   }
 
   .copy-button:hover {
@@ -2378,27 +2544,14 @@
  * The height animation itself is driven from JS (a spring); this is only
  * the resting fold. Short descriptions aren't folded at all (data-foldable).
  */
+  /* Shown only while the text folds (the data-foldable rules below). */
   .timeline-details-toggle {
-    display: none;
-  }
-
-  .timeline-details-body {
-    overflow: hidden;
-    position: relative;
-  }
-
-  .timeline-details[data-foldable='true'] .timeline-details-body[data-folded='true'] {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-    max-height: var(--fold-height, 7rem);
-  }
-
-  .timeline-details[data-foldable='true'] .timeline-details-toggle {
     align-items: center;
     background: none;
     border: none;
     color: var(--accent);
     cursor: pointer;
-    display: inline-flex;
+    display: none;
     font-size: var(--text-caption);
     font-weight: 600;
     gap: 0.35rem;
@@ -2406,6 +2559,35 @@
     min-height: 44px;
     padding: 0;
     transition: scale var(--duration-ui) var(--ease-bounce);
+  }
+
+  .timeline-details-body {
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Folded once measured ('true'), or until then by the server's guess from
+   the text's length (timelineFoldHint): 'all' at every width, 'narrow' only
+   below 720px, where the measurement uses the small slack. */
+  .timeline-details:is([data-foldable='true'], [data-foldable='all'])
+    .timeline-details-body[data-folded='true'] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+    max-height: var(--fold-height, 7rem);
+  }
+
+  @media (max-width: 719.98px) {
+    .timeline-details[data-foldable='narrow'] .timeline-details-body[data-folded='true'] {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
+      max-height: var(--fold-height, 7rem);
+    }
+
+    .timeline-details[data-foldable='narrow'] .timeline-details-toggle {
+      display: inline-flex;
+    }
+  }
+
+  .timeline-details:is([data-foldable='true'], [data-foldable='all']) .timeline-details-toggle {
+    display: inline-flex;
   }
 
   .timeline-details-toggle:active {
@@ -2440,8 +2622,8 @@
     }
   }
 
-  /* Each dot is a 24px target around a 6px mark; the current one stretches
-   into a short bar, as on iOS. */
+  /* Each dot is a 24px target around a 6px mark (WCAG 2.5.8); the current
+   one stretches into a short bar, as on iOS. */
   .shelf-dot {
     align-items: center;
     background: none;
@@ -2450,8 +2632,9 @@
     display: inline-flex;
     height: 1.5rem;
     justify-content: center;
-    min-width: 1.25rem;
+    min-width: 1.5rem;
     padding: 0;
+    position: relative;
   }
 
   .shelf-dot::before {
@@ -2557,10 +2740,6 @@
     .site-footer-inner {
       align-items: flex-start;
       flex-direction: column;
-    }
-
-    .category-filter-item {
-      min-height: 44px;
     }
 
     h1 {

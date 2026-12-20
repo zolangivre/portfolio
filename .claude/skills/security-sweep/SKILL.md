@@ -18,7 +18,7 @@ kinds of problem are left over, and they're what this sweep handles:
 ## Two modes
 
 - **Local** (no argument): the full loop, checks included. Stops after the
-  commits, like `/ship-plan`.
+  commits: no push of the sweep branch, no PR.
 - **CI** (`--pr`, how `.github/workflows/security-sweep.yml` runs it): this
   session holds a token that can write to the repo, so **no dependency code
   runs here**. No tests, no lint, no build, installs with `--ignore-scripts`.
@@ -195,6 +195,8 @@ One commit per kind of fix, Conventional format:
 - Add an override that crosses a major, run `pnpm update --depth`, or commit
   with `--no-verify`.
 
-## Modèle des sous-agents
+## Subagents
 
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "sonnet"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.
+Work directly by default. Hand a subagent only a large, independent read (many
+changelogs, many CI logs), with `model: "sonnet"`, and don't redo its work.
+The reviewers in step 4 set their own model.

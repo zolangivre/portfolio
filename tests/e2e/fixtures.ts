@@ -10,6 +10,9 @@ export const hero = { en: 'E2E hero title', fr: 'Titre hero E2E' }
 /** Seeded in settings so the home title differs per locale (the field default is the same in both). */
 export const profession = { en: 'E2E software engineer', fr: 'Ingénieur logiciel E2E' }
 
+/** Seeded in settings so the contact section shows its copy-email button. */
+export const contactEmail = 'e2e-contact@test.local'
+
 export const contactSuccess = {
   en: 'E2E: message received.',
   fr: 'E2E : message bien reçu.',

@@ -5,7 +5,7 @@ import { SafeImage } from '@/components/ui/SafeImage'
 import { BuiltInSocialIcon, socialLinkLabel } from '@/components/ui/SocialIcons'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import { resolveNavHref } from '@/lib/nav'
 import type { Footer as FooterGlobal, Setting } from '@/payload-types'
 
@@ -48,7 +48,7 @@ export function Footer({ dictionary, footer, locale, settings }: FooterProps) {
                 </li>
               ) : null}
               {socialLinks.map((link) => {
-                const iconUrl = getMediaUrl(link.icon)
+                const iconUrl = getImageSrc(link.icon)
 
                 return (
                   <li key={link.id ?? link.url}>

@@ -1,5 +1,5 @@
 ---
-name: ship
+name: ship-portfolio
 description: Ship the work in progress — checks, Conventional Commits, push of a work branch, a PR into staging, then follow GitHub CI until it's green, fixing what fails. Never merges. Called at the end of /feature, /ship-plan and /upgrade-payload, or on its own.
 disable-model-invocation: true
 argument-hint: '[--draft]'
@@ -9,7 +9,7 @@ argument-hint: '[--draft]'
 
 Arguments: `$ARGUMENTS`. `--draft` opens the PR as a draft.
 
-Running `/ship` is asking for the commits, the push and the PR. Zolan reviews
+Running `/ship-portfolio` is asking for the commits, the push and the PR. Zolan reviews
 and merges every PR into `staging`, then ships `staging → main` with
 `/release`. Your job ends at a PR whose CI is green.
 
@@ -43,7 +43,7 @@ and merges every PR into `staging`, then ships `staging → main` with
 
 Skip what already ran green since the last edit (in `/ship-plan` or
 `/feature`, it has). Otherwise read `.claude/skills/pre-pr/SKILL.md` and run
-its steps 1–4, 7 and 8, plus, for each e2e spec the change adds or touches,
+its steps 1–4 and 7, plus, for each e2e spec the change adds or touches,
 `pnpm test:e2e <file> --project=chromium`. Here you **fix** failures: three
 attempts at most on the same failure, then stop and explain. Never weaken a
 test to make it pass.
@@ -110,8 +110,7 @@ gh pr create --base staging --head <branch> --title "<title>" --body-file <file>
     session;
   - **Tests**: what actually ran here, and the result;
   - **To check by eye**: what no test covers (animation feel, mobile on a
-    real phone, dark mode, both locales, Safari). Screenshots: `gh` can't
-    upload images, so list the local paths and tell Zolan to drag them in;
+    real phone, dark mode, both locales, Safari). No screenshots;
   - **Notes for the merge**: a migration Vercel will run on deploy, an env var
     to add, a review finding left open. "None" if none;
   - the attribution line for PRs the environment provides, if any.
@@ -169,7 +168,7 @@ is Zolan's.
 For each PR:
 
 - the link, and the CI state (✅, or ❌ and the cause);
-- what Zolan still has to do: review, check by eye what the PR lists, drag
-  in the screenshots, merge into `staging`. When enough has piled up on
+- what Zolan still has to do: review, check by eye what the PR lists, merge
+  into `staging`. When enough has piled up on
   `staging`, `/release` opens the `staging → main` PR;
 - anything noticed along the way and left out of scope.

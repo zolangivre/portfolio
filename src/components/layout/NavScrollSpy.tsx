@@ -9,10 +9,10 @@ import { useEffect } from 'react'
    occupies most of the screen, not only once it hits the very top. */
 const ACTIVE_LINE = 0.35
 
-// Header (and this component) live in layout.tsx, outside the per-route
-// Suspense boundary that loading.tsx creates around page.tsx. On a slow
-// render the nav can mount before the section elements it points to have
-// streamed in, so the first lookup legitimately finds nothing yet — retry
+// Header (and this component) live in layout.tsx, which stays mounted while
+// page.tsx changes. On a slow render or a client navigation the nav can run
+// before the section elements it points to are in the DOM, so the first
+// lookup legitimately finds nothing yet — retry
 // for a few seconds before concluding the sections really don't exist here
 // (e.g. on a page that has none, like a project detail page).
 const MAX_ATTEMPTS = 20
@@ -120,8 +120,8 @@ export function NavScrollSpy() {
 
         // At the very bottom of the page the last section may be too short to
         // ever cross the line — force it active so the nav doesn't lag behind.
-        // Guarded to scrollY > 0: right after the content behind loading.tsx
-        // streams in, a layout pass can briefly report a shorter
+        // Guarded to scrollY > 0: right after the page's content lands, a
+        // layout pass can briefly report a shorter
         // scrollHeight than the final page, which would otherwise satisfy
         // this check at the very top of the page and wrongly highlight the
         // last section (e.g. Contact) before the user has scrolled at all.

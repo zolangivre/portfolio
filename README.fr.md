@@ -148,7 +148,7 @@ Un test e2e en échec garde une vidéo, une capture d'écran et une trace compl�
 
 ## Workflows d'agents
 
-Des commandes Claude Code, des sous-agents de revue et deux workflows GitHub (un balayage de sécurité quotidien, une revue des pull requests) aident à livrer les changements, les mises à jour et les correctifs. Ils proposent, et ne mergent ni ne déploient jamais rien. Comment chacun fonctionne, quand l'utiliser et comment l'installer : [docs/ai/](docs/ai/README.fr.md). Tout le reste de ce qui tourne tout seul (CI, Dependabot, releases, le hook git) est dans [docs/](docs/README.fr.md).
+Des commandes Claude Code, des sous-agents de revue et deux workflows GitHub (un balayage de sécurité quotidien, une revue des pull requests) aident à livrer les changements, les mises à jour et les correctifs. Ils proposent, et ne mergent ni ne déploient jamais rien. Comment chacun fonctionne, quand l'utiliser et comment l'installer : [docs/ai/](docs/ai/README.md). Tout le reste de ce qui tourne tout seul (CI, Dependabot, releases, le hook git) est dans [docs/](docs/README.fr.md).
 
 ## Versions
 

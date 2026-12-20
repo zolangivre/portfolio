@@ -1,16 +1,18 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import Lightbox from 'yet-another-react-lightbox'
 import Video from 'yet-another-react-lightbox/plugins/video'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import 'yet-another-react-lightbox/styles.css'
 
+import type { Dictionary } from '@/lib/i18n/dictionary'
 import { isVideo } from '@/lib/media'
 
 import { FadeImage } from './FadeImage'
 import { Reveal } from './Reveal'
+import { useVideoFailed } from './useVideoFailed'
 
 type GalleryImage = {
   /** `<collection>-<id>`: ids alone are not unique across media and videos. */
@@ -20,8 +22,55 @@ type GalleryImage = {
   mimeType?: string | null
   /** Blurred preview shown while the photo loads (Payload, see placeholder.ts). */
   placeholder?: string | null
+  /**
+   * A video's poster. The lightbox reuses it rather than a larger one: the
+   * thumbnail has already loaded it, so the slide the morph lands on isn't
+   * an empty box while a second file arrives.
+   */
+  poster?: string | null
   width?: number
   height?: number
+}
+
+/**
+ * A video's thumbnail: its poster, or its first frame (the `#t` fragment
+ * makes Safari paint it from the metadata). With a poster nothing is fetched
+ * until the lightbox plays it. If the file is known to fail (on mount or
+ * later), `onFail` tells the gallery, which drops the tile.
+ */
+function GalleryVideo({ image, onFail }: { image: GalleryImage; onFail: (id: string) => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const { failed, onError } = useVideoFailed(videoRef)
+
+  useEffect(() => {
+    if (failed) onFail(image.id)
+  }, [failed, image.id, onFail])
+
+  return (
+    <>
+      <video
+        className={`rounded-inset bg-surface${failed && !image.poster ? ' invisible' : ''}`}
+        height={image.height ?? 1200}
+        muted
+        onError={onError}
+        playsInline
+        poster={image.poster ?? undefined}
+        preload={image.poster ? 'none' : 'metadata'}
+        ref={videoRef}
+        src={`${image.src}#t=0.001`}
+        width={image.width ?? 1600}
+      />
+      {failed ? null : (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="media-gallery-play-badge flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white">
+            <svg fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+        </span>
+      )}
+    </>
+  )
 }
 
 /** The one name the open photo and its thumbnail share while one morphs into the other. */
@@ -94,19 +143,11 @@ function runMorph(update: () => void | Promise<void>): Promise<void> {
 
 type MediaGalleryProps = {
   ariaLabel?: string
-  closeLabel: string
   images: GalleryImage[]
-  nextLabel: string
-  previousLabel: string
+  labels: Dictionary['lightbox']
 }
 
-export function MediaGallery({
-  ariaLabel,
-  closeLabel,
-  images,
-  nextLabel,
-  previousLabel,
-}: MediaGalleryProps) {
+export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
   const [index, setIndex] = useState(-1)
   // While a morph runs the lightbox drops its own opening scale (see
   // .yarl__portal.is-morphing): the photo is already travelling into place.
@@ -114,6 +155,16 @@ export function MediaGallery({
   const galleryRef = useRef<HTMLDivElement>(null)
   // The slide on screen, which changes as the visitor swipes through.
   const viewedRef = useRef(-1)
+  // Media whose file failed (deleted from storage, broken URL): their tile
+  // and their slide go, rather than an empty tile opening an unreadable slide.
+  const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(() => new Set())
+  const markFailed = useCallback((id: string) => {
+    setFailedIds((previous) => (previous.has(id) ? previous : new Set(previous).add(id)))
+  }, [])
+  const shown = images.filter((image) => !failedIds.has(image.id))
+  // A tile can fail while the lightbox is open: it then stays on a slide
+  // that exists rather than pointing past the end.
+  const openIndex = Math.min(index, shown.length - 1)
 
   const thumbnail = (at: number) =>
     galleryRef.current
@@ -196,10 +247,15 @@ export function MediaGallery({
     })
   }
 
+  // Every file gone: no empty named group for a screen reader to announce.
+  if (shown.length === 0) {
+    return null
+  }
+
   return (
     <>
       <div aria-label={ariaLabel} className="media-gallery" ref={galleryRef} role="group">
-        {images.map((image, imageIndex) => (
+        {shown.map((image, imageIndex) => (
           <Reveal delay={Math.min(imageIndex, 5) * 0.08} key={image.id} scale={0.92}>
             <button
               aria-label={image.alt}
@@ -211,24 +267,7 @@ export function MediaGallery({
               type="button"
             >
               {isVideo(image.mimeType) ? (
-                <>
-                  <video
-                    className="rounded-inset bg-surface"
-                    height={image.height ?? 1200}
-                    muted
-                    playsInline
-                    preload="metadata"
-                    src={image.src}
-                    width={image.width ?? 1600}
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="media-gallery-play-badge flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white">
-                      <svg fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </span>
-                  </span>
-                </>
+                <GalleryVideo image={image} onFail={markFailed} />
               ) : (
                 <FadeImage
                   {...(image.placeholder
@@ -237,6 +276,7 @@ export function MediaGallery({
                   alt={image.alt}
                   className="rounded-inset bg-surface"
                   height={image.height ?? 1200}
+                  onError={() => markFailed(image.id)}
                   sizes="(min-width: 720px) 33vw, 50vw"
                   src={image.src}
                   width={image.width ?? 1600}
@@ -276,23 +316,37 @@ export function MediaGallery({
         // The photo follows the finger down and the backdrop fades with it,
         // so dismissing is a throw rather than a hunt for the close button.
         controller={{ closeOnPullDown: true }}
-        index={index}
-        labels={{ Close: closeLabel, Next: nextLabel, Previous: previousLabel }}
+        index={openIndex}
+        // Every string the lightbox and its Zoom plugin announce; anything left
+        // out is read in English, whatever the page's language.
+        labels={{
+          Carousel: labels.carouselRole,
+          Close: labels.closeLabel,
+          Lightbox: labels.dialogLabel,
+          Next: labels.nextLabel,
+          'Photo gallery': labels.galleryLabel,
+          Previous: labels.previousLabel,
+          Slide: labels.slideRole,
+          'Zoom in': labels.zoomInLabel,
+          'Zoom out': labels.zoomOutLabel,
+          '{index} of {total}': labels.slideCounter,
+        }}
         on={{
           exiting: onExiting,
           view: ({ index: viewed }) => {
             viewedRef.current = viewed
           },
         }}
-        open={index >= 0}
+        open={openIndex >= 0}
         plugins={[Zoom, Video]}
-        slides={images.map((image) =>
+        slides={shown.map((image) =>
           isVideo(image.mimeType)
             ? {
                 type: 'video' as const,
                 width: image.width,
                 height: image.height,
                 controls: true,
+                poster: image.poster ?? undefined,
                 sources: [{ src: image.src, type: image.mimeType ?? 'video/mp4' }],
               }
             : {

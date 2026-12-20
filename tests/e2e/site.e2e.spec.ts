@@ -68,6 +68,9 @@ test.describe('theme toggle', () => {
     await page.goto('/fr')
 
     const header = page.locator('.site-header')
+    const dark = page
+      .getByRole('group', { name: 'Changer de thème' })
+      .getByRole('button', { name: 'Thème sombre' })
 
     await page.evaluate(() => window.scrollTo({ behavior: 'instant', top: 800 }))
     await expect(header).toHaveAttribute('data-scrolled', 'true')
@@ -75,16 +78,46 @@ test.describe('theme toggle', () => {
       .poll(() => header.evaluate((element) => getComputedStyle(element, '::before').opacity))
       .toBe('1')
 
+    // The strip below shows the background through the header's fade, so
+    // the page must be the same one when "before" is read and when the old
+    // theme is captured. A locator's click (or hover) first scrolls its
+    // target into view, and for a button in the sticky header Chromium
+    // scrolls the page up 348px even though it's on screen; the background's
+    // blobs follow the scroll over the first 100vh, so the old theme was
+    // captured on a page 3.3 points darker than "before" (about 5 on CI,
+    // right at the threshold). The mouse goes to the button first, without
+    // scrolling, and clicks where it is.
+    const target = (await dark.boundingBox())!
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+
+    // Then the page must be at rest: the header's fade, the section's tint
+    // (900ms, it started with the scroll), the blobs' pointer parallax, the
+    // button's hover. Only the infinite ones (the logo's caret) keep running.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter(
+                (animation) =>
+                  animation.playState === 'running' &&
+                  animation.timeline instanceof DocumentTimeline &&
+                  animation.effect?.getComputedTiming().endTime !== Infinity,
+              ).length,
+        ),
+      )
+      .toBe(0)
+
     // Left of the glass pane: nothing there but the header's fade.
     const box = await header.boundingBox()
     const edge = { height: box!.height, width: 16, x: 0, y: 0 }
     const before = await brightness(page, edge)
 
-    await page
-      .getByRole('group', { name: 'Changer de thème' })
-      .getByRole('button', { name: 'Thème sombre' })
-      .click()
+    await page.mouse.down()
+    await page.mouse.up()
     await expect(page.locator('html')).toHaveAttribute('data-reveal-held', '')
+    expect(await page.evaluate(() => window.scrollY)).toBe(800)
 
     expect(Math.abs((await brightness(page, edge)) - before)).toBeLessThan(5)
   })

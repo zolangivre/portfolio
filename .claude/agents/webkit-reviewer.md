@@ -16,7 +16,7 @@ Report only what you can point to in the code or in a CI log. No generic
 
 ## 1. The diff
 
-`git diff staging...HEAD` and `git diff HEAD`, then read each changed front-end
+`git diff origin/staging...HEAD` and `git diff HEAD`, then read each changed front-end
 file in full (`src/components`, `src/app/(frontend)`, `*.css`,
 `src/lib/motion`). Look for:
 

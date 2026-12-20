@@ -1,12 +1,12 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ViewTransition } from 'react'
 
 import { cardClassName, cardFrameClassName } from '@/components/ui/Card'
 import { Pill } from '@/components/ui/Pill'
+import { SafeImage } from '@/components/ui/SafeImage'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl, placeholderProps } from '@/lib/media'
+import { getImageSrc, placeholderProps } from '@/lib/media'
 import { readingTimeLabel } from '@/lib/richText'
 import type { Journal } from '@/payload-types'
 
@@ -35,7 +35,7 @@ const dateFormatters: Record<Locale, Intl.DateTimeFormat> = {
 }
 
 export function JournalCard({ dictionary, entry, locale }: JournalCardProps) {
-  const imageUrl = getMediaUrl(entry.coverImage)
+  const imageUrl = getImageSrc(entry.coverImage)
   const imageAlt =
     typeof entry.coverImage === 'object' && entry.coverImage ? entry.coverImage.alt : entry.title
   const categoryLabel =
@@ -61,7 +61,7 @@ export function JournalCard({ dictionary, entry, locale }: JournalCardProps) {
             // Same name as the cover on the entry's page, which it morphs
             // into. Rounded itself: the snapshot ignores the card's clipping.
             <ViewTransition default="none" name={`journal-media-${entry.slug}`} share="media-morph">
-              <Image
+              <SafeImage
                 alt={imageAlt}
                 {...placeholderProps(entry.coverImage)}
                 className="h-full w-full rounded-t-card object-cover"

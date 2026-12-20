@@ -1,25 +1,11 @@
 'use client'
 
 import { captureException } from '@sentry/nextjs'
-import { useParams } from 'next/navigation'
 import { useEffect } from 'react'
 
+import { useRouteCopy } from '@/components/providers/RouteCopyProvider'
 import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
-import { defaultLocale, type Locale } from '@/lib/locale'
-
-const COPY: Record<Locale, { title: string; description: string; retry: string }> = {
-  en: {
-    title: 'Something went wrong.',
-    description: 'Please try again in a moment.',
-    retry: 'Try again',
-  },
-  fr: {
-    title: 'Une erreur est survenue.',
-    description: 'Merci de réessayer dans un instant.',
-    retry: 'Réessayer',
-  },
-}
 
 type RouteErrorProps = {
   error: Error & { digest?: string }
@@ -27,9 +13,7 @@ type RouteErrorProps = {
 }
 
 export function RouteError({ error, reset }: RouteErrorProps) {
-  const params = useParams<{ locale?: string }>()
-  const locale = (params?.locale as Locale) ?? defaultLocale
-  const copy = COPY[locale] ?? COPY[defaultLocale]
+  const copy = useRouteCopy().routeError
 
   useEffect(() => {
     console.error(error)

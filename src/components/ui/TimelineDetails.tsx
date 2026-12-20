@@ -4,9 +4,12 @@ import { animate, type AnimationPlaybackControls } from 'motion/react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { springMove } from '@/lib/motion/tokens'
+import type { TimelineFoldHint } from '@/lib/timelineFold'
 
 type TimelineDetailsProps = {
   children: ReactNode
+  /** Whether it folds until measured (timelineFoldHint, from the text's length). */
+  foldHint: TimelineFoldHint
   hideLabel: string
   showLabel: string
 }
@@ -26,6 +29,20 @@ const WIDE_SLACK_PX = 240
 const WIDE_QUERY = '(min-width: 720px)'
 
 /**
+ * While folded, the blocks entirely below the fold are hidden by the mask and
+ * the max-height but would still take keyboard focus (a link in a hidden
+ * paragraph) and be read out: `inert` takes them out until it opens.
+ */
+function syncInert(body: HTMLElement, foldable: boolean) {
+  const fold = parseFloat(body.style.getPropertyValue('--fold-height')) || MIN_FOLD_PX
+  const folded = foldable && body.dataset.folded === 'true'
+
+  for (const block of body.querySelectorAll<HTMLElement>('.rich-text > *')) {
+    block.toggleAttribute('inert', folded && block.offsetTop >= fold)
+  }
+}
+
+/**
  * The description of an experience or a school, folded: its first paragraph
  * (or its first five lines or so) shows — the summary — fading out, with
  * "Show details" to open the rest. Long narratives cost several screens
@@ -36,13 +53,20 @@ const WIDE_QUERY = '(min-width: 720px)'
  * wherever it is right now — tap again mid-way and it turns around without
  * a jump. Reduced motion just switches.
  */
-export function TimelineDetails({ children, hideLabel, showLabel }: TimelineDetailsProps) {
+export function TimelineDetails({
+  children,
+  foldHint,
+  hideLabel,
+  showLabel,
+}: TimelineDetailsProps) {
   const id = useId()
   const bodyRef = useRef<HTMLDivElement>(null)
   const animationRef = useRef<AnimationPlaybackControls | null>(null)
   const [expanded, setExpanded] = useState(false)
-  // Whether there's anything beyond the fold; until measured, assume so.
-  const [foldable, setFoldable] = useState(true)
+  // Whether there's anything beyond the fold; null until measured, while
+  // the server's guess (foldHint) decides, so the first paint already folds
+  // what will stay folded.
+  const [foldable, setFoldable] = useState<boolean | null>(null)
 
   // The fold sits under the first block of the text (its opening paragraph).
   useEffect(() => {
@@ -62,7 +86,10 @@ export function TimelineDetails({ children, hideLabel, showLabel }: TimelineDeta
       body.style.setProperty('--fold-height', `${fold}px`)
       const slack = window.matchMedia(WIDE_QUERY).matches ? WIDE_SLACK_PX : SLACK_PX
 
-      setFoldable(body.scrollHeight > fold + slack)
+      const isFoldable = body.scrollHeight > fold + slack
+
+      setFoldable(isFoldable)
+      syncInert(body, isFoldable)
     }
 
     measure()
@@ -98,11 +125,13 @@ export function TimelineDetails({ children, hideLabel, showLabel }: TimelineDeta
 
     if (next) {
       body.dataset.folded = 'false'
+      syncInert(body, true)
     }
 
     if (reduceMotion) {
       body.style.height = ''
       body.dataset.folded = next ? 'false' : 'true'
+      syncInert(body, true)
 
       return
     }
@@ -125,12 +154,13 @@ export function TimelineDetails({ children, hideLabel, showLabel }: TimelineDeta
       // Folded only once it has actually arrived closed.
       if (!next) {
         body.dataset.folded = 'true'
+        syncInert(body, true)
       }
     })
   }
 
   return (
-    <div className="timeline-details" data-foldable={foldable}>
+    <div className="timeline-details" data-foldable={foldable ?? foldHint}>
       <div className="timeline-details-body" data-folded="true" id={id} ref={bodyRef}>
         {children}
       </div>

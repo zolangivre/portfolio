@@ -79,7 +79,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "journal" CASCADE;
   DROP TABLE "journal_locales" CASCADE;
   DROP TABLE "journal_rels" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_journal_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_journal_fk";
   
   DROP INDEX "payload_locked_documents_rels_journal_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "journal_id";
