@@ -647,6 +647,7 @@ export interface Message {
   email: string;
   message: string;
   read?: boolean | null;
+  senderKey?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1562,6 +1563,7 @@ export interface MessagesSelect<T extends boolean = true> {
   email?: T;
   message?: T;
   read?: T;
+  senderKey?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;

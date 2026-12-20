@@ -84,7 +84,8 @@ describe('notifyNewMessage', () => {
 
     await notify()
 
-    expect(findGlobal).toHaveBeenCalledWith({ depth: 0, slug: 'settings' })
+    // With req, so it runs on the contact form's transaction, not a second connection.
+    expect(findGlobal).toHaveBeenCalledWith({ depth: 0, req: expect.anything(), slug: 'settings' })
     expect(sentBody().to).toEqual(['settings@example.com'])
   })
 

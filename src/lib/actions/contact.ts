@@ -1,7 +1,10 @@
 'use server'
 
+import { headers } from 'next/headers'
+
+import { clientAddress, contactClientKey } from '@/lib/contactClient'
 import { EMAIL_PATTERN, type ContactField } from '@/lib/contactValidation'
-import { CONTACT_CEILING, countMessagesSince, createMessage } from '@/lib/queries/messages'
+import { createContactMessage } from '@/lib/queries/messages'
 
 export type ContactFormState = {
   error?: string
@@ -60,18 +63,19 @@ export async function submitContactForm(
     return fail('missing-fields', overLong)
   }
 
-  // Only a message that would be saved counts against the ceiling.
-  const recent = await countMessagesSince(new Date(Date.now() - CONTACT_CEILING.windowMs))
+  // Only a message that would be saved counts against the limits.
+  const now = new Date()
+  const senderKey = contactClientKey(
+    clientAddress(await headers()),
+    now,
+    process.env.PAYLOAD_SECRET || '',
+  )
+  const result = await createContactMessage({ email, message, name }, senderKey, now)
 
-  if (recent >= CONTACT_CEILING.max) {
-    return fail('rate-limited')
+  if (result === 'created') {
+    return { success: true }
   }
 
-  const result = await createMessage({ email, message, name })
-
-  if (!result.success) {
-    return fail('server-error')
-  }
-
-  return { success: true }
+  // 'sender-limited' and 'rate-limited' are dictionary keys as they are.
+  return fail(result === 'error' ? 'server-error' : result)
 }

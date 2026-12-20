@@ -64,7 +64,9 @@ export const notifyNewMessage: CollectionAfterChangeHook = async ({ doc, operati
     let to = process.env.CONTACT_NOTIFICATION_TO
 
     if (!to) {
-      const settings = await req.payload.findGlobal({ slug: 'settings', depth: 0 })
+      // With `req`, on the contact form's transaction: a query outside it
+      // would need a second pool connection while the form holds its lock.
+      const settings = await req.payload.findGlobal({ slug: 'settings', depth: 0, req })
       to = settings?.contactEmail ?? undefined
     }
 

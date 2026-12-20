@@ -80,7 +80,9 @@ Pages are cached until a Payload save busts them by tag (`src/lib/cache.ts`,
   content is served to the other.
 - Server actions in `src/lib/actions` (`'use server'`) are public endpoints:
   validate every field, cap lengths to match the collection's `maxLength`,
-  keep the honeypot and the ceiling, and return a typed error state instead of throwing.
+  keep the honeypot and the contact limits (per visitor, then global, counted
+  in one locked transaction and failing closed), and return a typed error
+  state instead of throwing.
 - Hooks that call external services (`notifyNewMessage`, Resend) must not make
   the save fail when the service is down or the env var is missing, and must
   escape any user text they put in HTML.

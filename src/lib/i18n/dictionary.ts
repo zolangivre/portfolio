@@ -287,6 +287,8 @@ const dictionaries: Record<Locale, Dictionary> = {
         'server-error': 'Une erreur est survenue. Merci de réessayer plus tard.',
         'rate-limited':
           'Beaucoup de messages arrivent en ce moment. Réessayez dans quelques minutes, ou écrivez-moi directement par email.',
+        'sender-limited':
+          'Vous m’avez déjà écrit plusieurs fois à l’instant. Réessayez dans quelques minutes, ou écrivez-moi directement par email.',
       },
       fieldErrors: {
         name: 'Merci d’indiquer votre nom.',
@@ -455,6 +457,8 @@ const dictionaries: Record<Locale, Dictionary> = {
         'server-error': 'Something went wrong. Please try again later.',
         'rate-limited':
           'A lot of messages are coming in right now. Please try again in a few minutes, or email me directly.',
+        'sender-limited':
+          'You’ve already sent me several messages just now. Please try again in a few minutes, or email me directly.',
       },
       fieldErrors: {
         name: 'Please enter your name.',
