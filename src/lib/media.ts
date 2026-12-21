@@ -118,7 +118,7 @@ export const getRelationUrl = (relation: MediaRelation): string | null =>
  * it has loaded. Empty when there's none (SVGs, PDFs, videos, older rows).
  */
 export const placeholderProps = (
-  media: MediaDoc | number | null | undefined,
+  media: MediaDoc | Pick<Media, 'placeholder'> | number | null | undefined,
 ): { blurDataURL?: string; placeholder?: 'blur' } => {
   const preview =
     media && typeof media === 'object' && 'placeholder' in media ? media.placeholder : null

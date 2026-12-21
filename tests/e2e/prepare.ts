@@ -17,6 +17,7 @@ import {
   contactSuccess,
   editor,
   hero,
+  journalBodyMarker,
   journalEntries,
   navigation,
   privateJournalEntry,
@@ -168,7 +169,7 @@ const { docs: categories } = await payload.find({
 const categoryId = (slug: string) => categories.find((category) => category.slug === slug)!.id
 
 const journalFields = (title: string) => ({
-  content: textToLexicalParagraphs(`${title} — content.`),
+  content: textToLexicalParagraphs(`${journalBodyMarker} ${title}.`),
   shortDescription: `${title} — short description.`,
   title,
 })

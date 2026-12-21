@@ -72,6 +72,13 @@ export const journalEntries = [
   },
 ] as const
 
+/**
+ * Opens the body of every seeded journal entry, and appears nowhere else: not
+ * in a title nor a short description, so finding it in a page means the body
+ * was sent with it.
+ */
+export const journalBodyMarker = 'E2E-JOURNAL-BODY'
+
 export const privateJournalEntry = {
   category: 'journal-sport',
   en: 'Private memory',

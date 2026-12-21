@@ -9,10 +9,14 @@ import 'yet-another-react-lightbox/styles.css'
 
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import { isVideo } from '@/lib/media'
+import { cssEasing, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
 
 import { FadeImage } from './FadeImage'
 import { Reveal } from './Reveal'
 import { useVideoFailed } from './useVideoFailed'
+
+// The lightbox animates through the Web Animations API, which can't read var().
+const LIGHTBOX_EASING = cssEasing(EASE_OUT_PREMIUM)
 
 type GalleryImage = {
   /** `<collection>-<id>`: ids alone are not unique across media and videos. */
@@ -301,9 +305,9 @@ export function MediaGallery({ ariaLabel, images, labels }: MediaGalleryProps) {
         }}
         animation={{
           easing: {
-            fade: 'cubic-bezier(0.22,1,0.36,1)',
-            navigation: 'cubic-bezier(0.22,1,0.36,1)',
-            swipe: 'cubic-bezier(0.22,1,0.36,1)',
+            fade: LIGHTBOX_EASING,
+            navigation: LIGHTBOX_EASING,
+            swipe: LIGHTBOX_EASING,
           },
           // The fade covers the backdrop, so keep it short — a long one reads
           // as the background being late. The slower part of the opening is

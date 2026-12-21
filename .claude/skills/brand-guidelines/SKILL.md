@@ -171,7 +171,7 @@ Bouncy and alive at the moments that matter, quiet everywhere else.
 
 - Tokens only. Durations `--duration-fast` 200ms (colour, opacity),
   `--duration-ui` 250ms (hover, focus, toggles), `--duration-base` 400ms
-  (drawers, lightbox), `--duration-slow` 700ms (entrances). Easings
+  (drawers, lightbox), `--duration-reveal` 600ms (content appearing on scroll), `--duration-slow` 700ms (entrances). Easings
   `ease-out-premium` (default), `ease-bounce` (`0.34, 1.56, 0.64, 1`, for
   playful settles), `ease-in-out-premium`, `ease-spring-move` (view
   transitions). In `motion`: `springMove`, `springPlayful`, `springDrawer`,

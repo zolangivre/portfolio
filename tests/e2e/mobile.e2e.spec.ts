@@ -198,3 +198,21 @@ test('the typed title of a journal entry keeps its height while it types', async
 
   expect(new Set(heights).size, `heights seen: ${[...new Set(heights)].join(', ')}`).toBe(1)
 })
+
+// The dividers draw themselves with the scroll: the last one has to be done by
+// the end of the page, where there's nothing left to scroll.
+test('the last divider of a journal entry is whole at the bottom of the page', async ({ page }) => {
+  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
+  await page.evaluate(() =>
+    window.scrollTo({ behavior: 'instant', top: document.documentElement.scrollHeight }),
+  )
+
+  await expect
+    .poll(() =>
+      page
+        .locator('.divider')
+        .last()
+        .evaluate((line) => new DOMMatrix(getComputedStyle(line).transform).a),
+    )
+    .toBe(1)
+})

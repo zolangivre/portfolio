@@ -44,13 +44,15 @@
    * new literal, so the whole site moves with one consistent voice: fast for
    * colour/opacity feedback, ui for the hover/focus/toggle feedback the
    * pointer hits constantly (UI motion stays under 300ms), base for surfaces
-   * crossing the screen (drawer, lightbox), slow for entrances. Tailwind
-   * has no duration namespace, so TSX uses `duration-(--duration-ui)`.
+   * crossing the screen (drawer, lightbox), reveal for content appearing on
+   * scroll, slow for entrances. Tailwind has no duration namespace, so TSX
+   * uses `duration-(--duration-ui)`.
    * TS equivalents live in src/lib/motion/tokens.ts for `motion` props.
    */
   --duration-fast: 200ms;
   --duration-ui: 250ms;
   --duration-base: 400ms;
+  --duration-reveal: 600ms;
   --duration-slow: 700ms;
 
   /*
