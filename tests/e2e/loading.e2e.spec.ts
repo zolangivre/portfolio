@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { hero } from './fixtures'
+import { hero, journalEntries, projects } from './fixtures'
 import { hiddenInHero } from './ui'
 
 /**
@@ -114,23 +114,85 @@ test.describe('client hint headers', () => {
 
 test.describe('headers kept', () => {
   for (const locale of locales) {
-    test(`/${locale} still sends the security headers and x-powered-by`, async ({ request }) => {
+    test(`/${locale} still sends the security headers, reports CSP, and hides x-powered-by`, async ({
+      request,
+    }) => {
       const headers = (await request.get(`/${locale}`, { maxRedirects: 0 })).headers()
 
       expect(headers['x-content-type-options']).toBe('nosniff')
       expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
       expect(headers['permissions-policy']).toContain('camera=()')
       expect(headers['x-frame-options']).toBe('SAMEORIGIN')
+      // The enforced policy stays the framing rule; the full one only reports.
       expect(headers['content-security-policy']).toBe("frame-ancestors 'self'")
-      expect(headers['x-powered-by']).toBe('Next.js, Payload')
+      expect(headers['x-powered-by']).toBeUndefined()
+
+      const reportOnly = headers['content-security-policy-report-only']
+
+      expect(reportOnly).toBeDefined()
+      for (const directive of [
+        "script-src 'self' 'unsafe-inline'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ]) {
+        expect(reportOnly, directive).toContain(directive)
+      }
+      // Ignored in a Report-Only policy: framing stays with the enforced one.
+      expect(reportOnly).not.toContain('frame-ancestors')
     })
   }
 
-  test('/admin still sends x-powered-by and denies framing', async ({ request }) => {
+  test('/admin hides x-powered-by, has no report-only CSP and denies framing', async ({
+    request,
+  }) => {
     const headers = (await request.get('/admin/login', { maxRedirects: 0 })).headers()
 
-    expect(headers['x-powered-by']).toBe('Next.js, Payload')
+    expect(headers['x-powered-by']).toBeUndefined()
+    expect(headers['content-security-policy-report-only']).toBeUndefined()
     expect(headers['x-frame-options']).toBe('DENY')
     expect(headers['x-content-type-options']).toBe('nosniff')
+  })
+})
+
+test.describe('no Content-Security-Policy violation', () => {
+  type Violation = { blockedURI: string; violatedDirective: string }
+
+  test('the pages report nothing against the policy', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __violations: unknown[] }
+
+      w.__violations = []
+      document.addEventListener('securitypolicyviolation', (event) => {
+        w.__violations.push({
+          blockedURI: event.blockedURI,
+          violatedDirective: event.violatedDirective,
+        })
+      })
+    })
+
+    const paths = [
+      '/fr',
+      `/fr/projects/${projects[0].slug}`,
+      `/fr/journal/${journalEntries[0].slug}`,
+      '/en',
+    ]
+
+    for (const path of paths) {
+      const response = await page.goto(path)
+
+      expect(response?.status(), path).toBe(200)
+      await page.waitForLoadState('load')
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+
+      const violations = await page.evaluate(
+        () => (window as unknown as { __violations: Violation[] }).__violations,
+      )
+
+      expect(
+        violations,
+        `${path}: ${violations.map((v) => `${v.violatedDirective} blocked ${v.blockedURI}`).join('; ')}`,
+      ).toEqual([])
+    }
   })
 })
