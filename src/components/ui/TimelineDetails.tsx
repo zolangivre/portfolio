@@ -51,7 +51,8 @@ function syncInert(body: HTMLElement, foldable: boolean) {
  *
  * Opening and closing animate the height on the default spring, from
  * wherever it is right now — tap again mid-way and it turns around without
- * a jump. Reduced motion just switches.
+ * a jump. Reduced motion just switches. It has to be `height`, layout cost
+ * included: the entries below move with it, and a scale would squash the text.
  */
 export function TimelineDetails({
   children,

@@ -3,7 +3,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Children, type ReactNode } from 'react'
 
-import { DURATION_FAST, EASE_IN_OUT_PREMIUM, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import {
+  DURATION_FAST,
+  DURATION_REVEAL,
+  DURATION_UI,
+  EASE_IN_OUT_PREMIUM,
+  EASE_OUT_PREMIUM,
+} from '@/lib/motion/tokens'
 
 type RevealGroupProps = {
   /** Fraction of a card that must be visible before it reveals (0–1). */
@@ -61,9 +67,9 @@ export function RevealGroup({
       layout={layout ? 'position' : undefined}
       transition={{
         delay: Math.min(index, staggerCap) * staggerChildren,
-        duration: 0.6,
+        duration: DURATION_REVEAL,
         ease: EASE_OUT_PREMIUM,
-        layout: { delay: 0, duration: 0.3, ease: EASE_IN_OUT_PREMIUM },
+        layout: { delay: 0, duration: DURATION_UI, ease: EASE_IN_OUT_PREMIUM },
       }}
       viewport={{ amount, once }}
       whileInView={{ opacity: 1, y: 0, scale: scale !== undefined ? 1 : undefined }}

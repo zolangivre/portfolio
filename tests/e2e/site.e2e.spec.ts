@@ -128,9 +128,16 @@ test('the skip link is the first stop and moves focus past the header', async ({
 
   const skipLink = page.getByRole('link', { name: 'Aller au contenu principal' })
 
+  // Off screen until it has the focus. It waits at its final place, moved out
+  // of sight by a transform: nothing animates `top`, which would be a layout.
+  await expect(skipLink).not.toBeInViewport()
+  await expect(skipLink).toHaveCSS('top', '20px')
+  await expect(skipLink).toHaveCSS('transition-property', 'transform')
+
   await page.keyboard.press('Tab')
   await expect(skipLink).toBeFocused()
-  await expect(skipLink).toBeInViewport()
+  // All of it, once it has slid in.
+  await expect(skipLink).toBeInViewport({ ratio: 1 })
 
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#main-content$/)

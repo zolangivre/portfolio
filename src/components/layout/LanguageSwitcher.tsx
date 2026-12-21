@@ -26,8 +26,7 @@ const localeNames: Record<Locale, string> = {
   en: 'English',
 }
 
-const EXIT_DURATION_MS = 220
-const EXIT_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)' // --ease-out-premium
+const EXIT_TIMING = 'var(--duration-ui) var(--ease-out-premium)'
 
 function handleLanguageChange(event: React.MouseEvent<HTMLAnchorElement>) {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -47,7 +46,7 @@ function handleLanguageChange(event: React.MouseEvent<HTMLAnchorElement>) {
   // Opacity and transform only — a blur here would re-rasterize the whole
   // page on every frame of the exit.
   if (root) {
-    root.style.transition = `opacity ${EXIT_DURATION_MS}ms ${EXIT_EASE}, transform ${EXIT_DURATION_MS}ms ${EXIT_EASE}`
+    root.style.transition = `opacity ${EXIT_TIMING}, transform ${EXIT_TIMING}`
     root.style.opacity = '0'
     root.style.transform = 'scale(0.99)'
   }

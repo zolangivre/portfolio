@@ -11,7 +11,12 @@ export const EASE_IN_OUT_PREMIUM = [0.65, 0, 0.35, 1] as const
 export const DURATION_FAST = 0.2
 export const DURATION_UI = 0.25
 export const DURATION_BASE = 0.4
+/** Content appearing as it scrolls into view (Reveal, RevealGroup). */
+export const DURATION_REVEAL = 0.6
 export const DURATION_SLOW = 0.7
+
+/** An easing as a CSS value, for APIs that take a string but can't read `var()`. */
+export const cssEasing = (easing: readonly number[]) => `cubic-bezier(${easing.join(', ')})`
 
 /** Snappy spring for interactive/hover states — feels alive, not mechanical. */
 export const springSnappy = {
@@ -52,6 +57,13 @@ export const springPlayful = {
   type: 'spring',
   bounce: 0.2,
   visualDuration: 0.35,
+} as const
+
+/** A small mark popping in to confirm something (the contact form's tick). */
+export const springPop = {
+  type: 'spring',
+  duration: 0.5,
+  bounce: 0.25,
 } as const
 
 /** Drawers and sheets released from a drag (Apple ships ratio 0.8, response 0.3). */
