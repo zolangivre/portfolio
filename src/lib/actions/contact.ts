@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers'
 
-import { clientAddress, contactClientKey } from '@/lib/contactClient'
+import { clientSource, contactClientKey } from '@/lib/contactClient'
 import { EMAIL_PATTERN, type ContactField } from '@/lib/contactValidation'
 import { createContactMessage } from '@/lib/queries/messages'
 
@@ -65,11 +65,13 @@ export async function submitContactForm(
 
   // Only a message that would be saved counts against the limits.
   const now = new Date()
-  const senderKey = contactClientKey(
-    clientAddress(await headers()),
-    now,
-    process.env.PAYLOAD_SECRET || '',
-  )
+  const { address, via } = clientSource(await headers())
+  const senderKey = contactClientKey(address, now, process.env.PAYLOAD_SECRET || '')
+
+  // Shows which header the limit relies on in production. Never the address
+  // or the key: neither belongs in the logs.
+  console.info(`[contact] client via ${via}`)
+
   const result = await createContactMessage({ email, message, name }, senderKey, now)
 
   if (result === 'created') {
