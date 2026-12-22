@@ -1,5 +1,7 @@
 import { APIError, type CollectionBeforeDeleteHook, type CollectionConfig } from 'payload'
 
+import { resetPasswordEmailHTML } from '@/lib/passwordReset'
+
 /**
  * A user's MCP API keys go with them: a key's `user` is required, so the
  * database refuses to delete a user who still owns one.
@@ -33,7 +35,9 @@ export const Users: CollectionConfig = {
     enableRichTextLink: false,
     enableRichTextRelationship: false,
   },
-  auth: true,
+  auth: {
+    forgotPassword: { generateEmailHTML: resetPasswordEmailHTML },
+  },
   hooks: {
     beforeDelete: [deleteMcpKeys],
   },

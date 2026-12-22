@@ -52,7 +52,7 @@ The database is exposed on `127.0.0.1:5432`, the site on port 3000. The containe
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`              | PostgreSQL connection string                                                                               |
 | `PAYLOAD_SECRET`            | Payload secret key (sessions, tokens)                                                                      |
-| `NEXT_PUBLIC_SITE_URL`      | Public site URL (SEO, sitemap)                                                                             |
+| `NEXT_PUBLIC_SITE_URL`      | Public site URL (SEO, sitemap, password-reset link)                                                        |
 | `R2_ACCESS_KEY_ID`          | _Optional locally._ R2 API token key: switches uploads to Cloudflare R2. Without it, they go to local disk |
 | `R2_SECRET_ACCESS_KEY`      | Secret of that R2 API token                                                                                |
 | `R2_ACCOUNT_ID`             | Cloudflare account ID (builds the R2 endpoint)                                                             |

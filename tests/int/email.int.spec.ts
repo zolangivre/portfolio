@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 // Set before the config is imported: the adapter is chosen at import time.
 Object.assign(process.env, {
   CONTACT_NOTIFICATION_FROM: 'Portfolio <contact@mail.example.com>',
+  NEXT_PUBLIC_SITE_URL: 'https://site.test',
   RESEND_API_KEY: 're_email_int_test',
 })
 const { default: configPromise } = await import('@/payload.config')
@@ -50,6 +51,7 @@ describe('the forgot-password email', () => {
     expect(headers.get('Authorization')).toBe('Bearer re_email_int_test')
     expect(body.from).toBe('"Portfolio" <contact@mail.example.com>')
     expect(body.to).toBe(USER.email)
-    expect(String(body.html)).toMatch(/\/admin\/reset\/[\w-]+/)
+    // The whole address: a bare path leads nowhere from a mailbox.
+    expect(String(body.html)).toMatch(/href="https:\/\/site\.test\/admin\/reset\/[\w-]+"/)
   })
 })
