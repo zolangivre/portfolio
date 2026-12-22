@@ -39,6 +39,13 @@ Ceux qui s'appliquent tournent en parallèle, dans le même message. Leurs
 constats sont ensuite triés par la session qui les a appelés : corrigés,
 rejetés avec une raison, ou reportés dans le Backlog.
 
+Ils partagent le quota de la session : une limite atteinte (429) peut en
+couper un au bout de quelques appels. Un reviewer qui s'arrête sans rapport
+n'est pas une revue sans constat. La session le relance une fois, sinon elle
+suit sa consigne elle-même, et la PR dit lequel n'a pas fini. Pour relire plus
+qu'un diff (un dossier, tout le dépôt) : un agent par sous-dossier, dix
+constats au plus chacun.
+
 ## `test-writer`
 
 Écrit les tests qu'un plan demande, **à partir de la Target, pas de
@@ -115,6 +122,11 @@ pas un constat ; rater sa Target, si) :
    du hero et le logo, des tokens de thème plutôt que des couleurs en dur.
 5. **Frontière serveur/client.** `'use client'` seulement là où il faut ;
    aucun composant client n'importe `payload`.
+6. **Chargement.** L'image LCP (photo du hero, maquette ou couverture) jamais
+   servie en `opacity: 0`, en `loading="eager"` et `fetchPriority="high"`, et
+   elle seule ; `getImageSrc` et un `sizes` juste ; une affiche et
+   `preload="none"` pour les vidéos ; pas de document Payload entier passé à un
+   composant client. Lighthouse n'est pas en CI : c'est ici que ça se voit.
 
 ## `webkit-reviewer`
 

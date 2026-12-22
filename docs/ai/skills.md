@@ -125,7 +125,8 @@ flowchart LR
    [`webkit-reviewer`](subagents.md#webkit-reviewer) pour tout ce que Safari
    pourrait casser (animations, défilement, l'en-tête, les modales, la vidéo,
    le focus, `position`, `overflow`, `backdrop-filter`, les unités de
-   viewport, `:has()`).
+   viewport, `:has()`). Un reviewer coupé avant son rapport (quota) est relancé
+   une fois, puis signalé dans la PR : ce n'est pas une revue sans constat.
 6. **Trier** : chaque constat est corrigé, rejeté (avec le code qui montre
    qu'il est faux) ou reporté dans **Hors périmètre**. Deux tours de revue au
    plus.
@@ -238,7 +239,9 @@ commande.
    dont le message d'échec est le SQL de Drizzle pour le changement manquant,
    vérifié par rapport au nommage de Payload (`<table>_locales`,
    `<table>_rels`, `enum_<table>_<champ>`, la colonne de
-   `payload_locked_documents_rels` pour une nouvelle collection).
+   `payload_locked_documents_rels` pour une nouvelle collection). S'il lit le
+   schéma par le MCP `postgres`, il vérifie d'abord que la base locale a des
+   tables, et lance `pnpm payload migrate` sinon.
 2. **Fichier** `src/migrations/YYYYMMDD_HHMMSS_<slug>.ts` (UTC), calqué sur
    le dernier : un commentaire sur le pourquoi, un `up` idempotent
    (`IF NOT EXISTS`, gardes `duplicate_object`), un `down` qui l'annule
