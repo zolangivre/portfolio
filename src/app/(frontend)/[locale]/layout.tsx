@@ -65,6 +65,7 @@ export const viewport: Viewport = {
     { color: '#f4f5f2', media: '(prefers-color-scheme: light)' },
     { color: '#0a0d11', media: '(prefers-color-scheme: dark)' },
   ],
+  viewportFit: 'cover',
 }
 
 export function generateStaticParams() {

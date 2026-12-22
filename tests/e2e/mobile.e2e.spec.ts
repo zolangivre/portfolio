@@ -128,6 +128,30 @@ test('the contact fields are at least 16px, so iOS does not zoom on focus', asyn
   }
 })
 
+test('the header pane keeps its rounded ends on screen in landscape', async ({ page }) => {
+  await page.setViewportSize({ height: 393, width: 852 })
+
+  const pane = await page.locator('.site-header-inner').evaluate((inner) => {
+    const box = inner.getBoundingClientRect()
+    const { left, right } = getComputedStyle(inner, '::before')
+
+    return { left: box.left + parseFloat(left), right: box.right - parseFloat(right) }
+  })
+
+  expect(pane.left).toBeGreaterThanOrEqual(0)
+  expect(pane.right).toBeLessThanOrEqual(852)
+})
+
+test('the menu scrolls to its switchers in landscape', async ({ page }) => {
+  await page.setViewportSize({ height: 393, width: 852 })
+  await openButton(page).click()
+
+  const theme = page.getByRole('group', { name: 'Changer de thème' })
+
+  await theme.scrollIntoViewIfNeeded()
+  await expect(theme).toBeInViewport({ ratio: 1 })
+})
+
 // WCAG 2.5.8: a target is at least 24 CSS px wide and tall (plan 014, UX-1).
 test('the dots of the projects shelf are at least 24px wide', async ({ page }) => {
   await page.goto('/fr#projects')

@@ -5,6 +5,11 @@
 
   :root {
     --max-width: 1200px;
+    /* The page's side margins. `viewport-fit: cover` (layout.tsx) lets the
+       background run under a landscape notch; the insets keep the content
+       clear of it. They are 0 on a screen without one. */
+    --gutter-left: calc(1.25rem + env(safe-area-inset-left, 0px));
+    --gutter-right: calc(1.25rem + env(safe-area-inset-right, 0px));
   }
 
   html {
@@ -27,7 +32,7 @@
   body {
     line-height: 1.65;
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   img {
@@ -905,7 +910,9 @@
   .site-shell {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    /* dvh, not vh: on a phone 100vh is the height without the address bar, so
+       the footer of a short page sat under it. */
+    min-height: 100dvh;
     overflow-x: clip;
   }
 
@@ -918,8 +925,8 @@
   .page-container {
     margin: 0 auto;
     max-width: var(--max-width);
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+    padding-left: var(--gutter-left);
+    padding-right: var(--gutter-right);
     width: 100%;
   }
 
@@ -1002,7 +1009,9 @@
     content: '';
     /* Inside the container's side padding, so on a phone the pane clears the
      screen edges; the logo still sits clear of the rounded ends. */
-    inset: 0.6rem 0.25rem -0.6rem;
+    inset: calc(0.6rem + env(safe-area-inset-top, 0px))
+      calc(0.25rem + env(safe-area-inset-right, 0px)) -0.6rem
+      calc(0.25rem + env(safe-area-inset-left, 0px));
     opacity: 0;
     pointer-events: none;
     position: absolute;
@@ -1013,9 +1022,11 @@
     z-index: -1;
   }
 
-  /* Wider screens have margin to spare: the pane reaches past the content so
-   the logo and the switchers get breathing room from its rounded ends. */
-  @media (min-width: 720px) {
+  /* Once the content stops growing (--max-width) there is margin to spare: the
+   pane reaches past it so the logo and the switchers get breathing room from
+   its rounded ends. Any narrower (a phone in landscape, a tablet) and those
+   ends would fall off the screen. */
+  @media (min-width: 1240px) {
     .site-header-inner::before {
       inset: 0.6rem -0.9rem -0.6rem;
     }
@@ -1065,7 +1076,7 @@
   }
 
   .site-header-inner {
-    padding-top: 1.25rem;
+    padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
   }
 
   .site-logo {
@@ -1353,6 +1364,9 @@
         -20px 0 60px rgb(var(--shadow-color) / 0.25);
       display: flex;
       flex-direction: column;
+      /* Too short for its content (a phone in landscape), the drawer scrolls:
+       wrapping sent the switchers to a second column, off the screen. */
+      flex-wrap: nowrap;
       gap: 1.75rem;
       height: 100dvh;
       overflow-y: auto;
@@ -1360,7 +1374,7 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       /* Clear of the home indicator and a landscape notch. */
-      padding: 6rem calc(1.75rem + env(safe-area-inset-right))
+      padding: calc(6rem + env(safe-area-inset-top)) calc(1.75rem + env(safe-area-inset-right))
         calc(2rem + env(safe-area-inset-bottom)) 1.75rem;
       position: fixed;
       right: 0;
@@ -1388,6 +1402,7 @@
     .site-nav {
       align-items: flex-start;
       flex-direction: column;
+      flex-wrap: nowrap;
       gap: 1.1rem;
       justify-content: flex-start;
       width: 100%;
@@ -2404,7 +2419,7 @@
   }
 
   .site-footer-inner {
-    padding-bottom: 1.5rem;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
     padding-top: 1.5rem;
   }
 
@@ -2465,13 +2480,13 @@
     .shelf {
       display: flex;
       gap: 0.9rem;
-      margin-inline: -1.25rem;
+      margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
       overflow-x: auto;
       /* Reaching the last card must not turn into the browser's swipe-back. */
       overscroll-behavior-x: contain;
       /* Room for the cards' shadows, which the scroller would otherwise clip. */
-      padding: 0.5rem 1.25rem 1.75rem;
-      scroll-padding-inline: 1.25rem;
+      padding: 0.5rem var(--gutter-right) 1.75rem var(--gutter-left);
+      scroll-padding-inline: var(--gutter-left) var(--gutter-right);
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
     }
@@ -3019,6 +3034,12 @@
     /* Le fond laisse passer la page floutée, qui peut être claire par endroits :
      une ombre douce garde les boutons blancs lisibles partout. */
     --yarl__button_filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+    /* Its default paddings, clear of the notch: the lightbox covers the whole
+     screen, close button included. */
+    --yarl__toolbar_padding: calc(8px + env(safe-area-inset-top, 0px))
+      calc(8px + env(safe-area-inset-right, 0px)) 8px 8px;
+    --yarl__navigation_button_padding: 24px calc(16px + env(safe-area-inset-right, 0px)) 24px
+      calc(16px + env(safe-area-inset-left, 0px));
   }
 
   @media (prefers-reduced-motion: reduce) {
