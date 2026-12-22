@@ -272,7 +272,9 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
           <motion.form
             action={formAction}
             animate="visible"
-            className="space-y-1"
+            // flow-root: the last margin stays inside, in the height that the
+            // confirmation takes over.
+            className="flow-root space-y-1"
             exit={{ opacity: 0, pointerEvents: 'none', y: -8, transition: fadeTransition }}
             initial="hidden"
             key="form"
@@ -348,31 +350,40 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               <FieldError id="contact-message-error" message={problemMessage('message')} />
             </motion.div>
 
-            <motion.button
-              className={buttonClassName('primary', 'mt-6')}
-              disabled={pending}
-              type="submit"
-              variants={fieldVariants}
-            >
-              {/* Both labels share one cell, so the button is always as wide as
-                  the longer one and doesn't stretch as the message leaves. */}
-              <span className="inline-grid justify-items-center">
-                {[
-                  { label: dictionary.contact.submitLabel, shown: !pending },
-                  { label: dictionary.contact.sendingLabel, shown: pending },
-                ].map(({ label, shown }) => (
-                  <span
-                    aria-hidden={!shown}
-                    className={
-                      shown ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'
-                    }
-                    key={label}
-                  >
-                    {label}
-                  </span>
-                ))}
-              </span>
-            </motion.button>
+            {/* The entrance is the wrapper's: on the button itself it left an inline
+                opacity behind, which kept it from dimming while disabled. */}
+            <motion.div variants={fieldVariants}>
+              <button
+                className={buttonClassName('primary', 'mt-6')}
+                disabled={pending}
+                type="submit"
+              >
+                {/* Both labels share one cell, so the button is always as wide as
+                    the longer one and doesn't stretch as the message leaves. */}
+                <span className="inline-grid justify-items-center">
+                  {[
+                    {
+                      away: 'opacity-0 motion-safe:-translate-y-1',
+                      label: dictionary.contact.submitLabel,
+                      shown: !pending,
+                    },
+                    {
+                      away: 'opacity-0 motion-safe:translate-y-1',
+                      label: dictionary.contact.sendingLabel,
+                      shown: pending,
+                    },
+                  ].map(({ away, label, shown }) => (
+                    <span
+                      aria-hidden={!shown}
+                      className={`col-start-1 row-start-1 transition-[opacity,translate] duration-(--duration-fast) ease-out-premium${shown ? '' : ` ${away}`}`}
+                      key={label}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            </motion.div>
 
             {/* Under the button: the answer comes back a moment after the
                 click, and a message of several lines above the button would push
@@ -381,13 +392,17 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               {errorMessage ? (
                 // A field error is announced through the focused field's
                 // aria-describedby; only a form-level one needs to interrupt.
-                <p
+                <motion.p
+                  animate={{ opacity: 1, y: 0 }}
                   className="pt-3 text-sm font-medium text-danger"
                   id="contact-form-error"
+                  initial={{ opacity: 0, y: -4 }}
+                  key={errorMessage}
                   role={state.field ? undefined : 'alert'}
+                  transition={{ duration: DURATION_UI, ease: EASE_OUT_PREMIUM }}
                 >
                   {errorMessage}
-                </p>
+                </motion.p>
               ) : null}
             </motion.div>
           </motion.form>

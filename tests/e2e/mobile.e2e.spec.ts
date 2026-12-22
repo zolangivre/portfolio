@@ -375,3 +375,39 @@ test('the foot of a folded experience fades, except while it is open', async ({
     await remove()
   }
 })
+
+// The answer is held back, so the button stays on "sending" and no message
+// reaches the database.
+test('the send button fades from one label to the other, at the same width', async ({ page }) => {
+  await page.route('**/fr', (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.continue()
+    }
+  })
+  await page.goto('/fr#contact')
+
+  const form = page.locator('#contact form')
+
+  await form.getByLabel('Nom').fill('E2E Visitor')
+  await form.getByLabel('Email').fill('visitor@example.com')
+  await form.getByLabel('Message').fill('Never sent.')
+
+  const button = form.locator('button[type="submit"]')
+  const submit = button.getByText('Envoyer', { exact: true })
+  const sending = button.getByText('Envoi en cours…')
+  const width = () => button.evaluate((element: HTMLElement) => element.offsetWidth)
+  const widthAtRest = await width()
+
+  for (const label of [submit, sending]) {
+    await expect(label).toHaveCSS('transition-property', 'opacity, translate')
+  }
+
+  await button.tap()
+
+  await expect(button).toHaveAccessibleName('Envoi en cours…')
+  await expect(sending).toHaveCSS('opacity', '1')
+  await expect(submit).toHaveCSS('opacity', '0')
+  // Disabled, it dims: the entrance animation must not hold it at full opacity.
+  await expect(button).toHaveCSS('opacity', '0.6')
+  expect(await width()).toBe(widthAtRest)
+})
