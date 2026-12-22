@@ -3,7 +3,7 @@
 import { animate, motion, useMotionValue } from 'motion/react'
 import { useEffect, useRef } from 'react'
 
-import { springPlayful } from '@/lib/motion/tokens'
+import { DURATION_FAST, springPlayful } from '@/lib/motion/tokens'
 
 /**
  * The underline under the current header link, as one object that glides
@@ -14,6 +14,9 @@ import { springPlayful } from '@/lib/motion/tokens'
  * Follows `aria-current`, which NavScrollSpy sets on the links; it never
  * decides on its own what's current. Desktop header only: in the phone
  * drawer the links are stacked and keep their own underline (styles.css).
+ *
+ * It animates `width`, not a scale: `scaleX` would squash its rounded ends.
+ * It's absolutely positioned, so no other element is laid out again.
  */
 export function NavIndicator() {
   const ref = useRef<HTMLSpanElement>(null)
@@ -40,7 +43,7 @@ export function NavIndicator() {
       if (!link || !wide.matches) {
         if (shown) {
           shown = false
-          animate(opacity, 0, { duration: 0.2 })
+          animate(opacity, 0, { duration: DURATION_FAST })
         }
 
         return
@@ -67,7 +70,7 @@ export function NavIndicator() {
       }
 
       shown = true
-      animate(opacity, 1, { duration: 0.2 })
+      animate(opacity, 1, { duration: DURATION_FAST })
     }
 
     const mutations = new MutationObserver(place)

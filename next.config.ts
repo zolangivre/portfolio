@@ -4,8 +4,21 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { reportOnlyPolicy, sentrySecurityEndpoint } from './src/lib/csp'
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
+
+// Headers are fixed at build time (routes manifest), so this reads the build's
+// environment: the DSN and environment the client SDK gets (src/lib/sentry.ts).
+const cspReportOnly = reportOnlyPolicy({
+  dev: process.env.NODE_ENV === 'development',
+  preview: process.env.VERCEL_ENV === 'preview',
+  reportUri: sentrySecurityEndpoint(
+    process.env.NEXT_PUBLIC_SENTRY_DSN,
+    process.env.VERCEL_ENV || process.env.NEXT_PUBLIC_VERCEL_ENV,
+  ),
+})
 
 const nextConfig: NextConfig = {
   // The e2e suite builds into its own directory (tests/e2e/serve.ts). The
@@ -29,12 +42,11 @@ const nextConfig: NextConfig = {
     deviceSizes: [480, 960, 1440, 1920],
     imageSizes: [],
   },
-  // Baseline security headers. Deliberately not a full Content-Security-Policy:
-  // Next injects inline bootstrap scripts and this layout renders an inline
-  // <style> plus a JSON-LD block, so a real CSP needs nonce plumbing through
-  // the proxy and testing against the admin panel — worth doing, but not
-  // something to switch on blind. HSTS is left to Vercel, which sets it on
-  // custom domains; declaring it here too would just duplicate the header.
+  // Withheld from every route, the admin included (withPayload honours it).
+  poweredByHeader: false,
+  // Baseline security headers. HSTS is left to Vercel, which sets it on custom
+  // domains, and to Cloudflare in front of it; declaring it here too would
+  // only duplicate the header.
   headers: async () => [
     {
       source: '/:path*',
@@ -65,6 +77,13 @@ const nextConfig: NextConfig = {
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
       ],
+    })),
+    // The script policy of the pages (src/lib/csp.ts), in Report-Only for now:
+    // violations go to Sentry and block nothing. Once a week of reports is
+    // clean, it moves into the enforced header above. The admin gets none.
+    ...['/:locale(fr|en)', '/:locale(fr|en)/:path*'].map((source) => ({
+      source,
+      headers: [{ key: 'Content-Security-Policy-Report-Only', value: cspReportOnly }],
     })),
   ],
   webpack: (webpackConfig) => {

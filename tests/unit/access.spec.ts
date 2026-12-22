@@ -5,6 +5,7 @@ import {
   readPublishedOrAuthenticated,
   readPublishedUntrashedOrAuthenticated,
   readUntrashedOrAuthenticated,
+  readUploadsOrAuthenticated,
 } from '@/lib/access'
 
 // The behaviour through Payload is covered in tests/int/access.int.spec.ts;
@@ -91,5 +92,46 @@ describe('readPublishedUntrashedOrAuthenticated', () => {
       _status: { equals: 'published' },
       deletedAt: { exists: false },
     })
+  })
+})
+
+// `access.read` of the upload collections. Payload sets `isReadingStaticFile`
+// only when serving a file through /api/<collection>/file/<name>, which is how
+// visitors get media when there is no R2 (R2_ACCESS_KEY_ID unset).
+describe('readUploadsOrAuthenticated', () => {
+  const call = (user: unknown, isReadingStaticFile?: boolean) =>
+    readUploadsOrAuthenticated({ isReadingStaticFile, req: { user } } as never)
+
+  const storages = [
+    ['without R2 (variable unset)', undefined],
+    ['without R2 (variable empty)', ''],
+    ['with R2', 'r2-key-id'],
+  ] as const
+
+  it.each(storages)('lets an editor read files and lists %s', (_, key) => {
+    vi.stubEnv('R2_ACCESS_KEY_ID', key)
+
+    expect(call({ id: 1 }, true)).toBe(true)
+    expect(call({ id: 1 }, false)).toBe(true)
+    expect(call({ id: 1 })).toBe(true)
+  })
+
+  it.each(storages.slice(0, 2))('lets a visitor read a file %s', (_, key) => {
+    vi.stubEnv('R2_ACCESS_KEY_ID', key)
+
+    expect(call(null, true)).toBe(true)
+  })
+
+  it('keeps the files behind the API from a visitor with R2', () => {
+    vi.stubEnv('R2_ACCESS_KEY_ID', 'r2-key-id')
+
+    expect(call(null, true)).toBe(false)
+  })
+
+  it.each(storages)('never lets a visitor list the uploads %s', (_, key) => {
+    vi.stubEnv('R2_ACCESS_KEY_ID', key)
+
+    expect(call(null, false)).toBe(false)
+    expect(call(null)).toBe(false)
   })
 })

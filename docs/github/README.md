@@ -99,10 +99,11 @@ One ruleset, **`staging and main`**, in Settings → Rules → Rulesets:
 
 ### Secrets
 
-| Secret                    | Used by               | What                                                                                     |
-| ------------------------- | --------------------- | ---------------------------------------------------------------------------------------- |
-| `CLAUDE_CODE_OAUTH_TOKEN` | both Claude workflows | `claude setup-token` with the Pro or Max account                                         |
-| `SECURITY_ALERTS_TOKEN`   | the security sweep    | Fine-grained PAT, this repo only, Dependabot and code scanning alerts read-only; expires |
+| Secret                    | Used by               | What                                                                                                         |
+| ------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `CLAUDE_CODE_OAUTH_TOKEN` | both Claude workflows | `claude setup-token` with the Pro or Max account                                                             |
+| `SECURITY_ALERTS_TOKEN`   | the security sweep    | Fine-grained PAT, this repo only, Dependabot and code scanning alerts read-only; expires                     |
+| `SWEEP_APP_PRIVATE_KEY`   | the security sweep    | Private key of the GitHub App that opens the sweep's PR; its client ID is the variable `SWEEP_APP_CLIENT_ID` |
 
 `ci.yml` and `release.yml` need no secret: they use `GITHUB_TOKEN`. The
 Claude workflows also need the Claude GitHub App and the `review` label: see

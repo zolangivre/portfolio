@@ -1,9 +1,12 @@
+import path from 'path'
+
 import type { CollectionConfig } from 'payload'
 
 import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
+import { readUploadsOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
 import { MEDIA_VARIANT_WIDTHS, variantFilename, variantSizeName } from '@/lib/mediaVariants'
 import { canHavePlaceholder, makePlaceholder } from '@/lib/placeholder'
@@ -27,12 +30,9 @@ export const Media: CollectionConfig = {
     defaultColumns: ['filename', 'alt', 'updatedAt'],
   },
   access: {
-    // The files themselves are served straight from the R2 custom domain and
-    // stay publicly fetchable — this only closes `/api/media`, which otherwise
-    // enumerates every upload (including the images attached to private
-    // projects) to anyone who asks. The site reads media through the Local
-    // API, which bypasses access control, so pages are unaffected.
-    read: ({ req }) => Boolean(req.user),
+    // Closes the list, `/api/media`. The files stay publicly fetchable from
+    // the R2 custom domain, or from Payload itself when R2 is off.
+    read: readUploadsOrAuthenticated,
   },
   hooks: {
     // Runs before Payload reads/resizes the incoming file, so the renamed
@@ -78,6 +78,9 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    // Without R2, where files land: `media/`, Payload's default, unless the
+    // e2e suite moves its own out of the way (.env.e2e).
+    staticDir: path.join(process.env.UPLOADS_DIR || '', 'media'),
     focalPoint: true,
     // Applies to the main uploaded file (not just the named sizes below).
     // Payload only runs this for raster formats it can resize (jpeg/png/gif/

@@ -34,11 +34,28 @@ const requestFrom = (address?: string) =>
       new Headers(address ? { 'x-forwarded-for': `${address}, 10.0.0.1` } : {}) as never,
     )
 
+const requestWith = (init: Record<string, string>) =>
+  vi.mocked(headers).mockResolvedValue(new Headers(init) as never)
+
+/** A visitor reaching Vercel through the Cloudflare server `edge`. */
+const requestThroughCloudflare = (visitor: string, edge = '162.158.1.1') =>
+  requestWith({ 'cf-connecting-ip': visitor, 'x-forwarded-for': edge })
+
+/** Everything the action wrote to the console, one string per call. */
+const consoleLines = () =>
+  (['debug', 'error', 'info', 'log', 'warn'] as const).flatMap((level) =>
+    vi.mocked(console[level]).mock.calls.map((args) => args.map(String).join(' ')),
+  )
+
 /** The sender key the action passed for its last message. */
 const lastSenderKey = () => vi.mocked(createContactMessage).mock.lastCall?.[1]
 
 beforeEach(() => {
   vi.stubEnv('PAYLOAD_SECRET', SECRET)
+  vi.stubEnv('VERCEL', '1')
+  for (const level of ['debug', 'error', 'info', 'log', 'warn'] as const) {
+    vi.spyOn(console, level).mockImplementation(() => {})
+  }
   vi.mocked(createContactMessage).mockResolvedValue('created')
   requestFrom('203.0.113.7')
 })
@@ -199,5 +216,82 @@ describe('submitContactForm', () => {
     await submit({ ...valid, name: '  ' })
 
     expect(createContactMessage).not.toHaveBeenCalled()
+  })
+
+  it('keys a visitor behind Cloudflare on their own address', async () => {
+    requestThroughCloudflare('198.51.100.9')
+    await submit(valid)
+
+    const [, senderKey, now] = vi.mocked(createContactMessage).mock.lastCall ?? []
+
+    expect(senderKey).toBe(contactClientKey('198.51.100.9', now as Date, SECRET))
+  })
+
+  it('tells apart two visitors leaving through one Cloudflare server', async () => {
+    requestThroughCloudflare('198.51.100.9')
+    await submit(valid)
+    const first = lastSenderKey()
+
+    requestThroughCloudflare('198.51.100.20')
+    await submit(valid)
+
+    expect(lastSenderKey()).not.toBe(first)
+  })
+
+  it('keeps one key for a visitor spread over several Cloudflare servers', async () => {
+    requestThroughCloudflare('198.51.100.9', '162.158.1.1')
+    await submit(valid)
+    const first = lastSenderKey()
+
+    requestThroughCloudflare('198.51.100.9', '172.64.0.1')
+    await submit(valid)
+
+    expect(lastSenderKey()).toBe(first)
+  })
+
+  it('gives a direct caller no new key for a forged cf-connecting-ip', async () => {
+    await submit(valid)
+    const first = lastSenderKey()
+
+    requestWith({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7' })
+    await submit(valid)
+
+    expect(lastSenderKey()).toBe(first)
+  })
+
+  it('puts every request under the shared key off Vercel', async () => {
+    vi.stubEnv('VERCEL', undefined)
+    await submit(valid)
+
+    const [, senderKey, now] = vi.mocked(createContactMessage).mock.lastCall ?? []
+
+    expect(senderKey).toBe(contactClientKey(null, now as Date, SECRET))
+  })
+
+  it.each([
+    ['direct', () => requestFrom('203.0.113.7')],
+    ['cloudflare', () => requestThroughCloudflare('198.51.100.9')],
+    ['none', () => requestFrom()],
+  ])('logs that the client came via %s, before saving', async (via, arrange) => {
+    arrange()
+    await submit(valid)
+
+    expect(console.info).toHaveBeenCalledExactlyOnceWith(`[contact] client via ${via}`)
+    expect(vi.mocked(console.info).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(createContactMessage).mock.invocationCallOrder[0],
+    )
+  })
+
+  it('logs neither an address nor the key', async () => {
+    requestThroughCloudflare('198.51.100.9')
+    await submit(valid)
+
+    const lines = consoleLines()
+
+    // Without this, an action that logs nothing would pass.
+    expect(lines).toContain('[contact] client via cloudflare')
+    for (const secret of ['198.51.100.9', '162.158.1.1', String(lastSenderKey())]) {
+      expect(lines.join('\n')).not.toContain(secret)
+    }
   })
 })

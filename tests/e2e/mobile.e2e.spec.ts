@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { journalEntries, projects } from './fixtures'
+import { journalEntries, media, projects } from './fixtures'
 import { hiddenInHero, primaryNav } from './ui'
 
 /**
@@ -49,11 +49,14 @@ test('tapping outside the drawer closes it', async ({ page }) => {
 
 // The only theme switch WebKit runs: on a scrolled page the header goes through
 // the reveal as part of the page, and takes its own transition layer back after.
+// On a project page, not the home page: without a GPU, WebKit answers nothing
+// while it draws the reveal, and the long home page kept it busy past the 5s an
+// assertion waits on a loaded runner.
 test('the theme switches from the menu of a scrolled page', async ({ page }) => {
   const html = page.locator('html')
   const header = page.locator('.site-header')
 
-  await page.goto('/fr')
+  await page.goto(`/fr/projects/${projects[0]!.slug}`)
   await page.evaluate(() => window.scrollTo({ behavior: 'instant', top: 800 }))
   await expect(header).toHaveAttribute('data-scrolled', 'true')
 
@@ -197,4 +200,57 @@ test('the typed title of a journal entry keeps its height while it types', async
   )
 
   expect(new Set(heights).size, `heights seen: ${[...new Set(heights)].join(', ')}`).toBe(1)
+})
+
+// The dividers draw themselves with the scroll: the last one has to be done by
+// the end of the page, where there's nothing left to scroll.
+test('the last divider of a journal entry is whole at the bottom of the page', async ({ page }) => {
+  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
+  await page.evaluate(() =>
+    window.scrollTo({ behavior: 'instant', top: document.documentElement.scrollHeight }),
+  )
+
+  await expect
+    .poll(() =>
+      page
+        .locator('.divider')
+        .last()
+        .evaluate((line) => new DOMMatrix(getComputedStyle(line).transform).a),
+    )
+    .toBe(1)
+})
+
+// Plan 019: a screen recording with a poster costs a phone nothing until it is
+// on screen.
+test('the video of a project mockup is only fetched once on screen', async ({ page }) => {
+  // Answers, not requests: with `preload="none"` WebKit opens one and drops it
+  // before it reaches the server. Playwright reports that as a status of 0.
+  const answers: string[] = []
+
+  page.on('response', (response) => {
+    const { pathname } = new URL(response.url())
+
+    if (pathname.startsWith('/api/videos/file/') && response.status() > 0) {
+      answers.push(`${response.status()} ${response.url()}`)
+    }
+  })
+  // Short enough to leave the mockup below the fold at load.
+  await page.setViewportSize({ height: 160, width: 393 })
+  await page.goto(`/fr/projects/${projects[1]!.slug}`)
+  await page.waitForLoadState('networkidle')
+
+  const video = page.getByLabel(media.clip, { exact: true })
+  // Above 0 once something of the file has been read. Checked besides the
+  // answers: WebKit doesn't report every media request to Playwright.
+  const readyState = () => video.evaluate((element) => (element as HTMLVideoElement).readyState)
+
+  await expect(video).toHaveAttribute('preload', 'none')
+  await expect(video).toHaveAttribute('poster', /\/api\/media\/file\//)
+  await expect(video).not.toBeInViewport()
+  expect(await readyState()).toBe(0)
+  expect(answers).toEqual([])
+
+  await video.scrollIntoViewIfNeeded()
+
+  await expect.poll(readyState).toBeGreaterThan(0)
 })

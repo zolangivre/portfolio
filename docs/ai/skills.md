@@ -35,7 +35,7 @@ demande. Retour à la [vue d'ensemble](README.md).
 | Traiter les alertes de sécurité                                | `/security-sweep`                                           | Un commit local, ou une PR quand c'est la CI          |
 | Trancher sur une PR Dependabot                                 | `/triage-deps 79`                                           | Un verdict, rien de mergé                             |
 | Passer staging en production                                   | `/release`, puis `/release verify` après le merge           | La PR de release ; puis un rapport sur la prod        |
-| Nettoyer les branches mergées et les worktrees                 | `/menage` (ou `/menage --dry-run`)                          | Une liste ; ne supprime que ce que tu confirmes       |
+| Nettoyer branches, worktrees et fichiers inutiles              | `/menage` (ou `/menage git`, `/menage fichiers`)            | Une liste ; ne supprime que ce que tu confirmes       |
 
 Les rapports reviennent en français ; les commits, les titres et les
 descriptions de PR sont en anglais.
@@ -125,7 +125,8 @@ flowchart LR
    [`webkit-reviewer`](subagents.md#webkit-reviewer) pour tout ce que Safari
    pourrait casser (animations, défilement, l'en-tête, les modales, la vidéo,
    le focus, `position`, `overflow`, `backdrop-filter`, les unités de
-   viewport, `:has()`).
+   viewport, `:has()`). Un reviewer coupé avant son rapport (quota) est relancé
+   une fois, puis signalé dans la PR : ce n'est pas une revue sans constat.
 6. **Trier** : chaque constat est corrigé, rejeté (avec le code qui montre
    qu'il est faux) ou reporté dans **Hors périmètre**. Deux tours de revue au
    plus.
@@ -238,7 +239,9 @@ commande.
    dont le message d'échec est le SQL de Drizzle pour le changement manquant,
    vérifié par rapport au nommage de Payload (`<table>_locales`,
    `<table>_rels`, `enum_<table>_<champ>`, la colonne de
-   `payload_locked_documents_rels` pour une nouvelle collection).
+   `payload_locked_documents_rels` pour une nouvelle collection). S'il lit le
+   schéma par le MCP `postgres`, il vérifie d'abord que la base locale a des
+   tables, et lance `pnpm payload migrate` sinon.
 2. **Fichier** `src/migrations/YYYYMMDD_HHMMSS_<slug>.ts` (UTC), calqué sur
    le dernier : un commentaire sur le pourquoi, un `up` idempotent
    (`IF NOT EXISTS`, gardes `duplicate_object`), un `down` qui l'annule
@@ -497,20 +500,39 @@ revenir en arrière, mais ne le fait pas.
 
 ## Ménage
 
-### `/menage [--dry-run]`
+### `/menage [--dry-run] [git|fichiers]`
 
-Chaque `/feature`, `/bug` et `/ship-portfolio` laisse une branche derrière lui, et le
-dépôt ne les supprime pas au merge. `/menage` liste les branches locales
-mergées (dans git, ou dont la PR a été mergée sur GitHub), les branches
-orphelines, les branches distantes des PR mergées ou fermées, les worktrees
-abandonnés (`.claude/worktrees/` compris), et les PR silencieuses depuis 30
-jours. Il demande quoi supprimer, par catégorie, et ne supprime que ça.
-`--dry-run` s'arrête à la liste.
+Le ménage de git et celui des fichiers ; `git` ou `fichiers` n'en fait qu'un.
+Il demande quoi supprimer, par catégorie, et ne supprime que ça. `--dry-run`
+s'arrête à la liste.
+
+**Git.** Chaque `/feature`, `/bug` et `/ship-portfolio` laisse une branche
+derrière lui, et le dépôt ne les supprime pas au merge. `/menage` liste les
+branches locales mergées (dans git, ou dont la PR a été mergée sur GitHub), les
+branches orphelines, les branches distantes des PR mergées ou fermées, les
+worktrees abandonnés (`.claude/worktrees/` compris), et les PR silencieuses
+depuis 30 jours.
+
+**Fichiers.** Il liste :
+
+- les plans livrés et les audits entièrement traités de `plans/`. Un point
+  encore ouvert est d'abord recopié dans le Backlog ;
+- le code et les dépendances que `pnpm knip` signale, et ce que Knip ne voit
+  pas : clés du dictionnaire, classes CSS et images que rien ne cite ;
+- les dossiers générés (`.next/`, `coverage/`, `lighthouse-report/`…), sauf si
+  un serveur ou des tests de ce dépôt tournent ;
+- les restes d'outils ignorés par git.
+
+Pour chaque fichier, il dit s'il se recrée, s'il reste dans l'historique git ou
+s'il est perdu : `plans/` et `scripts/` n'ont aucune copie. Ce qui est
+versionné part dans une PR vers `staging`. Un champ Payload que rien ne lit est
+seulement signalé : le retirer demande une migration.
 
 Il ne touche jamais `main`, `staging`, la branche courante, les branches des
 bots (`dependabot/…`, `release-please--…`, `chore/security-sweep`), une
 branche dont des commits ne sont poussés nulle part, un worktree avec des
-modifications, ni aucune PR.
+modifications, ni aucune PR. Côté fichiers : les `.env*`, `media/`, les
+migrations, `plans/README.md` et `plans/textes-portfolio.md`.
 
 ## Les skills que Claude charge tout seul
 
@@ -577,6 +599,7 @@ nomme :
 | `/ship-portfolio`  | `/pre-pr`, `/new-migration`                                                |                                                             |
 | `/audit`           | `/feature` à partir de 2, pour chaque correctif choisi                     | via `/feature`                                              |
 | `/security-sweep`  |                                                                            | `payload-reviewer`, `ui-reviewer` si `src/` a changé        |
+| `/menage`          | `/ship-portfolio` à partir de 2 (fichiers versionnés)                      |                                                             |
 | `/release`         | suggère `/triage-deps`, `/upgrade-payload`, `/preview-check`               |                                                             |
 
 ## Anatomie d'un skill

@@ -145,7 +145,8 @@ défaut des colonnes sont ignorées : Payload les applique lui-même.
 Un service Postgres avec la base de `.env.e2e`
 (`payload-portfolio-e2e-test`). Le serveur web de Playwright,
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), construit la base à partir
-des migrations, y met le contenu de `tests/e2e/fixtures.ts`, puis lance
+des migrations, y met le contenu de `tests/e2e/fixtures.ts` (images et vidéo
+comprises, écrites dans `.e2e-uploads/`), puis lance
 `next build` (dans `.next-e2e`) et `next start` sur le port 3100 : le même
 build de production que celui que déploie Vercel.
 
@@ -172,13 +173,16 @@ son propre Lighthouse via chrome-devtools, sans ces budgets). [`lighthouserc.cjs
 pages, trois fois chacune, sur le build de production de
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), et garde le passage médian.
 
-- **Budgets** : score de performance, score d'accessibilité, décalage de mise
-  en page, temps de blocage, poids des scripts et poids total. Ils ne font
-  qu'avertir, dans la sortie de `pnpm lighthouse` ; les rapports arrivent dans
-  `lighthouse-report/`.
-- **Ce que ça ne dit pas** : le contenu de test n'a ni images ni vidéo, donc
-  pas de budget sur le LCP, et les poids ne concernent que le code. Les vrais
-  visiteurs sont dans Speed Insights, sur Vercel.
+- **Budgets** : score de performance, score d'accessibilité, LCP (affichage du
+  plus grand élément), décalage de mise en page, temps de blocage, poids des
+  scripts et poids total. Ils ne font qu'avertir, dans la sortie de
+  `pnpm lighthouse` ; les rapports arrivent dans `lighthouse-report/`.
+- **Un vrai ralentissement** : le réseau et le processeur sont réellement
+  ralentis (`throttlingMethod: 'devtools'`). Par défaut, Lighthouse simule, et
+  il ne voyait pas une photo du hero qui attendait le JavaScript.
+- **Ce que ça ne dit pas** : les images de test sont générées, à peu près au
+  poids des vraies. Les chiffres comparent une version à la suivante ; les
+  vrais visiteurs sont dans Speed Insights, sur Vercel.
 - **`pnpm dlx`, pas une dépendance** : `@lhci/cli` ajouterait environ 200
   paquets et 8 alertes d'audit, pour un outil qui ne part jamais en production.
   La version est figée dans le script `lighthouse` de `package.json`, Dependabot
