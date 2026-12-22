@@ -52,7 +52,7 @@ La base est exposée sur `127.0.0.1:5432`, le site sur le port 3000. Le `DATABAS
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`              | Chaîne de connexion PostgreSQL                                                                                        |
 | `PAYLOAD_SECRET`            | Clé secrète de Payload (sessions, jetons)                                                                             |
-| `NEXT_PUBLIC_SITE_URL`      | URL publique du site (SEO, sitemap)                                                                                   |
+| `NEXT_PUBLIC_SITE_URL`      | URL publique du site (SEO, sitemap, lien de réinitialisation du mot de passe)                                         |
 | `R2_ACCESS_KEY_ID`          | _Facultatif en local._ Clé du jeton d'API R2 : envoie les fichiers sur Cloudflare R2. Sans elle, ils restent en local |
 | `R2_SECRET_ACCESS_KEY`      | Secret de ce jeton d'API R2                                                                                           |
 | `R2_ACCOUNT_ID`             | Identifiant du compte Cloudflare (sert à construire l'adresse de R2)                                                  |
