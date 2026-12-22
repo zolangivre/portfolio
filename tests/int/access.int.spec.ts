@@ -11,7 +11,11 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { MAX_ANONYMOUS_CONDITIONS, MAX_ANONYMOUS_LIMIT } from '@/hooks/limitAnonymousQueries'
+import {
+  MAX_ANONYMOUS_CONDITIONS,
+  MAX_ANONYMOUS_LIMIT,
+  MAX_ANONYMOUS_SORTS,
+} from '@/hooks/limitAnonymousQueries'
 import { textToLexicalParagraphs } from '@/lib/richText'
 import configPromise from '@/payload.config'
 
@@ -585,6 +589,17 @@ describe('anonymous REST queries', () => {
 
     expect((await get(upper)).status).toBe(400)
   })
+
+  // A path to a field that doesn't exist still adds its join, so it counts.
+  it.each(['category.slug', 'category.nope'])(
+    'caps how many times it sorts, on %s',
+    async (path) => {
+      const sorts = (count: number) => `sort=${Array(count).fill(path).join(',')}`
+
+      expect((await get(sorts(MAX_ANONYMOUS_SORTS + 1))).status).toBe(400)
+      expect((await get(`sort=${path}`)).status).toBe(200)
+    },
+  )
 
   it.each([
     ['a huge limit', 'limit=1000000'],

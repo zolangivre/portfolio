@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { countConditions, MAX_ANONYMOUS_CONDITIONS } from '@/hooks/limitAnonymousQueries'
+import {
+  countConditions,
+  countSorts,
+  MAX_ANONYMOUS_CONDITIONS,
+} from '@/hooks/limitAnonymousQueries'
 
 const over = MAX_ANONYMOUS_CONDITIONS + 1
 const list = (count: number) =>
@@ -39,5 +43,17 @@ describe('countConditions', () => {
     ['a nested item that is not an object', { or: ['slug'] }],
   ])('treats %s as over the limit', (_, where) => {
     expect(countConditions(where)).toBeGreaterThan(MAX_ANONYMOUS_CONDITIONS)
+  })
+})
+
+describe('countSorts', () => {
+  it.each([
+    ['no sort', undefined, 0],
+    ['one field', 'title', 1],
+    ['a comma-separated string', 'title,-year', 2],
+    ['a list', ['title', '-year', 'category.name'], 3],
+    ['a list whose entries hold commas', ['title,-year', 'slug'], 3],
+  ])('counts %s', (_, sort, expected) => {
+    expect(countSorts(sort)).toBe(expected)
   })
 })

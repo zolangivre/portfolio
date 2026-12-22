@@ -6,8 +6,10 @@ import { APIError, type CollectionBeforeOperationHook, type Where } from 'payloa
  * The REST API is public, and Payload caps neither a query's `where` nor its
  * page size. Each condition on a relationship (`category.slug`) adds joins —
  * two per condition with the access rule's own — so a single request listing
- * thousands of them sent Neon one statement with thousands of joins. And
- * `?limit=1000000` or `?pagination=false` asked for every row at once.
+ * thousands of them sent Neon one statement with thousands of joins. `sort`
+ * does the same: each path through a relationship adds its joins, kept even
+ * when the field at the end doesn't exist. And `?limit=1000000` or
+ * `?pagination=false` asked for every row at once.
  *
  * Only anonymous REST requests are bounded: the site's pages read through
  * the Local API, and editors and MCP keys are signed in.
@@ -19,7 +21,10 @@ export const MAX_ANONYMOUS_LIMIT = 100
 /** Far above anything a filter on this site needs. */
 export const MAX_ANONYMOUS_CONDITIONS = 20
 
-type QueryArgs = { limit?: number; pagination?: boolean; where?: Where }
+/** The site's own lists sort by one field, two at most. */
+export const MAX_ANONYMOUS_SORTS = 5
+
+type QueryArgs = { limit?: number; pagination?: boolean; sort?: unknown; where?: Where }
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -55,6 +60,19 @@ export function countConditions(where: unknown): number {
   return count
 }
 
+/**
+ * The fields a `sort` lists. Payload hands the hook a list, already split on
+ * commas; an entry is split again here, so one that still holds commas can't
+ * pass for a single field.
+ */
+export function countSorts(sort: unknown): number {
+  if (sort === undefined || sort === null) return 0
+
+  const entries = Array.isArray(sort) ? sort : [sort]
+
+  return entries.reduce<number>((count, entry) => count + String(entry).split(',').length, 0)
+}
+
 export const limitAnonymousQueries: CollectionBeforeOperationHook = ({ args, operation, req }) => {
   if (req.payloadAPI !== 'REST' || req.user) return args
   if (operation !== 'read' && operation !== 'count') return args
@@ -66,6 +84,10 @@ export const limitAnonymousQueries: CollectionBeforeOperationHook = ({ args, ope
       `Une requête anonyme accepte au plus ${MAX_ANONYMOUS_CONDITIONS} conditions.`,
       400,
     )
+  }
+
+  if (countSorts(query.sort) > MAX_ANONYMOUS_SORTS) {
+    throw new APIError(`Une requête anonyme trie sur au plus ${MAX_ANONYMOUS_SORTS} champs.`, 400)
   }
 
   // `count` has no page, and a read by id has no limit to cap.
