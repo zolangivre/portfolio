@@ -121,6 +121,14 @@
   --color-danger: var(--danger);
 }
 
+/* How much of a folded text's foot fades out (.timeline-details-body in
+   styles.css). Registered as a length so that it can be a transition. */
+@property --fold-fade {
+  inherits: false;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
 /*
  * Theme-independent design tokens. `static` makes Tailwind emit every one
  * of these on :root even when no utility uses it, so styles.css can rely on

@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test'
 
+import { textToLexicalParagraphs } from '../../src/lib/richText'
 import { editor } from './fixtures'
 
 /**
@@ -58,5 +59,24 @@ export async function loginAsEditor(request: APIRequestContext) {
       const response = await request.post(`/api/globals/${slug}`, { data, headers })
       expect(response.ok(), await response.text()).toBe(true)
     },
+  }
+}
+
+/** An experience long enough to fold at every width; resolves to what removes it. */
+export async function longExperience(request: APIRequestContext) {
+  const admin = await loginAsEditor(request)
+  const paragraph = 'E2E experience, told at length. '.repeat(20)
+  const company = await admin.create('companies', { name: 'E2E company' })
+  const experience = await admin.create('experiences', {
+    _status: 'published',
+    company: company.id,
+    description: textToLexicalParagraphs(Array(8).fill(paragraph).join('\n\n')),
+    position: 'E2E position',
+    startDate: '2025-01-01T00:00:00.000Z',
+  })
+
+  return async () => {
+    await admin.remove('experiences', experience.id)
+    await admin.remove('companies', company.id)
   }
 }

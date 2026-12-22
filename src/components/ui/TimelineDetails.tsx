@@ -169,7 +169,11 @@ export function TimelineDetails({
   }
 
   return (
-    <div className="timeline-details" data-foldable={foldable ?? foldHint}>
+    <div
+      className="timeline-details"
+      data-expanded={expanded}
+      data-foldable={foldable ?? foldHint}
+    >
       <div className="timeline-details-body" data-folded="true" id={id} ref={bodyRef}>
         {children}
       </div>

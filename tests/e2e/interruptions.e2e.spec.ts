@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
-import { textToLexicalParagraphs } from '../../src/lib/richText'
-import { loginAsEditor } from './api'
+import { longExperience } from './api'
 import { media, projects } from './fixtures'
 
 /**
@@ -323,16 +322,7 @@ for (const [name, order] of [
 test('the details of an experience turn around, tap after tap', async ({ page, request }) => {
   await page.setViewportSize({ height: 844, width: 390 })
 
-  const admin = await loginAsEditor(request)
-  const paragraph = 'E2E experience, told at length. '.repeat(20)
-  const company = await admin.create('companies', { name: 'E2E company' })
-  const experience = await admin.create('experiences', {
-    _status: 'published',
-    company: company.id,
-    description: textToLexicalParagraphs(Array(8).fill(paragraph).join('\n\n')),
-    position: 'E2E position',
-    startDate: '2025-01-01T00:00:00.000Z',
-  })
+  const remove = await longExperience(request)
 
   try {
     await page.goto('/fr')
@@ -377,7 +367,187 @@ test('the details of an experience turn around, tap after tap', async ({ page, r
       .poll(() => toggle.evaluate((button) => button.previousElementSibling!.clientHeight))
       .toBe(full)
   } finally {
-    await admin.remove('experiences', experience.id)
-    await admin.remove('companies', company.id)
+    await remove()
   }
+})
+
+/**
+ * Clicks the details button, then reads the fade, the height and the mask of
+ * the text on every frame. Only the fade's own transition is slowed, to `rate`,
+ * so that a machine drawing few frames still sees its middle: a longer
+ * `transition-duration` set from here would create the transition under test.
+ */
+const followFade = (toggle: Locator, rate: number) =>
+  toggle.evaluate(async (button: HTMLElement, playbackRate) => {
+    const body = button.previousElementSibling as HTMLElement
+    const frames: { fade: number; height: number; mask: string }[] = []
+
+    button.click()
+
+    for (const start = performance.now(); performance.now() - start < 2000;) {
+      for (const animation of body.getAnimations()) {
+        if (animation instanceof CSSTransition && animation.transitionProperty === '--fold-fade') {
+          animation.playbackRate = playbackRate
+        }
+      }
+
+      await new Promise(requestAnimationFrame)
+
+      const style = getComputedStyle(body)
+
+      frames.push({
+        fade: parseFloat(style.getPropertyValue('--fold-fade')),
+        height: body.offsetHeight,
+        mask: style.maskImage,
+      })
+    }
+
+    return frames
+  }, rate)
+
+const fadeOf = (toggle: Locator) =>
+  toggle.evaluate((button) =>
+    getComputedStyle(button.previousElementSibling!).getPropertyValue('--fold-fade'),
+  )
+
+test.describe('the fade at the foot of a folded experience', () => {
+  let remove: () => Promise<void>
+
+  test.beforeEach(async ({ request }) => {
+    remove = await longExperience(request)
+  })
+
+  test.afterEach(async () => {
+    await remove()
+  })
+
+  /** The phone-width home page, hydrated, with the folded text on screen. */
+  const open = async (page: Page) => {
+    await page.setViewportSize({ height: 844, width: 390 })
+    await page.goto('/fr')
+
+    const toggle = page.locator('.timeline-details-toggle').first()
+    const body = page.locator('.timeline-details-body').first()
+
+    await toggle.scrollIntoViewIfNeeded()
+    // Set by the first measure: the button answers from here on.
+    await expect(body).toHaveAttribute('style', /--fold-height/)
+
+    const fold = await body.evaluate((element) =>
+      parseFloat(element.style.getPropertyValue('--fold-height')),
+    )
+
+    return { body, fold, toggle }
+  }
+
+  const between = ({ fade }: { fade: number }) => fade > 0 && fade < 40
+
+  test('dissolves and returns on the click, while the height still moves', async ({ page }) => {
+    const { body, fold, toggle } = await open(page)
+    const restMask = await body.evaluate((element) => getComputedStyle(element).maskImage)
+
+    // 40px and not 2.5rem: the property is registered, so it can be a transition.
+    expect(await fadeOf(toggle)).toBe('40px')
+    expect(restMask).toContain('linear-gradient')
+
+    // Opening: a second of fade.
+    const opening = await followFade(toggle, 0.2)
+    const dissolving = opening.filter(between)
+
+    expect(dissolving.length).toBeGreaterThan(0)
+    // It starts on the click, not once the height has arrived.
+    expect(dissolving[0].height).toBeLessThan(opening.at(-1)!.height - 1)
+    // The mask on screen follows the length, it isn't dropped on the click.
+    expect(dissolving[0].mask).toContain('linear-gradient')
+    expect(dissolving[0].mask).not.toBe(restMask)
+    expect(opening.at(-1)!.fade).toBe(0)
+
+    // Closing: 400ms of fade, still well short of the height's spring.
+    const closing = await followFade(toggle, 0.5)
+
+    expect(closing.filter(between).length).toBeGreaterThan(0)
+    expect(
+      closing.filter(
+        ({ fade, height, mask }) => fade === 40 && height > fold + 1 && mask === restMask,
+      ).length,
+    ).toBeGreaterThan(0)
+    expect(closing.at(-1)).toEqual({ fade: 40, height: fold, mask: restMask })
+  })
+
+  test('turns around from the value on screen', async ({ page }) => {
+    const { toggle } = await open(page)
+
+    const { after, before, expanded } = await toggle.evaluate(async (button: HTMLElement) => {
+      const body = button.previousElementSibling as HTMLElement
+      const read = () => parseFloat(getComputedStyle(body).getPropertyValue('--fold-fade'))
+      let before = NaN
+
+      button.click()
+
+      for (const start = performance.now(); performance.now() - start < 2000;) {
+        for (const animation of body.getAnimations()) {
+          if (animation instanceof CSSTransition) {
+            animation.playbackRate = 0.2
+          }
+        }
+
+        await new Promise(requestAnimationFrame)
+        before = read()
+
+        if (before < 30) {
+          break
+        }
+      }
+
+      button.click()
+      // React renders the click; no frame is drawn in between.
+      await Promise.resolve()
+
+      return { after: read(), before, expanded: button.ariaExpanded }
+    })
+
+    // The second click is rendered: `after` is the fade on its way back.
+    expect(expanded).toBe('false')
+    expect(before).toBeGreaterThan(0)
+    expect(before).toBeLessThan(30)
+    expect(Math.abs(after - before)).toBeLessThan(5)
+    await expect.poll(() => fadeOf(toggle)).toBe('40px')
+  })
+
+  test('still fades with reduced motion, without moving', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+
+    const { fold, toggle } = await open(page)
+    const opening = await followFade(toggle, 0.2)
+    const full = opening.at(-1)!.height
+
+    expect(full).toBeGreaterThan(fold)
+    // The height switches at once: every frame has the final one.
+    expect(opening.filter(({ height }) => height !== full)).toEqual([])
+    expect(opening.filter(between).length).toBeGreaterThan(0)
+
+    const closing = await followFade(toggle, 0.2)
+
+    expect(closing.filter(({ height }) => height !== fold)).toEqual([])
+    expect(closing.filter(between).length).toBeGreaterThan(0)
+  })
+
+  test('is there from the first paint, without fading in', async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener(
+        'transitionrun',
+        ({ propertyName }) => {
+          if (propertyName === '--fold-fade') {
+            document.documentElement.dataset.fadeRan = 'true'
+          }
+        },
+        true,
+      )
+    })
+
+    const { toggle } = await open(page)
+
+    expect(await fadeOf(toggle)).toBe('40px')
+    await expect(page.locator('html')).not.toHaveAttribute('data-fade-ran')
+  })
 })

@@ -2642,8 +2642,9 @@
   /*
  * Timeline details (TimelineDetails.tsx): an entry's description is folded
  * under its opening paragraph, fading out, with a button to open the rest.
- * The height animation itself is driven from JS (a spring); this is only
- * the resting fold. Short descriptions aren't folded at all (data-foldable).
+ * The height is animated from JS (a spring); here are the resting fold and
+ * the transition of its fade. Short descriptions aren't folded at all
+ * (data-foldable).
  */
   /* Shown only while the text folds (the data-foldable rules below). */
   .timeline-details-toggle {
@@ -2665,20 +2666,33 @@
   .timeline-details-body {
     overflow: hidden;
     position: relative;
+    transition: --fold-fade var(--duration-fast) var(--ease-out-premium);
+  }
+
+  /* Keyed to the button's state, not to data-folded, which only comes back once
+   the text has arrived closed: the fade leaves and returns on the click. */
+  .timeline-details[data-expanded='false'] .timeline-details-body {
+    --fold-fade: 2.5rem;
   }
 
   /* Folded once measured ('true'), or until then by the server's guess from
    the text's length (timelineFoldHint): 'all' at every width, 'narrow' only
    below 720px, where the measurement uses the small slack. */
+  .timeline-details:is([data-foldable='true'], [data-foldable='all']) .timeline-details-body {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fold-fade)), transparent);
+  }
+
   .timeline-details:is([data-foldable='true'], [data-foldable='all'])
     .timeline-details-body[data-folded='true'] {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
     max-height: var(--fold-height, 7rem);
   }
 
   @media (max-width: 719.98px) {
+    .timeline-details[data-foldable='narrow'] .timeline-details-body {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fold-fade)), transparent);
+    }
+
     .timeline-details[data-foldable='narrow'] .timeline-details-body[data-folded='true'] {
-      mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
       max-height: var(--fold-height, 7rem);
     }
 

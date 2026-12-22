@@ -103,6 +103,21 @@ describe('TimelineDetails fold', () => {
     expect(block('Fin cachée').hasAttribute('inert')).toBe(false)
   })
 
+  // What the CSS keys the fade on: it has to move on the click, both ways.
+  it('says in data-expanded whether the button has it open', () => {
+    const { container } = mount()
+    const expanded = () =>
+      container.querySelector('.timeline-details')?.getAttribute('data-expanded')
+
+    expect(expanded()).toBe('false')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }))
+    expect(expanded()).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer' }))
+    expect(expanded()).toBe('false')
+  })
+
   it('puts inert back once it is folded again', () => {
     mount()
 
@@ -154,6 +169,14 @@ describe('TimelineDetails first render', () => {
       expect(host.querySelector('.timeline-details')?.getAttribute('data-foldable')).toBe(hint)
     },
   )
+
+  it('server-renders data-expanded as false, so that the first paint already fades', () => {
+    const host = document.createElement('div')
+
+    host.innerHTML = renderToString(details('all'))
+
+    expect(host.querySelector('.timeline-details')?.getAttribute('data-expanded')).toBe('false')
+  })
 
   it('replaces the hint with true once the measure finds text past the fold', () => {
     const { container } = mount('none')
