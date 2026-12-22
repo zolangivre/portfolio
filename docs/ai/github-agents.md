@@ -94,9 +94,10 @@ flowchart TB
    pour le job), commite sur `chore/security-sweep` et pousse avec
    `--force-with-lease`. Il écrit son rapport dans `.security/pr-body.md`.
 5. **Ouvrir ou mettre à jour la PR**, hors de la session de Claude,
-   seulement si ce passage a fait bouger la branche, avec le jeton de l'app
-   GitHub Claude (une PR ouverte avec `GITHUB_TOKEN` ne lancerait pas la CI).
-   Titre : `Security sweep`.
+   seulement si ce passage a fait bouger la branche, avec le jeton d'une
+   seconde app GitHub, créé juste avant. Une PR ouverte avec `GITHUB_TOKEN` ne
+   lancerait pas la CI, et l'action de Claude révoque le jeton de l'app Claude
+   en se terminant. Titre : `Security sweep`.
 6. **Summary** : une ligne fixe, jamais le rapport de l'agent. Les Summary
    des passages sont publics sur ce dépôt et les alertes Dependabot ne le
    sont pas : un rapport sans rien de corrigé ne serait qu'une analyse
@@ -130,7 +131,9 @@ revues de sécurité automatisées, et CodeQL, les ont façonnés :
   redirection, pour que Bash ne puisse pas écrire ce qu'Edit n'a pas le
   droit d'écrire.
 - **Des jetons séparés.** `SECURITY_ALERTS_TOKEN` ne sert qu'à l'étape de
-  récupération, jamais à Claude. Aucun jeton n'est laissé dans
+  récupération, jamais à Claude. Le jeton qui ouvre la PR n'est créé
+  qu'après la session de Claude, limité aux PR en écriture et au contenu en
+  lecture, et révoqué à la fin du job. Aucun jeton n'est laissé dans
   `.git/config`. `GITHUB_TOKEN` est en lecture seule par défaut
   (`permissions: contents: read`). La lecture de `.git/` est interdite quand
   même.
@@ -169,8 +172,21 @@ Ce qui doit exister pour ces deux workflows :
    **Code scanning alerts** en lecture seule et rien d'autre. `GITHUB_TOKEN`
    ne peut pas lire les alertes Dependabot. Il expire, et à ce moment-là le
    balayage échoue à sa première étape.
-4. **Le label `review`.**
-5. **Les workflows sur `main`.** L'action de Claude ne lance qu'un workflow
+4. **L'app qui ouvre la PR du balayage** : une app GitHub à toi, créée sur
+   https://github.com/settings/apps/new, webhook désactivé, avec **Pull
+   requests** en lecture et écriture, **Contents** en lecture seule et rien
+   d'autre. Installe-la sur ce dépôt seulement, génère une clé privée, puis :
+
+   ```sh
+   gh variable set SWEEP_APP_CLIENT_ID -R zolangivre/portfolio --body "<client ID>"
+   gh secret set SWEEP_APP_PRIVATE_KEY -R zolangivre/portfolio < <clé>.pem
+   ```
+
+   La clé n'expire pas : supprime le fichier `.pem` ensuite. Sans elle, le
+   balayage pousse sa branche mais échoue à « Mint the PR token ».
+
+5. **Le label `review`.**
+6. **Les workflows sur `main`.** L'action de Claude ne lance qu'un workflow
    dont le fichier est identique sur la branche par défaut, et les workflows
    planifiés ne tournent que depuis elle. Tant qu'une release n'a pas amené
    un changement sur `main`, il ne s'applique pas.
@@ -179,12 +195,13 @@ Le ruleset et les réglages du dépôt sont dans [GitHub](../github/README.fr.md
 
 ## Dépannage
 
-| Symptôme                                                                                                   | Cause                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Le job de revue réussit en quelques secondes sans rien publier ; le log dit « Workflow validation failed » | Le workflow n'est pas encore identique sur `main`, ou la PR le modifie. Les deux sont normaux                                                               |
-| La revue s'arrête à « Use the reviewers from staging »                                                     | La PR ajoute un lien symbolique : pas de revue automatique                                                                                                  |
-| La revue n'a pas tourné quand tu as poussé                                                                 | Elle ne tourne qu'à l'ajout du label : retire-le et remets-le                                                                                               |
-| Le balayage échoue à « Fetch open alerts »                                                                 | `SECURITY_ALERTS_TOKEN` manque ou a expiré                                                                                                                  |
-| Le balayage tourne mais ne fait rien                                                                       | L'ensemble des alertes ouvertes n'a pas changé depuis le dernier passage. Lance-le à la main pour le forcer                                                 |
-| Le Summary du balayage liste des alertes mais aucune PR n'est ouverte                                      | Rien qu'il pouvait corriger en mode CI : lance `/security-sweep` en local pour les propositions de rejet et les correctifs hors de `package.json` et `src/` |
-| `claude setup-token` dit qu'il faut un abonnement Pro ou Max                                               | Le navigateur est connecté à un compte claude.ai sans l'abonnement. Connecte-toi avec celui qui l'a (une fenêtre privée aide)                               |
+| Symptôme                                                                                                   | Cause                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le job de revue réussit en quelques secondes sans rien publier ; le log dit « Workflow validation failed » | Le workflow n'est pas encore identique sur `main`, ou la PR le modifie. Les deux sont normaux                                                                                                     |
+| La revue s'arrête à « Use the reviewers from staging »                                                     | La PR ajoute un lien symbolique : pas de revue automatique                                                                                                                                        |
+| La revue n'a pas tourné quand tu as poussé                                                                 | Elle ne tourne qu'à l'ajout du label : retire-le et remets-le                                                                                                                                     |
+| Le balayage échoue à « Fetch open alerts »                                                                 | `SECURITY_ALERTS_TOKEN` manque ou a expiré                                                                                                                                                        |
+| Le balayage échoue à « Mint the PR token »                                                                 | `SWEEP_APP_CLIENT_ID` ou `SWEEP_APP_PRIVATE_KEY` manque, ou l'app n'est pas installée sur ce dépôt avec les deux permissions. La branche est déjà poussée : règle l'app, puis relance le balayage |
+| Le balayage tourne mais ne fait rien                                                                       | L'ensemble des alertes ouvertes n'a pas changé depuis le dernier passage. Lance-le à la main pour le forcer                                                                                       |
+| Le Summary du balayage liste des alertes mais aucune PR n'est ouverte                                      | Rien qu'il pouvait corriger en mode CI : lance `/security-sweep` en local pour les propositions de rejet et les correctifs hors de `package.json` et `src/`                                       |
+| `claude setup-token` dit qu'il faut un abonnement Pro ou Max                                               | Le navigateur est connecté à un compte claude.ai sans l'abonnement. Connecte-toi avec celui qui l'a (une fenêtre privée aide)                                                                     |
