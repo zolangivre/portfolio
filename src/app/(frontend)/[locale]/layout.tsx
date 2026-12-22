@@ -28,6 +28,7 @@ import { BROWSER_CHROME_COLORS } from '@/lib/theme/browserChrome'
 import { buildThemeStyle } from '@/lib/theme/palette'
 
 import '../../globals.css'
+import './font-fallbacks.css'
 import './styles.css'
 
 // Payload's afterChange hooks revalidate by tag the moment content is saved,
@@ -38,20 +39,28 @@ export const revalidate = 86400
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
+// The faces shown until these arrive are in font-fallbacks.css, one per weight
+// and letter case, closer than the single one next/font would generate.
 const baloo2 = Baloo_2({
+  adjustFontFallback: false,
   display: 'swap',
+  fallback: ['Baloo Metrics'],
   subsets: ['latin'],
   variable: '--font-baloo-2',
 })
 
 const inter = Inter({
+  adjustFontFallback: false,
   display: 'swap',
+  fallback: ['Inter Metrics'],
   subsets: ['latin'],
   variable: '--font-inter',
 })
 
 const bagelFatOne = Bagel_Fat_One({
+  adjustFontFallback: false,
   display: 'swap',
+  fallback: ['Bagel Metrics'],
   subsets: ['latin'],
   variable: '--font-bagel-fat-one',
   weight: '400',

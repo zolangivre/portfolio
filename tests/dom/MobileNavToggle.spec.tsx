@@ -102,3 +102,32 @@ describe('MobileNavToggle', () => {
     expect(document.body.style.overflow).toBe('')
   })
 })
+
+describe('MobileNavToggle scroll lock', () => {
+  const withScrollbar = (width: number) =>
+    Object.defineProperty(document.documentElement, 'clientWidth', {
+      configurable: true,
+      value: window.innerWidth - width,
+    })
+
+  afterEach(() => {
+    delete (document.documentElement as unknown as Record<string, unknown>).clientWidth
+  })
+
+  it('keeps the room of the scrollbar it hides, and gives it back', () => {
+    withScrollbar(15)
+    mount()
+    open()
+    expect(document.body.style.paddingRight).toBe('15px')
+
+    press('Escape')
+    expect(document.body.style.paddingRight).toBe('')
+  })
+
+  it('adds nothing where scrollbars take no room', () => {
+    withScrollbar(0)
+    mount()
+    open()
+    expect(document.body.style.paddingRight).toBe('')
+  })
+})

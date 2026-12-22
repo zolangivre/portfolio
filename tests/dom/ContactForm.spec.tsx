@@ -155,3 +155,23 @@ describe('ContactForm answers from the server', () => {
     expect(screen.getByRole('status')).toBe(status)
   })
 })
+
+describe('ContactForm submit button', () => {
+  it('keeps the room of its longest label, and is named by the one shown', async () => {
+    let send = (_state: { success: boolean }) => {}
+    action.mockReturnValue(new Promise((resolve) => (send = resolve)))
+    mount()
+
+    const { sendingLabel, submitLabel } = dictionary.contact
+    const button = screen.getByRole('button', { name: submitLabel })
+    expect(button.textContent).toBe(`${submitLabel}${sendingLabel}`)
+
+    fillValid()
+    await submit()
+
+    expect(screen.getByRole('button', { name: sendingLabel })).toBe(button)
+    expect(button.textContent).toBe(`${submitLabel}${sendingLabel}`)
+
+    await act(async () => send({ success: true }))
+  })
+})

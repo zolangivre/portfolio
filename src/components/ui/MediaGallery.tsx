@@ -32,6 +32,8 @@ type GalleryImage = {
    * an empty box while a second file arrives.
    */
   poster?: string | null
+  /** The poster's own size: the room to keep for the thumbnail that shows it. */
+  posterSize?: { height: number; width: number } | null
   width?: number
   height?: number
 }
@@ -54,7 +56,7 @@ function GalleryVideo({ image, onFail }: { image: GalleryImage; onFail: (id: str
     <>
       <video
         className={`rounded-inset bg-surface${failed && !image.poster ? ' invisible' : ''}`}
-        height={image.height ?? 1200}
+        height={image.posterSize?.height ?? image.height ?? 1200}
         muted
         onError={onError}
         playsInline
@@ -62,7 +64,7 @@ function GalleryVideo({ image, onFail }: { image: GalleryImage; onFail: (id: str
         preload={image.poster ? 'none' : 'metadata'}
         ref={videoRef}
         src={`${image.src}#t=0.001`}
-        width={image.width ?? 1600}
+        width={image.posterSize?.width ?? image.width ?? 1600}
       />
       {failed ? null : (
         <span className="absolute inset-0 flex items-center justify-center">

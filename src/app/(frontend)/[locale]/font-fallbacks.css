@@ -1,0 +1,119 @@
+/*
+ * What the text is set in until the web fonts arrive: Arial, stretched to
+ * take the same room, so the swap changes the letters and not the layout.
+ *
+ * next/font makes one such face per font, from its average regular letter.
+ * Capitals and bold miss that average (Inter's capitals are as wide as
+ * Arial's, its small letters 7% wider), which moved the header links and
+ * wrapped the uppercase date line of a journal entry onto a second line. So
+ * each case and weight in use gets its own face here, `unicode-range`
+ * picking out the capitals, and next/font's are turned off (layout.tsx).
+ *
+ * `size-adjust` is the measured width of the site's own words (dictionary.ts)
+ * in the web font over their width in Arial. The ascent and descent are the
+ * web font's, divided by it. Measure again if a font or a weight changes.
+ * Liberation Sans is Arial's metric twin on Linux.
+ *
+ * No digit in a family name: next/font writes them unquoted, where a word
+ * starting with a digit is invalid and the whole font-family is dropped.
+ */
+
+/* Inter, 400 and 500 */
+@font-face {
+  ascent-override: 90.54%;
+  descent-override: 22.54%;
+  font-family: 'Inter Metrics';
+  font-weight: 100 500;
+  line-gap-override: 0%;
+  size-adjust: 107%;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+}
+
+@font-face {
+  ascent-override: 98.35%;
+  descent-override: 24.49%;
+  font-family: 'Inter Metrics';
+  font-weight: 100 500;
+  line-gap-override: 0%;
+  size-adjust: 98.5%;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  unicode-range: U+41-5A, U+C0-D6, U+D8-DE, U+152;
+}
+
+/* Inter, 600 and 700 */
+@font-face {
+  ascent-override: 94.52%;
+  descent-override: 23.53%;
+  font-family: 'Inter Metrics';
+  font-weight: 600 900;
+  line-gap-override: 0%;
+  size-adjust: 102.5%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+}
+
+@font-face {
+  ascent-override: 98.05%;
+  descent-override: 24.41%;
+  font-family: 'Inter Metrics';
+  font-weight: 600 900;
+  line-gap-override: 0%;
+  size-adjust: 98.8%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  unicode-range: U+41-5A, U+C0-D6, U+D8-DE, U+152;
+}
+
+/* Baloo 2, the headings: 700 only */
+@font-face {
+  ascent-override: 112.17%;
+  descent-override: 54.53%;
+  font-family: 'Baloo Metrics';
+  font-weight: 100 900;
+  line-gap-override: 0%;
+  size-adjust: 96.1%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+}
+
+@font-face {
+  ascent-override: 123.55%;
+  descent-override: 60.06%;
+  font-family: 'Baloo Metrics';
+  font-weight: 100 900;
+  line-gap-override: 0%;
+  size-adjust: 87.25%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  unicode-range: U+41-5A, U+C0-D6, U+D8-DE, U+152;
+}
+
+/* Bagel Fat One, 400 only. A display face is too uneven for an average: these
+   fit the one text it sets, the name in the hero (its space is very narrow). */
+@font-face {
+  ascent-override: 110.37%;
+  descent-override: 27.4%;
+  font-family: 'Bagel Metrics';
+  font-weight: 100 900;
+  line-gap-override: 0%;
+  size-adjust: 105.1%;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+}
+
+@font-face {
+  ascent-override: 121.47%;
+  descent-override: 30.16%;
+  font-family: 'Bagel Metrics';
+  font-weight: 100 900;
+  line-gap-override: 0%;
+  size-adjust: 95.5%;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  unicode-range: U+41-5A, U+C0-D6, U+D8-DE, U+152;
+}
+
+@font-face {
+  ascent-override: 179%;
+  descent-override: 44.4%;
+  font-family: 'Bagel Metrics';
+  font-weight: 100 900;
+  line-gap-override: 0%;
+  size-adjust: 64.8%;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  unicode-range: U+20;
+}

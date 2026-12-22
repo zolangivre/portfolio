@@ -170,12 +170,23 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
       }
     }
 
-    document.body.style.overflow = 'hidden'
+    // Locking the scroll takes the scrollbar away: where it has a width (a
+    // small window on a computer), its room is kept, or the page behind
+    // jumps sideways as the drawer opens and again as it closes.
+    const { body, documentElement } = document
+    const scrollbar = window.innerWidth - documentElement.clientWidth
+
+    if (scrollbar > 0) {
+      body.style.paddingRight = `${scrollbar}px`
+    }
+
+    body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('resize', onResize)
 
     return () => {
-      document.body.style.overflow = ''
+      body.style.overflow = ''
+      body.style.paddingRight = ''
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('resize', onResize)
     }
