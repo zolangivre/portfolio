@@ -165,6 +165,26 @@ test('the menu scrolls to its switchers in landscape', async ({ page }) => {
   await expect(theme).toBeInViewport({ ratio: 1 })
 })
 
+test("the browser's bars follow the theme the visitor picks", async ({ page }) => {
+  // What the browser paints: the first tag that applies.
+  const barColor = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find(
+          (meta) => !meta.media || window.matchMedia(meta.media).matches,
+        )?.content,
+    )
+
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.evaluate(() => localStorage.setItem('theme', 'dark'))
+  await page.reload()
+  await expect.poll(barColor).toBe('#0a0d11')
+
+  await page.evaluate(() => localStorage.setItem('theme', 'light'))
+  await page.reload()
+  await expect.poll(barColor).toBe('#f4f5f2')
+})
+
 // WCAG 2.5.8: a target is at least 24 CSS px wide and tall (plan 014, UX-1).
 test('the dots of the projects shelf are at least 24px wide', async ({ page }) => {
   await page.goto('/fr#projects')
