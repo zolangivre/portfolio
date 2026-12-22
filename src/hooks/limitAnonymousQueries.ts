@@ -24,17 +24,35 @@ export const MAX_ANONYMOUS_CONDITIONS = 20
 /** The site's own lists sort by one field, two at most. */
 export const MAX_ANONYMOUS_SORTS = 5
 
+/**
+ * How many fields a path may go through (`technologies.category.slug` is 3).
+ * Each relationship on the way adds joins, and a folder has a parent folder:
+ * without this, one path could be as long as the request.
+ */
+export const MAX_ANONYMOUS_PATH_DEPTH = 4
+
 type QueryArgs = { limit?: number; pagination?: boolean; sort?: unknown; where?: Where }
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** Payload reads `__` in a path as a dot. */
+const isTooDeep = (path: string) => path.split(/\.|__/).length > MAX_ANONYMOUS_PATH_DEPTH
+
+/**
+ * What an operator adds: one condition, plus those of its value when that is a
+ * filter of its own (`technologies: { contains: { or: […] } }`).
+ */
+const countOperand = (operand: unknown): number =>
+  1 + (isPlainObject(operand) ? countConditions(operand) : 0)
+
 /**
  * The conditions in a `where`, through every `and` / `or`, counted the way
  * Payload reads them: it matches `and` / `or` in any case (`OR`, `And`), and
  * each operator under a field (`{ equals, in, like }`) is a condition of its
- * own. A shape Payload wouldn't read as a plain list of conditions counts as
- * over the limit rather than as one.
+ * own, plus the conditions of a nested filter. A shape Payload wouldn't
+ * read as a plain list of conditions counts as over the limit rather than as
+ * one, and so does a path that goes too deep.
  */
 export function countConditions(where: unknown): number {
   if (where === undefined) return 0
@@ -48,8 +66,11 @@ export function countConditions(where: unknown): number {
     if (lower === 'and' || lower === 'or') {
       if (!Array.isArray(value)) return Infinity
       for (const nested of value) count += countConditions(nested)
+    } else if (isTooDeep(key)) {
+      return Infinity
     } else if (isPlainObject(value)) {
-      count += Math.max(1, Object.keys(value).length)
+      const operands = Object.values(value)
+      count += operands.reduce<number>((sum, operand) => sum + countOperand(operand), 0) || 1
     } else {
       count += 1
     }
@@ -63,14 +84,14 @@ export function countConditions(where: unknown): number {
 /**
  * The fields a `sort` lists. Payload hands the hook a list, already split on
  * commas; an entry is split again here, so one that still holds commas can't
- * pass for a single field.
+ * pass for a single field. A path that goes too deep counts as over the limit.
  */
 export function countSorts(sort: unknown): number {
   if (sort === undefined || sort === null) return 0
 
-  const entries = Array.isArray(sort) ? sort : [sort]
+  const paths = (Array.isArray(sort) ? sort : [sort]).flatMap((entry) => String(entry).split(','))
 
-  return entries.reduce<number>((count, entry) => count + String(entry).split(',').length, 0)
+  return paths.some(isTooDeep) ? Infinity : paths.length
 }
 
 export const limitAnonymousQueries: CollectionBeforeOperationHook = ({ args, operation, req }) => {
@@ -81,13 +102,16 @@ export const limitAnonymousQueries: CollectionBeforeOperationHook = ({ args, ope
 
   if (countConditions(query.where) > MAX_ANONYMOUS_CONDITIONS) {
     throw new APIError(
-      `Une requête anonyme accepte au plus ${MAX_ANONYMOUS_CONDITIONS} conditions.`,
+      `Une requête anonyme accepte au plus ${MAX_ANONYMOUS_CONDITIONS} conditions, sur des chemins de ${MAX_ANONYMOUS_PATH_DEPTH} champs au plus.`,
       400,
     )
   }
 
   if (countSorts(query.sort) > MAX_ANONYMOUS_SORTS) {
-    throw new APIError(`Une requête anonyme trie sur au plus ${MAX_ANONYMOUS_SORTS} champs.`, 400)
+    throw new APIError(
+      `Une requête anonyme trie sur au plus ${MAX_ANONYMOUS_SORTS} champs, par des chemins de ${MAX_ANONYMOUS_PATH_DEPTH} champs au plus.`,
+      400,
+    )
   }
 
   // `count` has no page, and a read by id has no limit to cap.

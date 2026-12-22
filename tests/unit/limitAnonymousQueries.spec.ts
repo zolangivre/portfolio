@@ -37,10 +37,18 @@ describe('countConditions', () => {
     expect(countConditions({ slug: { equals: 'a', in: ['b'], like: 'c' } })).toBe(3)
   })
 
+  it('counts the filter nested in an operator', () => {
+    expect(countConditions({ technologies: { contains: { or: list(3) } } })).toBe(4)
+    expect(countConditions({ technologies: { contains: { or: list(over) } } })).toBeGreaterThan(
+      MAX_ANONYMOUS_CONDITIONS,
+    )
+  })
+
   it.each([
     ['an `or` that is not a list', { or: { slug: { equals: 'a' } } }],
     ['a where that is not an object', 'slug=a'],
     ['a nested item that is not an object', { or: ['slug'] }],
+    ['a path that goes too deep', { 'coverImage.folder.folder.folder.name': { equals: 'a' } }],
   ])('treats %s as over the limit', (_, where) => {
     expect(countConditions(where)).toBeGreaterThan(MAX_ANONYMOUS_CONDITIONS)
   })
@@ -56,4 +64,11 @@ describe('countSorts', () => {
   ])('counts %s', (_, sort, expected) => {
     expect(countSorts(sort)).toBe(expected)
   })
+
+  it.each(['coverImage.folder.folder.folder.name', 'coverImage__folder__folder__folder__name'])(
+    'treats a path that goes too deep as over the limit: %s',
+    (path) => {
+      expect(countSorts(path)).toBe(Infinity)
+    },
+  )
 })
