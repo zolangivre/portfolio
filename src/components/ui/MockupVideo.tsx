@@ -151,7 +151,7 @@ export function MockupVideo({
       {failed ? null : (
         <button
           aria-label={playing ? labels.pause : labels.play}
-          className={`${visibilityClassName} absolute bottom-3 right-3 z-10 h-9 w-9 rounded-full after:absolute after:-inset-1 after:rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/75 focus-visible:-outline-offset-2`}
+          className={`${visibilityClassName} absolute bottom-3 right-3 z-10 h-9 w-9 rounded-full after:absolute after:-inset-1 after:rounded-full bg-black/55 text-white backdrop-blur-sm transition-[scale,background-color] active:scale-[0.94] hover:bg-black/75 focus-visible:-outline-offset-2`}
           onClick={togglePlayback}
           type="button"
         >

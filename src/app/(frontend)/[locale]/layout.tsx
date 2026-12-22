@@ -5,6 +5,7 @@ import React from 'react'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
+import { BrowserChromeColor } from '@/components/layout/BrowserChromeColor'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { IndexRail } from '@/components/layout/IndexRail'
@@ -23,6 +24,7 @@ import { getMediaUrl } from '@/lib/media'
 import { isPreview } from '@/lib/preview'
 import { getFooter, getGlobalSettings, getNavigation, getSectionsVisibility } from '@/lib/queries'
 import { homeTitle, OG_LOCALES, personJsonLd, websiteJsonLd } from '@/lib/seo'
+import { BROWSER_CHROME_COLORS } from '@/lib/theme/browserChrome'
 import { buildThemeStyle } from '@/lib/theme/palette'
 
 import '../../globals.css'
@@ -57,14 +59,16 @@ const bagelFatOne = Bagel_Fat_One({
 
 type LayoutParams = { locale: string }
 
-// Tints the mobile browser chrome to the page. Mirrors --bg in globals.css;
-// it follows the system scheme, since a meta tag can't see the class the
-// theme toggle sets.
+// Tints the mobile browser chrome to the page. These two follow the system
+// scheme; BrowserChromeColor takes over once the theme toggle disagrees.
+// `cover` runs the background under the notch, and is what makes the
+// env(safe-area-inset-*) paddings in styles.css anything but 0.
 export const viewport: Viewport = {
   themeColor: [
-    { color: '#f4f5f2', media: '(prefers-color-scheme: light)' },
-    { color: '#0a0d11', media: '(prefers-color-scheme: dark)' },
+    { color: BROWSER_CHROME_COLORS.light, media: '(prefers-color-scheme: light)' },
+    { color: BROWSER_CHROME_COLORS.dark, media: '(prefers-color-scheme: dark)' },
   ],
+  viewportFit: 'cover',
 }
 
 export function generateStaticParams() {
@@ -196,6 +200,7 @@ export default async function LocaleLayout(props: {
           disableTransitionOnChange
           enableSystem
         >
+          <BrowserChromeColor />
           <MotionProvider>
             <AmbientBackground
               photos={backgroundPhotos}

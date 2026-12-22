@@ -53,7 +53,7 @@ export function ContactSection({ contact, dictionary, settings }: ContactSection
                 // no spaces) so the copy button stays beside it.
                 <div className="mt-4 flex items-center gap-x-1">
                   <a
-                    className="min-w-0 text-xl font-semibold text-fg wrap-anywhere transition hover:text-accent"
+                    className="min-w-0 text-xl font-semibold text-fg wrap-anywhere transition hover:text-accent active:opacity-60"
                     href={`mailto:${email}`}
                   >
                     {email}
@@ -73,7 +73,7 @@ export function ContactSection({ contact, dictionary, settings }: ContactSection
 
                     return (
                       <a
-                        className="group inline-flex items-center gap-2 transition hover:text-accent"
+                        className="group inline-flex items-center gap-2 transition hover:text-accent active:opacity-60 pointer-coarse:min-h-11"
                         href={link.url}
                         key={link.id ?? link.url}
                         rel="noreferrer"

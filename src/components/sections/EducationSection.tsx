@@ -73,7 +73,7 @@ export function EducationSection({
                       ) : null}
                       {school?.website ? (
                         <a
-                          className="min-w-0 transition hover:text-accent"
+                          className="min-w-0 transition hover:text-accent active:opacity-60"
                           href={school.website}
                           rel="noreferrer"
                           target="_blank"

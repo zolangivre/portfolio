@@ -4,7 +4,7 @@ export type ButtonVariant = 'primary' | 'secondary'
 // of motion — a 100ms dip to 0.97 so the click feels heard. No hover zoom,
 // ripple or magnetic pull; a CTA is something to read and act on, not a toy.
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-[scale,color,background-color,border-color,opacity] duration-(--duration-fast) ease-out-premium active:duration-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold select-none transition-[scale,color,background-color,border-color,opacity] duration-(--duration-fast) ease-out-premium active:duration-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-strong',

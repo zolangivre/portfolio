@@ -128,6 +128,92 @@ test('the contact fields are at least 16px, so iOS does not zoom on focus', asyn
   }
 })
 
+// Wider than Tailwind's `sm`, where a mouse gets smaller fields.
+test('the contact fields stay at 16px with the phone in landscape', async ({ page }) => {
+  await page.setViewportSize({ height: 393, width: 852 })
+  await page.goto('/fr#contact')
+
+  const fontSize = await page
+    .locator('#contact form')
+    .getByLabel('Email')
+    .evaluate((field) => parseFloat(getComputedStyle(field).fontSize))
+
+  expect(fontSize).toBeGreaterThanOrEqual(16)
+})
+
+test('the header pane keeps its rounded ends on screen in landscape', async ({ page }) => {
+  await page.setViewportSize({ height: 393, width: 852 })
+
+  const pane = await page.locator('.site-header-inner').evaluate((inner) => {
+    const box = inner.getBoundingClientRect()
+    const { left, right } = getComputedStyle(inner, '::before')
+
+    return { left: box.left + parseFloat(left), right: box.right - parseFloat(right) }
+  })
+
+  expect(pane.left).toBeGreaterThanOrEqual(0)
+  expect(pane.right).toBeLessThanOrEqual(852)
+})
+
+test('the menu scrolls to its switchers in landscape', async ({ page }) => {
+  await page.setViewportSize({ height: 393, width: 852 })
+  await openButton(page).click()
+
+  const theme = page.getByRole('group', { name: 'Changer de thème' })
+
+  await theme.scrollIntoViewIfNeeded()
+  await expect(theme).toBeInViewport({ ratio: 1 })
+})
+
+test("the browser's bars follow the theme the visitor picks", async ({ page }) => {
+  // What the browser paints: the first tag that applies.
+  const barColor = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find(
+          (meta) => !meta.media || window.matchMedia(meta.media).matches,
+        )?.content,
+    )
+
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.evaluate(() => localStorage.setItem('theme', 'dark'))
+  await page.reload()
+  await expect.poll(barColor).toBe('#0a0d11')
+
+  await page.evaluate(() => localStorage.setItem('theme', 'light'))
+  await page.reload()
+  await expect.poll(barColor).toBe('#f4f5f2')
+})
+
+test('a tap leaves no hover state behind', async ({ page }) => {
+  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
+
+  // `hover` styles of our own stylesheets that a finger would trigger too.
+  const ungated = await page.evaluate(() => {
+    const found: string[] = []
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) {
+          continue
+        }
+        if (
+          rule instanceof CSSStyleRule &&
+          /^\.(site|media|copy|link|category|theme|language)[^,]*:hover/.test(rule.selectorText)
+        ) {
+          found.push(rule.selectorText)
+        }
+        if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules)
+      }
+    }
+
+    for (const sheet of document.styleSheets) walk(sheet.cssRules)
+
+    return found
+  })
+
+  expect(ungated).toEqual([])
+})
+
 // WCAG 2.5.8: a target is at least 24 CSS px wide and tall (plan 014, UX-1).
 test('the dots of the projects shelf are at least 24px wide', async ({ page }) => {
   await page.goto('/fr#projects')

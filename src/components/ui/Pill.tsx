@@ -12,7 +12,8 @@ const TONES: Record<PillTone, string> = {
   floating: 'border-accent-soft-border bg-bg-elevated/90 text-accent-ink backdrop-blur-sm',
 }
 
-const INTERACTIVE = 'transition hover:scale-105 hover:border-accent-soft-border hover:text-fg'
+const INTERACTIVE =
+  'transition active:scale-95 hover:scale-105 hover:border-accent-soft-border hover:text-fg'
 
 type PillOptions = {
   className?: string
@@ -24,7 +25,11 @@ type PillOptions = {
  * The one pill/badge style: tech chips, tags, dates, "featured" and
  * category badges. Uppercase `text-label` type throughout.
  */
-export function pillClassName({ className, interactive = false, tone = 'neutral' }: PillOptions = {}) {
+export function pillClassName({
+  className,
+  interactive = false,
+  tone = 'neutral',
+}: PillOptions = {}) {
   return [BASE, TONES[tone], interactive && INTERACTIVE, className].filter(Boolean).join(' ')
 }
 

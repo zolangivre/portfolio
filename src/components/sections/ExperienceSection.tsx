@@ -87,7 +87,7 @@ export function ExperienceSection({
                       ) : null}
                       {company?.website ? (
                         <a
-                          className="min-w-0 transition hover:text-accent"
+                          className="min-w-0 transition hover:text-accent active:opacity-60"
                           href={company.website}
                           rel="noreferrer"
                           target="_blank"
