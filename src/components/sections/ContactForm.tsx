@@ -342,12 +342,41 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               <FieldError id="contact-message-error" message={problemMessage('message')} />
             </motion.div>
 
-            <motion.div className="min-h-5" variants={fieldVariants}>
+            <motion.button
+              className={buttonClassName('primary', 'mt-6')}
+              disabled={pending}
+              type="submit"
+              variants={fieldVariants}
+            >
+              {/* Both labels share one cell, so the button is always as wide as
+                  the longer one and doesn't stretch as the message leaves. */}
+              <span className="inline-grid justify-items-center">
+                {[
+                  { label: dictionary.contact.submitLabel, shown: !pending },
+                  { label: dictionary.contact.sendingLabel, shown: pending },
+                ].map(({ label, shown }) => (
+                  <span
+                    aria-hidden={!shown}
+                    className={
+                      shown ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'
+                    }
+                    key={label}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </span>
+            </motion.button>
+
+            {/* Under the button: the answer comes back a moment after the
+                click, and a message of several lines above the button would push
+                it away just as the visitor taps it again. */}
+            <motion.div variants={fieldVariants}>
               {errorMessage ? (
                 // A field error is announced through the focused field's
                 // aria-describedby; only a form-level one needs to interrupt.
                 <p
-                  className="text-sm font-medium text-danger"
+                  className="pt-3 text-sm font-medium text-danger"
                   id="contact-form-error"
                   role={state.field ? undefined : 'alert'}
                 >
@@ -355,15 +384,6 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
                 </p>
               ) : null}
             </motion.div>
-
-            <motion.button
-              className={buttonClassName()}
-              disabled={pending}
-              type="submit"
-              variants={fieldVariants}
-            >
-              {pending ? dictionary.contact.sendingLabel : dictionary.contact.submitLabel}
-            </motion.button>
           </motion.form>
         )}
       </AnimatePresence>
