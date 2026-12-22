@@ -10,6 +10,36 @@ import { loginAsEditor } from './api'
  * is the one thing a visitor in a hurry doesn't do.
  */
 
+test('a language change that is stopped gives the page back', async ({ page }) => {
+  await page.goto('/fr')
+  // A connection that stalls: the new page never arrives.
+  await page.route(/\/en$/, () => {})
+
+  // From inside the page: Playwright's own calls wait for the navigation.
+  const opacity = await page.evaluate(async () => {
+    const main = document.getElementById('main-content')!
+    const read = () => Number(getComputedStyle(main).opacity)
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    document.querySelector<HTMLElement>('.language-switcher-item[hreflang="en"]')!.click()
+    await wait(200)
+
+    const during = read()
+
+    window.stop()
+
+    // At once where the browser reports it; Safari's fallback is a timer.
+    for (let waited = 0; read() < 1 && waited < 5000; waited += 100) {
+      await wait(100)
+    }
+
+    return { after: read(), during }
+  })
+
+  expect(opacity.during).toBeLessThan(0.5)
+  expect(opacity.after).toBe(1)
+})
+
 // Each tap used to start from a made-up speed: the height stood still for half
 // a second, then snowballed to hundreds of thousands of pixels.
 test('the details of an experience turn around, tap after tap', async ({ page, request }) => {

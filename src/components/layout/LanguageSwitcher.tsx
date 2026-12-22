@@ -28,6 +28,11 @@ const localeNames: Record<Locale, string> = {
 
 const EXIT_TIMING = 'var(--duration-ui) var(--ease-out-premium)'
 
+/** Past this, a page still waiting for the next one is shown again. */
+const STILL_HERE_MS = 2500
+
+let stillHere = 0
+
 function handleLanguageChange(event: React.MouseEvent<HTMLAnchorElement>) {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const opensElsewhere =
@@ -49,30 +54,55 @@ function handleLanguageChange(event: React.MouseEvent<HTMLAnchorElement>) {
     root.style.transition = `opacity ${EXIT_TIMING}, transform ${EXIT_TIMING}`
     root.style.opacity = '0'
     root.style.transform = 'scale(0.99)'
+    // The new page is late, or the visitor stopped it, which Safari doesn't
+    // report (see handleNavigateError): better this one than a blank screen.
+    window.clearTimeout(stillHere)
+    stillHere = window.setTimeout(() => undoLanguageChange({ fade: true }), STILL_HERE_MS)
+  }
+}
+
+/** Brings the page back from its exit; with `fade`, from wherever the fade had got. */
+function undoLanguageChange({ fade }: { fade: boolean }) {
+  const root = document.getElementById('main-content')
+
+  window.clearTimeout(stillHere)
+
+  if (root) {
+    if (!fade) {
+      root.style.transition = ''
+    }
+
+    root.style.opacity = ''
+    root.style.transform = ''
   }
 }
 
 export function LanguageSwitcher({ dictionary, locale }: LanguageSwitcherProps) {
-  // Back/forward can restore this page from the bfcache exactly as it was
-  // left — mid-fade at opacity 0. Undo the exit dressing when that happens.
   useEffect(() => {
+    // Back/forward can restore this page from the bfcache exactly as it was
+    // left — mid-fade at opacity 0. Undo the exit dressing when that happens.
     function handlePageShow(event: PageTransitionEvent) {
-      if (!event.persisted) {
-        return
-      }
-
-      const root = document.getElementById('main-content')
-
-      if (root) {
-        root.style.transition = ''
-        root.style.opacity = ''
-        root.style.transform = ''
+      if (event.persisted) {
+        undoLanguageChange({ fade: false })
       }
     }
 
-    window.addEventListener('pageshow', handlePageShow)
+    // The visitor stopped the load (Escape, the browser's stop button): no
+    // new page is coming, and this one would stay invisible.
+    function handleNavigateError() {
+      undoLanguageChange({ fade: true })
+    }
 
-    return () => window.removeEventListener('pageshow', handlePageShow)
+    // The Navigation API: not in TypeScript's DOM types yet, nor in older browsers.
+    const { navigation } = window as Window & { navigation?: EventTarget }
+
+    window.addEventListener('pageshow', handlePageShow)
+    navigation?.addEventListener('navigateerror', handleNavigateError)
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow)
+      navigation?.removeEventListener('navigateerror', handleNavigateError)
+    }
   }, [])
 
   const pathname = usePathname()
