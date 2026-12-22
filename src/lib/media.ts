@@ -108,6 +108,21 @@ export const getPosterUrl = (video: Video | null | undefined, width: number): st
   return src ? pickVariant(src, width) : null
 }
 
+/**
+ * The size of a video's poster, null for anything else. Uploaded straight to
+ * R2, a video rarely has a size of its own, and what it shows before playing
+ * is the poster: its proportions are the ones to reserve.
+ */
+export const getPosterSize = (
+  media: MediaDoc | null | undefined,
+): { height: number; width: number } | null => {
+  const poster = media && 'poster' in media ? media.poster : null
+
+  return poster && typeof poster === 'object' && poster.width && poster.height
+    ? { height: poster.height, width: poster.width }
+    : null
+}
+
 /** The url behind a polymorphic relation — `asMediaDoc` then `getMediaUrl`. */
 export const getRelationUrl = (relation: MediaRelation): string | null =>
   getMediaUrl(asMediaDoc(relation))

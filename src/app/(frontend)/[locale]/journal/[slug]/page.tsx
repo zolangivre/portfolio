@@ -128,6 +128,8 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
   const imageSrc = getImageSrc(entry.coverImage)
   const coverImage = typeof entry.coverImage === 'object' ? entry.coverImage : null
   const imageAlt = coverImage ? coverImage.alt : entry.title
+  const coverWidth = coverImage?.width ?? 1600
+  const coverHeight = coverImage?.height ?? 900
   const categoryLabel =
     typeof entry.category === 'object' && entry.category ? entry.category.name : null
   const formattedDate = dateFormatters[locale].format(new Date(entry.date))
@@ -211,13 +213,17 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                 alt={imageAlt}
                 // Never taller than 70% of the screen: whole on a laptop, the
                 // width shrinking to keep the photo's proportions, centred.
-                className="mx-auto mt-8 block h-auto max-h-[70svh] w-auto max-w-full rounded-card bg-surface"
+                // The width is worked out from them (`style`): left on `auto`,
+                // it is 0 until the file arrives, and the page then drops by
+                // the height of the photo.
+                className="mx-auto mt-8 block h-auto max-h-[70svh] rounded-card bg-surface object-contain"
                 fetchPriority="high"
-                height={coverImage?.height ?? 900}
+                height={coverHeight}
                 loading="eager"
                 sizes="(min-width: 1200px) 1160px, 100vw"
                 src={imageSrc}
-                width={coverImage?.width ?? 1600}
+                style={{ width: `min(100%, calc(70svh * ${coverWidth / coverHeight}))` }}
+                width={coverWidth}
               />
             </ViewTransition>
           ) : null}

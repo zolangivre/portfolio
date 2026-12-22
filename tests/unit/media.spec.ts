@@ -4,6 +4,7 @@ import {
   asMediaDoc,
   getImageSrc,
   getMediaUrl,
+  getPosterSize,
   getPosterUrl,
   getRelationUrl,
   isVideo,
@@ -217,5 +218,24 @@ describe('getPosterUrl', () => {
 
   it('returns the bare url, with no fragment', () => {
     expect(getPosterUrl(withPoster(poster({ sizes: all })), 960)).not.toContain('#')
+  })
+})
+
+describe('getPosterSize', () => {
+  const withPoster = (poster: unknown) => ({ ...video, poster }) as unknown as Video
+
+  it('is the size of the poster, which the video shows before it plays', () => {
+    expect(getPosterSize(withPoster({ height: 804, id: 9, width: 1280 }))).toEqual({
+      height: 804,
+      width: 1280,
+    })
+  })
+
+  it('is null without a poster of a known size', () => {
+    expect(getPosterSize(withPoster(null))).toBeNull()
+    expect(getPosterSize(withPoster(12))).toBeNull()
+    expect(getPosterSize(withPoster({ height: null, id: 9, width: null }))).toBeNull()
+    expect(getPosterSize(image)).toBeNull()
+    expect(getPosterSize(null)).toBeNull()
   })
 })

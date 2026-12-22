@@ -1,4 +1,4 @@
-import { ViewTransition } from 'react'
+import { ViewTransition, type CSSProperties } from 'react'
 
 import { CardVideo } from '@/components/ui/CardVideo'
 import { FadeImage } from '@/components/ui/FadeImage'
@@ -7,6 +7,7 @@ import {
   asMediaDoc,
   getImageSrc,
   getMediaUrl,
+  getPosterSize,
   getPosterUrl,
   isVideo,
   type MediaDoc,
@@ -274,15 +275,24 @@ function DesktopFrame(props: FrameProps) {
  */
 function CustomFrame(props: FrameProps) {
   // Wrapped so the frame is one box, like the drawn devices — a view
-  // transition needs a single element to morph.
+  // transition needs a single element to morph. On the page the box gets its
+  // size from the upload's proportions: sized by the image itself, it is
+  // empty until the file arrives, and everything below then drops.
   return (
-    <div className={props.compact ? 'h-full' : undefined}>
+    <div
+      className={
+        props.compact
+          ? 'h-full'
+          : 'w-[min(100%,calc(26rem*var(--mockup-ratio)))] sm:w-[min(100%,calc(32rem*var(--mockup-ratio)))] lg:w-[min(100%,calc(38rem*var(--mockup-ratio)))]'
+      }
+      style={{ '--mockup-ratio': props.width / props.height } as CSSProperties}
+    >
       <MockupMedia
         {...props}
         className={
           props.compact
             ? 'h-full w-auto max-w-full object-contain'
-            : 'h-auto max-h-[26rem] w-auto max-w-full object-contain sm:max-h-[32rem] lg:max-h-[38rem]'
+            : 'h-auto max-h-[26rem] w-full object-contain sm:max-h-[32rem] lg:max-h-[38rem]'
         }
         sizes={
           props.compact
@@ -375,6 +385,7 @@ export function DeviceMockup({
 
   const { Component, height, width } = FRAMES[frame]
   const compact = variant !== 'page'
+  const size = getPosterSize(primary) ?? primary
 
   const device = (
     <Component
@@ -384,14 +395,14 @@ export function DeviceMockup({
       darkPlaceholder={secondary && 'placeholder' in secondary ? secondary.placeholder : null}
       darkPoster={posterOf(secondary)}
       darkSrc={srcOf(secondary)}
-      height={primary.height ?? height}
+      height={size.height ?? height}
       mimeType={primary.mimeType}
       placeholder={'placeholder' in primary ? primary.placeholder : null}
       poster={posterOf(primary)}
       eager={eager}
       src={src}
       videoLabels={videoLabels}
-      width={primary.width ?? width}
+      width={size.width ?? width}
     />
   )
 

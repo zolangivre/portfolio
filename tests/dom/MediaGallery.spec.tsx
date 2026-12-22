@@ -46,6 +46,29 @@ afterEach(() => {
   delete (HTMLMediaElement.prototype as unknown as Record<string, unknown>).error
 })
 
+describe('MediaGallery video tile', () => {
+  it('reserves the proportions of its poster', () => {
+    const { container } = render(
+      <MediaGallery
+        images={[
+          {
+            alt: 'Démo',
+            id: 'videos-1',
+            mimeType: 'video/mp4',
+            poster: 'https://media.test/poster.webp',
+            posterSize: { height: 804, width: 1280 },
+            src: 'https://media.test/demo.mp4',
+          },
+        ]}
+        labels={labels}
+      />,
+    )
+    const tile = container.querySelector('video')!
+
+    expect([tile.getAttribute('width'), tile.getAttribute('height')]).toEqual(['1280', '804'])
+  })
+})
+
 describe('MediaGallery failed media', () => {
   it('drops the tile of an image whose file fails, and keeps the others', () => {
     mount([
