@@ -358,14 +358,20 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
                   the longer one and doesn't stretch as the message leaves. */}
               <span className="inline-grid justify-items-center">
                 {[
-                  { label: dictionary.contact.submitLabel, shown: !pending },
-                  { label: dictionary.contact.sendingLabel, shown: pending },
-                ].map(({ label, shown }) => (
+                  {
+                    away: 'opacity-0 motion-safe:-translate-y-1',
+                    label: dictionary.contact.submitLabel,
+                    shown: !pending,
+                  },
+                  {
+                    away: 'opacity-0 motion-safe:translate-y-1',
+                    label: dictionary.contact.sendingLabel,
+                    shown: pending,
+                  },
+                ].map(({ away, label, shown }) => (
                   <span
                     aria-hidden={!shown}
-                    className={
-                      shown ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'
-                    }
+                    className={`col-start-1 row-start-1 transition-[opacity,translate] duration-(--duration-fast) ease-out-premium${shown ? '' : ` ${away}`}`}
                     key={label}
                   >
                     {label}
@@ -381,13 +387,17 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               {errorMessage ? (
                 // A field error is announced through the focused field's
                 // aria-describedby; only a form-level one needs to interrupt.
-                <p
+                <motion.p
+                  animate={{ opacity: 1, y: 0 }}
                   className="pt-3 text-sm font-medium text-danger"
                   id="contact-form-error"
+                  initial={{ opacity: 0, y: -4 }}
+                  key={errorMessage}
                   role={state.field ? undefined : 'alert'}
+                  transition={{ duration: DURATION_UI, ease: EASE_OUT_PREMIUM }}
                 >
                   {errorMessage}
-                </p>
+                </motion.p>
               ) : null}
             </motion.div>
           </motion.form>

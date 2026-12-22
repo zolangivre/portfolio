@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ContactForm } from '@/components/sections/ContactForm'
@@ -36,6 +36,30 @@ const fillValid = () => {
 /** The text of the element a field points to with aria-describedby. */
 const description = (field: HTMLElement) =>
   document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent
+
+const failure = (error: 'rate-limited' | 'server-error') => ({
+  error,
+  success: false,
+  values: { email: 'ada@example.com', message: 'Bonjour', name: 'Ada' },
+})
+
+/** The inline style of each alert at the moment it was put in the page. */
+const alertsAsInserted = () => {
+  const seen: { opacity: string; text: string | null; transform: string }[] = []
+  const observer = new MutationObserver((records) => {
+    for (const node of records.flatMap((record) => [...record.addedNodes])) {
+      if (node instanceof HTMLElement && node.getAttribute('role') === 'alert') {
+        const { opacity, transform } = node.style
+
+        seen.push({ opacity, text: node.textContent, transform })
+      }
+    }
+  })
+
+  observer.observe(document.body, { childList: true, subtree: true })
+
+  return seen
+}
 
 beforeEach(() => {
   action.mockReset()
@@ -140,6 +164,46 @@ describe('ContactForm answers from the server', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(errors['server-error'])
   })
 
+  it('brings the alert in from above, faded, like a field error', async () => {
+    action.mockResolvedValue(failure('server-error'))
+    mount()
+    const inserted = alertsAsInserted()
+    fillValid()
+
+    await submit()
+    const alert = await screen.findByRole('alert')
+
+    expect(inserted).toEqual([
+      { opacity: '0', text: errors['server-error'], transform: 'translateY(-4px)' },
+    ])
+    await waitFor(() => expect(alert.style.opacity).toBe('1'))
+  })
+
+  it('replaces an error with a different one: a single alert, which enters again', async () => {
+    action
+      .mockResolvedValueOnce(failure('server-error'))
+      .mockResolvedValueOnce(failure('rate-limited'))
+    mount()
+    const inserted = alertsAsInserted()
+    fillValid()
+
+    await submit()
+    const first = await screen.findByRole('alert')
+    await submit()
+    await screen.findByText(errors['rate-limited'])
+
+    // At once, not after an exit: the first one never lingers beside it.
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts.map((alert) => alert.textContent)).toEqual([errors['rate-limited']])
+    expect(document.querySelectorAll('#contact-form-error')).toHaveLength(1)
+    expect(alerts[0]).not.toBe(first)
+    expect(inserted.at(-1)).toEqual({
+      opacity: '0',
+      text: errors['rate-limited'],
+      transform: 'translateY(-4px)',
+    })
+  })
+
   it('writes the success message into a status region that was there, empty', async () => {
     mount()
 
@@ -158,7 +222,7 @@ describe('ContactForm answers from the server', () => {
 
 describe('ContactForm submit button', () => {
   it('keeps the room of its longest label, and is named by the one shown', async () => {
-    let send = (_state: { success: boolean }) => {}
+    let send = (_state: ReturnType<typeof failure> | { success: boolean }) => {}
     action.mockReturnValue(new Promise((resolve) => (send = resolve)))
     mount()
 
@@ -166,12 +230,31 @@ describe('ContactForm submit button', () => {
     const button = screen.getByRole('button', { name: submitLabel })
     expect(button.textContent).toBe(`${submitLabel}${sendingLabel}`)
 
+    // A label waits faded out rather than `invisible`, which would cut the
+    // cross-fade: jsdom has no stylesheet, so the class is all there is to read.
+    const expectShown = (shown: string, waiting: string) => {
+      const label = (text: string) => within(button).getByText(text)
+
+      for (const text of [shown, waiting]) {
+        expect(label(text).classList.contains('invisible')).toBe(false)
+      }
+      expect(label(shown).getAttribute('aria-hidden')).toBe('false')
+      expect(label(shown).classList.contains('opacity-0')).toBe(false)
+      expect(label(waiting).getAttribute('aria-hidden')).toBe('true')
+      expect(label(waiting).classList.contains('opacity-0')).toBe(true)
+    }
+
+    expectShown(submitLabel, sendingLabel)
+
     fillValid()
     await submit()
 
     expect(screen.getByRole('button', { name: sendingLabel })).toBe(button)
     expect(button.textContent).toBe(`${submitLabel}${sendingLabel}`)
+    expectShown(sendingLabel, submitLabel)
 
-    await act(async () => send({ success: true }))
+    await act(async () => send(failure('server-error')))
+
+    expectShown(submitLabel, sendingLabel)
   })
 })
