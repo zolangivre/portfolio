@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { journalEntries, projects } from './fixtures'
+import { journalEntries, media, projects } from './fixtures'
 import { hiddenInHero, primaryNav } from './ui'
 
 /**
@@ -215,4 +215,35 @@ test('the last divider of a journal entry is whole at the bottom of the page', a
         .evaluate((line) => new DOMMatrix(getComputedStyle(line).transform).a),
     )
     .toBe(1)
+})
+
+// Plan 019: a screen recording with a poster costs a phone nothing until it is
+// on screen.
+test('the video of a project mockup is only fetched once on screen', async ({ page }) => {
+  const requests: string[] = []
+
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/videos/file/')) {
+      requests.push(request.url())
+    }
+  })
+  // Short enough to leave the mockup below the fold at load.
+  await page.setViewportSize({ height: 160, width: 393 })
+  await page.goto(`/fr/projects/${projects[1]!.slug}`)
+  await page.waitForLoadState('networkidle')
+
+  const video = page.getByLabel(media.clip, { exact: true })
+  // Above 0 once something of the file has been read. Checked besides the
+  // requests: WebKit doesn't report every media request to Playwright.
+  const readyState = () => video.evaluate((element) => (element as HTMLVideoElement).readyState)
+
+  await expect(video).toHaveAttribute('preload', 'none')
+  await expect(video).toHaveAttribute('poster', /\/api\/media\/file\//)
+  await expect(video).not.toBeInViewport()
+  expect(await readyState()).toBe(0)
+  expect(requests).toEqual([])
+
+  await video.scrollIntoViewIfNeeded()
+
+  await expect.poll(readyState).toBeGreaterThan(0)
 })

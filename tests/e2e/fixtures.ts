@@ -49,6 +49,26 @@ export const projects: readonly {
   { en: 'Gamma project', fr: 'Projet Gamma', slug: 'e2e-gamma', technologies: ['Docker'] },
 ]
 
+/**
+ * Alt text of the seeded uploads (see prepare.ts, which draws the images). The
+ * specs find them by it, except the hero photo, decorative on the page.
+ *
+ * - `photo`: settings, so the hero's;
+ * - `mockup`, `galleryFirst`, `gallerySecond`, `clip`: the first project;
+ * - `clip` again: the second project's mockup;
+ * - `poster`: the clip's;
+ * - `cover`: the first journal entry.
+ */
+export const media = {
+  photo: 'E2E portrait',
+  mockup: 'E2E mockup',
+  cover: 'E2E cover',
+  galleryFirst: 'E2E gallery one',
+  gallerySecond: 'E2E gallery two',
+  clip: 'E2E clip',
+  poster: 'E2E poster',
+} as const
+
 export const privateProject = { en: 'Hidden project', fr: 'Projet caché', slug: 'e2e-hidden' }
 
 /**

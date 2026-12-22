@@ -140,7 +140,8 @@ ignored: Payload applies them itself.
 A Postgres service with the database of `.env.e2e`
 (`payload-portfolio-e2e-test`). Playwright's web server,
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), builds the database from
-the migrations, seeds the content of `tests/e2e/fixtures.ts`, then runs
+the migrations, seeds the content of `tests/e2e/fixtures.ts` (images and a
+video included, written to `.e2e-uploads/`), then runs
 `next build` (into `.next-e2e`) and `next start` on port 3100: the same
 production build Vercel deploys.
 
@@ -166,12 +167,16 @@ these budgets).
 each, on the seeded production build of
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), and keeps the median run.
 
-- **Budgets**: performance score, accessibility score, layout shift, blocking
-  time, script weight and total weight. They only warn, in the output of
-  `pnpm lighthouse`; the reports land in `lighthouse-report/`.
-- **What it doesn't say**: the seed has no images or video, so there's no
-  budget on LCP and the weights are only the code's. Real visitors are in
-  Speed Insights, on Vercel.
+- **Budgets**: performance score, accessibility score, largest contentful
+  paint, layout shift, blocking time, script weight and total weight. They only
+  warn, in the output of `pnpm lighthouse`; the reports land in
+  `lighthouse-report/`.
+- **Real throttling**: the network and the CPU are slowed down for real
+  (`throttlingMethod: 'devtools'`). Lighthouse's default simulates it, and
+  missed a hero photo that waited for JavaScript.
+- **What it doesn't say**: the seeded images are generated, about the weight of
+  real ones. The numbers compare one version with the next; real visitors are
+  in Speed Insights, on Vercel.
 - **`pnpm dlx`, not a dependency**: `@lhci/cli` would add about 200 packages
   and 8 audit findings, for a tool that never ships. The version is pinned in
   the `lighthouse` script of `package.json`, so Dependabot doesn't follow it:
