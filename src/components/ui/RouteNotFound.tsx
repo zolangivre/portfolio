@@ -9,11 +9,14 @@ import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 
-/** Along the edges of the screen, clear of the centred message. */
+/**
+ * Along the edges of the screen, clear of the centred message, and far enough
+ * apart in height that none bats another off its spot as they glide in.
+ */
 const NOT_FOUND_SPOTS: [number, number][] = [
   [0.12, 0.3],
   [0.88, 0.28],
-  [0.14, 0.8],
+  [0.14, 0.58],
   [0.9, 0.74],
   [0.3, 0.92],
   [0.74, 0.12],
