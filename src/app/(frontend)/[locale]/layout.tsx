@@ -12,6 +12,7 @@ import { LivePreviewRefresh } from '@/components/preview/LivePreviewRefresh'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { MotionProvider } from '@/components/providers/MotionProvider'
+import { RouteCopyProvider } from '@/components/providers/RouteCopyProvider'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { AmbientBackground } from '@/components/ui/AmbientBackground'
 import { CardTilt } from '@/components/ui/CardTilt'
@@ -82,15 +83,14 @@ export async function generateMetadata({
   const { locale: rawLocale } = await params
   const locale = resolveLocale(rawLocale)
   const settings = await getGlobalSettings(locale)
-  const title = settings?.seo?.defaultTitle ?? 'Developer Portfolio'
+  const dictionary = getDictionary(locale)
+  const title = settings?.seo?.defaultTitle ?? dictionary.meta.defaultTitle
   const home = homeTitle({
     fallback: title,
     name: settings?.name,
     profession: settings?.profession,
   })
-  const description =
-    settings?.seo?.defaultDescription ??
-    'Professional developer portfolio powered by Payload CMS and Next.js.'
+  const description = settings?.seo?.defaultDescription ?? dictionary.meta.defaultDescription
   const imageUrl = getMediaUrl(settings?.seo?.defaultImage)
   const images = imageUrl ? [{ url: imageUrl }] : undefined
 
@@ -217,8 +217,15 @@ export default async function LocaleLayout(props: {
                 sections={sections}
                 settings={settings}
               />
-              <main id="main-content">{children}</main>
-              <Footer dictionary={dictionary} footer={footer} locale={locale} />
+              <main id="main-content">
+                <RouteCopyProvider
+                  notFound={dictionary.notFound}
+                  routeError={dictionary.routeError}
+                >
+                  {children}
+                </RouteCopyProvider>
+              </main>
+              <Footer dictionary={dictionary} footer={footer} locale={locale} settings={settings} />
             </div>
           </MotionProvider>
         </ThemeProvider>

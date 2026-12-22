@@ -25,7 +25,7 @@ type HeaderProps = {
 }
 
 export function Header({ dictionary, locale, navigation, sections, settings }: HeaderProps) {
-  const name = settings?.name ?? 'Portfolio'
+  const name = settings?.name || dictionary.meta.fallbackName
   const initials = name
     .split(' ')
     .filter(Boolean)

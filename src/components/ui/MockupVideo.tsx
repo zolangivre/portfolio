@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { savesData } from '@/lib/connection'
+
+import { useVideoFailed } from './useVideoFailed'
+
 export type MockupVideoLabels = {
   pause: string
   play: string
@@ -12,6 +16,8 @@ type MockupVideoProps = {
   className?: string
   height: number
   labels: MockupVideoLabels
+  /** Shown before playback and if the file fails (see Videos' `poster`). */
+  poster?: string | null
   src: string
   /**
    * The light/dark visibility classes, kept apart from `className` so the
@@ -52,12 +58,23 @@ function PauseIcon() {
  * The loop runs for longer than five seconds, so it comes with a play/pause
  * button (WCAG 2.2.2). Once the visitor pauses it, scrolling it back into view
  * doesn't restart it; under reduced motion it's the only way to start it.
+ * Same when the visitor saves data or is on a slow connection: the poster
+ * stays up, and nothing is downloaded until they press play.
+ *
+ * With a poster, `preload="none"`: the poster stands in for the first frame,
+ * so the file is only fetched once it plays. Without one, the metadata (and
+ * the `#t` fragment, for Safari) give that first frame.
+ *
+ * If the file fails, the poster stays up (the browser keeps it) and the
+ * play/pause button goes; with no poster the empty video is hidden, leaving
+ * the frame's own background.
  */
 export function MockupVideo({
   ariaLabel,
   className,
   height,
   labels,
+  poster,
   src,
   visibilityClassName = '',
   width,
@@ -67,6 +84,7 @@ export function MockupVideo({
   // reduced motion, and then whatever the visitor last chose.
   const wantsPlayRef = useRef(true)
   const [playing, setPlaying] = useState(false)
+  const { failed, onError } = useVideoFailed(videoRef)
 
   useEffect(() => {
     const video = videoRef.current
@@ -75,7 +93,8 @@ export function MockupVideo({
       return
     }
 
-    wantsPlayRef.current = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    wantsPlayRef.current =
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !savesData()
 
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -115,31 +134,35 @@ export function MockupVideo({
     <>
       <video
         aria-label={ariaLabel}
-        className={`${visibilityClassName} ${className ?? ''}`}
+        className={`${visibilityClassName} ${className ?? ''}${failed && !poster ? ' invisible' : ''}`}
         height={height}
         loop
         muted
+        onError={onError}
         onPause={() => setPlaying(false)}
         onPlay={() => setPlaying(true)}
         playsInline
-        preload="metadata"
+        poster={poster ?? undefined}
+        preload={poster ? 'none' : 'metadata'}
         ref={videoRef}
-        src={src}
+        src={`${src}#t=0.001`}
         width={width}
       />
-      <button
-        aria-label={playing ? labels.pause : labels.play}
-        className={`${visibilityClassName} absolute bottom-3 right-3 z-10 h-9 w-9 rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/75 focus-visible:-outline-offset-2`}
-        onClick={togglePlayback}
-        type="button"
-      >
-        {/* The button's own `display` belongs to the light/dark visibility
+      {failed ? null : (
+        <button
+          aria-label={playing ? labels.pause : labels.play}
+          className={`${visibilityClassName} absolute bottom-3 right-3 z-10 h-9 w-9 rounded-full after:absolute after:-inset-1 after:rounded-full bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/75 focus-visible:-outline-offset-2`}
+          onClick={togglePlayback}
+          type="button"
+        >
+          {/* The button's own `display` belongs to the light/dark visibility
             classes, so the centering lives on this inner box instead — an
             inline svg left to itself sits on the text baseline, off-centre. */}
-        <span className="flex h-full w-full items-center justify-center">
-          {playing ? <PauseIcon /> : <PlayIcon />}
-        </span>
-      </button>
+          <span className="flex h-full w-full items-center justify-center">
+            {playing ? <PauseIcon /> : <PlayIcon />}
+          </span>
+        </button>
+      )}
     </>
   )
 }

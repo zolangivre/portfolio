@@ -67,14 +67,18 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
   return (
     <>
       {sections?.hero !== false ? (
-        <Reveal>
-          <HeroSection
-            fallbackTitle={dictionary.hero.fallbackTitle}
-            hero={hero}
-            settings={settings}
-          />
-        </Reveal>
-      ) : null}
+        // No <Reveal>: it would hide the hero until hydration. Its entrance is
+        // in CSS, see HeroSection.
+        <HeroSection
+          fallbackTitle={dictionary.hero.fallbackTitle}
+          hero={hero}
+          settings={settings}
+        />
+      ) : (
+        // The hero carries the page's h1; without it, every section opens on
+        // an h2, so the page still gets one, for screen readers only.
+        <h1 className="sr-only">{settings?.name || dictionary.meta.fallbackName}</h1>
+      )}
       {sections?.projects !== false ? (
         <Reveal>
           <ProjectsSection

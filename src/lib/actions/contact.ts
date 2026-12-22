@@ -1,7 +1,10 @@
 'use server'
 
+import { headers } from 'next/headers'
+
+import { clientSource, contactClientKey } from '@/lib/contactClient'
 import { EMAIL_PATTERN, type ContactField } from '@/lib/contactValidation'
-import { createMessage } from '@/lib/queries/messages'
+import { createContactMessage } from '@/lib/queries/messages'
 
 export type ContactFormState = {
   error?: string
@@ -60,11 +63,21 @@ export async function submitContactForm(
     return fail('missing-fields', overLong)
   }
 
-  const result = await createMessage({ email, message, name })
+  // Only a message that would be saved counts against the limits.
+  const now = new Date()
+  const { address, via } = clientSource(await headers())
+  const senderKey = contactClientKey(address, now, process.env.PAYLOAD_SECRET || '')
 
-  if (!result.success) {
-    return fail('server-error')
+  // Shows which header the limit relies on in production. Never the address
+  // or the key: neither belongs in the logs.
+  console.info(`[contact] client via ${via}`)
+
+  const result = await createContactMessage({ email, message, name }, senderKey, now)
+
+  if (result === 'created') {
+    return { success: true }
   }
 
-  return { success: true }
+  // 'sender-limited' and 'rate-limited' are dictionary keys as they are.
+  return fail(result === 'error' ? 'server-error' : result)
 }

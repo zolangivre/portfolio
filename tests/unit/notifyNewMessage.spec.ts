@@ -1,21 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { notifyNewMessage } from '@/hooks/notifyNewMessage'
+import {
+  MAX_NOTIFICATIONS_PER_HOUR,
+  NOTIFY_AFTER_COMMIT,
+  notifyNewMessage,
+  sendNewMessageNotification,
+} from '@/hooks/notifyNewMessage'
 
 const fetchMock = vi.fn()
 
 const logger = { error: vi.fn(), warn: vi.fn() }
 const findGlobal = vi.fn()
+// Messages created within the hour, this one included.
+const count = vi.fn()
 
 const doc = { email: 'visitor@example.com', id: 1, message: 'Hello!', name: 'Visitor' }
 
-const notify = async (overrides: { operation?: 'create' | 'update'; doc?: object } = {}) => {
+const notify = async (
+  overrides: { context?: object; operation?: 'create' | 'update'; doc?: object } = {},
+) => {
   const input = overrides.doc ?? doc
 
   const returned = await notifyNewMessage({
+    context: overrides.context ?? {},
     doc: input,
     operation: overrides.operation ?? 'create',
-    req: { payload: { findGlobal, logger } },
+    req: { payload: { count, findGlobal, logger } },
   } as never)
 
   expect(returned).toBe(input)
@@ -29,6 +39,7 @@ beforeEach(() => {
   vi.stubEnv('CONTACT_NOTIFICATION_FROM', 'portfolio@example.com')
   vi.stubEnv('CONTACT_NOTIFICATION_TO', 'owner@example.com')
   fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
+  count.mockResolvedValue({ totalDocs: 1 })
 })
 
 describe('notifyNewMessage', () => {
@@ -49,6 +60,25 @@ describe('notifyNewMessage', () => {
       text: 'Visitor <visitor@example.com>\n\nHello!',
       to: ['owner@example.com'],
     })
+  })
+
+  it('gives Resend 5 seconds, so a hung request can’t hold the save', async () => {
+    await notify()
+
+    expect(fetchMock.mock.calls[0]![1].signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('leaves a create flagged notify-after-commit to its caller', async () => {
+    await notify({ context: { [NOTIFY_AFTER_COMMIT]: true } })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sends from outside a hook, with no request to share', async () => {
+    await sendNewMessageNotification(doc, { count, findGlobal, logger } as never)
+
+    expect(count.mock.calls[0]![0].req).toBeUndefined()
+    expect(sentBody().to).toEqual(['owner@example.com'])
   })
 
   it('only fires on create', async () => {
@@ -81,7 +111,8 @@ describe('notifyNewMessage', () => {
 
     await notify()
 
-    expect(findGlobal).toHaveBeenCalledWith({ depth: 0, slug: 'settings' })
+    // With req, so it runs on the contact form's transaction, not a second connection.
+    expect(findGlobal).toHaveBeenCalledWith({ depth: 0, req: expect.anything(), slug: 'settings' })
     expect(sentBody().to).toEqual(['settings@example.com'])
   })
 
@@ -140,5 +171,42 @@ describe('notifyNewMessage', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalledOnce()
+  })
+
+  it('still sends the last message under the hourly cap', async () => {
+    count.mockResolvedValue({ totalDocs: MAX_NOTIFICATIONS_PER_HOUR })
+
+    await notify()
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  // A script filling the form would otherwise use up the Resend quota, which
+  // also carries the admin's password-reset emails.
+  it('stops emailing past the hourly cap, warning once', async () => {
+    count.mockResolvedValue({ totalDocs: MAX_NOTIFICATIONS_PER_HOUR + 1 })
+    await notify()
+    count.mockResolvedValue({ totalDocs: MAX_NOTIFICATIONS_PER_HOUR + 2 })
+    await notify()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(logger.warn).toHaveBeenCalledOnce()
+  })
+
+  it('counts only the last hour of messages', async () => {
+    await notify()
+
+    const { where } = count.mock.calls[0]![0]
+    const since = new Date(where.createdAt.greater_than).getTime()
+
+    expect(count.mock.calls[0]![0].collection).toBe('messages')
+    expect(Date.now() - since).toBeGreaterThanOrEqual(60 * 60 * 1000 - 1000)
+    expect(Date.now() - since).toBeLessThanOrEqual(60 * 60 * 1000 + 1000)
+  })
+
+  it('keeps line breaks out of the subject', async () => {
+    await notify({ doc: { ...doc, name: 'Visitor\r\nBcc: x@example.com' } })
+
+    expect(sentBody().subject).toBe('Nouveau message de Visitor Bcc: x@example.com')
   })
 })

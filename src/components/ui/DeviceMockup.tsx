@@ -1,10 +1,17 @@
-import Image from 'next/image'
 import { ViewTransition } from 'react'
 
 import { CardVideo } from '@/components/ui/CardVideo'
 import { FadeImage } from '@/components/ui/FadeImage'
 import { MockupVideo, type MockupVideoLabels } from '@/components/ui/MockupVideo'
-import { asMediaDoc, getMediaUrl, isVideo } from '@/lib/media'
+import {
+  asMediaDoc,
+  getImageSrc,
+  getMediaUrl,
+  getPosterUrl,
+  isVideo,
+  type MediaDoc,
+} from '@/lib/media'
+import { SafeImage } from '@/components/ui/SafeImage'
 import type { MediaRelation } from '@/lib/media'
 
 export type MockupFrame = 'phone' | 'desktop' | 'custom'
@@ -14,6 +21,8 @@ type FrameProps = {
   alt: string
   /** The small version shown inside a project card. */
   compact?: boolean
+  /** Compact, in a featured project's wider card: loads a larger file. */
+  large?: boolean
   darkSrc: string | null
   height: number
   /** Of the media actually shown; a screen recording is played, not shown. */
@@ -21,7 +30,11 @@ type FrameProps = {
   /** Blurred previews (Payload, see placeholder.ts), light and dark. */
   placeholder?: string | null
   darkPlaceholder?: string | null
-  priority?: boolean
+  /** The page's opener: fetched first, not when it scrolls into view. */
+  eager?: boolean
+  /** A screen recording's posters (see Videos' `poster`), light and dark. */
+  poster?: string | null
+  darkPoster?: string | null
   src: string
   videoLabels: MockupVideoLabels
   width: number
@@ -36,19 +49,21 @@ type MockupMediaProps = FrameProps & {
 /**
  * What fills the frame: a capture, or a screen recording of the project
  * walking through itself. Both honour the light/dark pair — only the variant
- * the current theme shows is marked `priority`, so a hidden twin never
- * competes with the real LCP image for early bandwidth.
+ * shown by default is fetched first (`eager`), so a hidden twin never competes
+ * with the real LCP image for early bandwidth.
  */
 function MockupMedia({
   alt,
   className,
   compact,
   darkPlaceholder,
+  darkPoster,
   darkSrc,
+  eager,
   height,
   mimeType,
   placeholder,
-  priority,
+  poster,
   sizes,
   src,
   videoLabels,
@@ -56,6 +71,7 @@ function MockupMedia({
 }: MockupMediaProps) {
   const renderOne = (mediaSrc: string, visibility: string, isLight: boolean) => {
     const preview = isLight ? placeholder : darkPlaceholder
+    const videoPoster = isLight ? poster : darkPoster
     const previewProps = preview ? { blurDataURL: preview, placeholder: 'blur' as const } : {}
 
     return compact ? (
@@ -66,11 +82,12 @@ function MockupMedia({
           ariaLabel={alt}
           className={`${visibility} ${className}`}
           height={height}
+          poster={videoPoster}
           src={mediaSrc}
           width={width}
         />
       ) : (
-        <Image
+        <SafeImage
           {...previewProps}
           alt={alt}
           className={`${visibility} ${className}`}
@@ -86,6 +103,7 @@ function MockupMedia({
         className={className}
         height={height}
         labels={videoLabels}
+        poster={videoPoster}
         src={mediaSrc}
         visibilityClassName={visibility}
         width={width}
@@ -96,7 +114,7 @@ function MockupMedia({
         alt={alt}
         className={`${visibility} ${className}`}
         height={height}
-        priority={isLight ? priority : undefined}
+        {...(isLight && eager ? { fetchPriority: 'high', loading: 'eager' } : {})}
         sizes={sizes}
         src={mediaSrc}
         width={width}
@@ -165,7 +183,11 @@ function PhoneFrame(props: FrameProps) {
           <Screen
             {...props}
             sizes={
-              props.compact ? '110px' : '(min-width: 1024px) 240px, (min-width: 640px) 205px, 170px'
+              props.compact
+                ? props.large
+                  ? '170px'
+                  : '110px'
+                : '(min-width: 1024px) 240px, (min-width: 640px) 205px, 170px'
             }
           />
         </div>
@@ -207,7 +229,11 @@ function DesktopFrame(props: FrameProps) {
           <Screen
             {...props}
             sizes={
-              props.compact ? '(min-width: 720px) 300px, 75vw' : '(min-width: 1200px) 880px, 75vw'
+              props.compact
+                ? props.large
+                  ? '(min-width: 1024px) 520px, (min-width: 720px) 42vw, 75vw'
+                  : '(min-width: 720px) 300px, 75vw'
+                : '(min-width: 1200px) 880px, 75vw'
             }
           />
         </div>
@@ -259,7 +285,11 @@ function CustomFrame(props: FrameProps) {
             : 'h-auto max-h-[26rem] w-auto max-w-full object-contain sm:max-h-[32rem] lg:max-h-[38rem]'
         }
         sizes={
-          props.compact ? '(min-width: 720px) 375px, 100vw' : '(min-width: 1200px) 1160px, 100vw'
+          props.compact
+            ? props.large
+              ? '(min-width: 1024px) 660px, 100vw'
+              : '(min-width: 720px) 375px, 100vw'
+            : '(min-width: 1200px) 1160px, 100vw'
         }
       />
     </div>
@@ -283,15 +313,17 @@ const FRAMES: Record<
 type DeviceMockupProps = {
   /**
    * `card` fills a project card's 16/10 media box instead of opening the
-   * project page; the recording then plays on hover only.
+   * project page; the recording then plays on hover only. `featured` is the
+   * same in a featured project's wider card, with larger files.
    */
-  variant?: 'card' | 'page'
+  variant?: 'card' | 'featured' | 'page'
   /** Shown when the chosen upload carries no alt of its own. */
   fallbackAlt: string
   frame: MockupFrame
   image?: MediaRelation
   imageDark?: MediaRelation
-  priority?: boolean
+  /** This device is the page's largest image: fetch it first. */
+  eager?: boolean
   /**
    * Shared by the card and the page of one project: navigating between them,
    * the browser morphs this device from one into the other.
@@ -312,11 +344,11 @@ type DeviceMockupProps = {
  * dimensions instead of silently falling back to the light slot's.
  */
 export function DeviceMockup({
+  eager,
   fallbackAlt,
   frame,
   image,
   imageDark,
-  priority,
   transitionName,
   variant = 'page',
   videoLabels,
@@ -327,25 +359,36 @@ export function DeviceMockup({
   // twin of nothing — so it is never also the dark variant.
   const primary = light ?? dark
   const secondary = light ? dark : null
-  const src = getMediaUrl(primary)
+  // A recording plays from its plain url; an image goes through the loader,
+  // which needs the list of copies its src carries (getImageSrc).
+  const srcOf = (doc: MediaDoc | null) =>
+    doc && isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)
+  // A poster sized for the frame: a card is never wider than ~960px.
+  const posterWidth = variant === 'page' ? 1440 : 960
+  const posterOf = (doc: MediaDoc | null) =>
+    doc && 'poster' in doc ? getPosterUrl(doc, posterWidth) : null
+  const src = srcOf(primary)
 
   if (!primary || !src) {
     return null
   }
 
   const { Component, height, width } = FRAMES[frame]
-  const compact = variant === 'card'
+  const compact = variant !== 'page'
 
   const device = (
     <Component
       alt={primary.alt || fallbackAlt}
       compact={compact}
+      large={variant === 'featured'}
       darkPlaceholder={secondary && 'placeholder' in secondary ? secondary.placeholder : null}
-      darkSrc={getMediaUrl(secondary)}
+      darkPoster={posterOf(secondary)}
+      darkSrc={srcOf(secondary)}
       height={primary.height ?? height}
       mimeType={primary.mimeType}
       placeholder={'placeholder' in primary ? primary.placeholder : null}
-      priority={priority}
+      poster={posterOf(primary)}
+      eager={eager}
       src={src}
       videoLabels={videoLabels}
       width={primary.width ?? width}

@@ -1,7 +1,7 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { ViewTransition } from 'react'
 
+import { SafeImage } from '@/components/ui/SafeImage'
 import { cardClassName, cardFrameClassName } from '@/components/ui/Card'
 
 export type AdjacentItem = {
@@ -80,7 +80,7 @@ function AdjacentLink({ direction, imageFit, item, label }: AdjacentLinkProps) {
                 }`}
               >
                 {item.imageUrl && (
-                  <Image
+                  <SafeImage
                     alt={item.imageAlt ?? ''}
                     className={`h-full w-full ${imageFit === 'contain' ? 'object-contain' : 'object-cover'}${item.darkImageUrl ? ' dark:hidden' : ''}`}
                     height={128}
@@ -90,7 +90,7 @@ function AdjacentLink({ direction, imageFit, item, label }: AdjacentLinkProps) {
                   />
                 )}
                 {item.darkImageUrl && (
-                  <Image
+                  <SafeImage
                     alt={item.imageAlt ?? ''}
                     className={`hidden h-full w-full ${imageFit === 'contain' ? 'object-contain' : 'object-cover'} dark:block`}
                     height={128}
@@ -108,7 +108,7 @@ function AdjacentLink({ direction, imageFit, item, label }: AdjacentLinkProps) {
               }`}
             >
               {item.imageUrl && (
-                <Image
+                <SafeImage
                   alt={item.imageAlt ?? ''}
                   className={`h-full w-full ${imageFit === 'contain' ? 'object-contain' : 'object-cover'}${item.darkImageUrl ? ' dark:hidden' : ''}`}
                   height={128}
@@ -118,7 +118,7 @@ function AdjacentLink({ direction, imageFit, item, label }: AdjacentLinkProps) {
                 />
               )}
               {item.darkImageUrl && (
-                <Image
+                <SafeImage
                   alt={item.imageAlt ?? ''}
                   className={`hidden h-full w-full ${imageFit === 'contain' ? 'object-contain' : 'object-cover'} dark:block`}
                   height={128}

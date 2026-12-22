@@ -6,6 +6,7 @@ import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { getDictionary } from '@/lib/i18n/dictionary'
+import { journalCategories, toJournalCard } from '@/lib/journalCard'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import {
   getGlobalSettings,
@@ -68,6 +69,8 @@ export default async function JournalPage({ params }: { params: Promise<PagePara
     getSectionsContent(locale),
   ])
   const content = resolveSectionCopy(sectionsContent?.journal, dictionary.journal)
+  const { allCategoriesLabel, emptyState, featuredBadge, filterAriaLabel, tagsAriaLabel } =
+    dictionary.journal
 
   return (
     <section aria-labelledby="journal-title" className="content-section">
@@ -81,7 +84,18 @@ export default async function JournalPage({ params }: { params: Promise<PagePara
             id="journal-title"
             title={content.title}
           />
-          <JournalGrid dictionary={dictionary} entries={entries} locale={locale} />
+          <JournalGrid
+            cards={entries.map((entry) => toJournalCard(entry, locale, dictionary))}
+            categories={journalCategories(entries)}
+            labels={{
+              allCategoriesLabel,
+              emptyState,
+              featuredBadge,
+              filterAriaLabel,
+              tagsAriaLabel,
+            }}
+            locale={locale}
+          />
         </Reveal>
       </Container>
     </section>

@@ -11,16 +11,23 @@ import {
   type ContactField,
   type ContactFieldProblem,
 } from '@/lib/contactValidation'
-import { DURATION_BASE, DURATION_FAST, DURATION_UI, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import {
+  DURATION_BASE,
+  DURATION_FAST,
+  DURATION_UI,
+  EASE_OUT_PREMIUM,
+  springPop,
+} from '@/lib/motion/tokens'
 
 /*
  * Fields keep the global :focus-visible ring (2px accent outline, which
  * every browser shows on a focused text input) instead of `outline-none` —
  * the border change alone was ~1.4:1 against the field and failed WCAG's
  * 3:1 for focus indicators. The border still turns accent as a second cue.
+ * 16px on phones: iOS Safari zooms the page into any field smaller than that.
  */
 const FIELD_CLASSNAME =
-  'w-full border border-border bg-surface px-4 py-3 text-sm text-fg transition focus:border-accent aria-invalid:border-danger'
+  'w-full border border-border bg-surface px-4 py-3 text-base text-fg transition sm:text-sm focus:border-accent aria-invalid:border-danger'
 
 const FIELDS: ContactField[] = ['name', 'email', 'message']
 
@@ -230,7 +237,7 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               aria-hidden="true"
               className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent"
               initial={{ opacity: 0, scale: 0.6 }}
-              transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
+              transition={springPop}
             >
               <svg fill="none" height="26" viewBox="0 0 24 24" width="26">
                 <motion.path
@@ -241,7 +248,7 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth="2.2"
-                  transition={{ delay: 0.15, duration: 0.4, ease: EASE_OUT_PREMIUM }}
+                  transition={{ delay: 0.15, duration: DURATION_BASE, ease: EASE_OUT_PREMIUM }}
                 />
               </svg>
             </motion.span>

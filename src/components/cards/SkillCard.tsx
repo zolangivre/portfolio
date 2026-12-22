@@ -1,5 +1,5 @@
 import { SafeImage } from '@/components/ui/SafeImage'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Skill } from '@/payload-types'
 
@@ -9,7 +9,7 @@ type SkillCardProps = {
 }
 
 export function SkillCard({ dictionary, skill }: SkillCardProps) {
-  const logoUrl = getMediaUrl(skill.logo)
+  const logoUrl = getImageSrc(skill.logo)
 
   const content = (
     <div className="flex items-center justify-between gap-2">

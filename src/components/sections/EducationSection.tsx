@@ -4,7 +4,8 @@ import { SafeImage } from '@/components/ui/SafeImage'
 import { formatMonthRange } from '@/lib/dates'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
+import { timelineFoldHint } from '@/lib/timelineFold'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Education } from '@/payload-types'
 
@@ -42,7 +43,7 @@ export function EducationSection({
             <TimelineRail />
             {education.map((entry, index) => {
               const school = typeof entry.school === 'object' && entry.school ? entry.school : null
-              const schoolLogoUrl = getMediaUrl(school?.logo)
+              const schoolLogoUrl = getImageSrc(school?.logo)
 
               return (
                 <Reveal className="timeline-row" delay={Math.min(index, 5) * 0.08} key={entry.id}>
@@ -98,8 +99,9 @@ export function EducationSection({
                         <h4 className="text-base">{entry.fieldOfStudy}</h4>
                       ) : null}
                       {entry.description ? (
-                        // Folded to its opening paragraph on phones.
+                        // Folded to its opening paragraph when it runs long.
                         <TimelineDetails
+                          foldHint={timelineFoldHint(entry.description)}
                           hideLabel={dictionary.experience.hideDetailsLabel}
                           showLabel={dictionary.experience.showDetailsLabel}
                         >

@@ -5,7 +5,8 @@ import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { formatMonthRange } from '@/lib/dates'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
+import { timelineFoldHint } from '@/lib/timelineFold'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Experience } from '@/payload-types'
 
@@ -46,7 +47,7 @@ export function ExperienceSection({
                 typeof experience.company === 'object' && experience.company
                   ? experience.company
                   : null
-              const companyLogoUrl = getMediaUrl(company?.logo)
+              const companyLogoUrl = getImageSrc(company?.logo)
               const technologies = presentTechnologies(experience.technologies)
 
               return (
@@ -108,9 +109,10 @@ export function ExperienceSection({
                       <p className="timeline-company mt-1 text-xs">{experience.location}</p>
                     ) : null}
                     <div className="timeline-body">
-                      {/* Folded to its opening paragraph on phones; the
+                      {/* Folded to its opening paragraph; the
                           technologies below stay in view. */}
                       <TimelineDetails
+                        foldHint={timelineFoldHint(experience.description)}
                         hideLabel={dictionary.experience.hideDetailsLabel}
                         showLabel={dictionary.experience.showDetailsLabel}
                       >

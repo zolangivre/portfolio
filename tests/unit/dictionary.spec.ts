@@ -18,7 +18,13 @@ const keyPaths = (value: unknown, prefix = ''): string[] =>
     : [prefix.slice(0, -1)]
 
 // Every `error` submitContactForm can return (src/lib/actions/contact.ts).
-const CONTACT_ERRORS = ['invalid-email', 'missing-fields', 'server-error']
+const CONTACT_ERRORS = [
+  'invalid-email',
+  'missing-fields',
+  'rate-limited',
+  'sender-limited',
+  'server-error',
+]
 
 const statusField = Projects.fields.find(
   (field): field is SelectField => 'name' in field && field.name === 'status',

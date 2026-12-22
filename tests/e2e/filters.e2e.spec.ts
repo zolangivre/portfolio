@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { journalEntries, privateJournalEntry } from './fixtures'
+import { journalBodyMarker, journalEntries, privateJournalEntry } from './fixtures'
 
 const expectPressed = async (group: Locator, name: string) => {
   for (const button of await group.getByRole('button').all()) {
@@ -36,4 +36,27 @@ test('the journal filters entries by category', async ({ page }) => {
 
   await filter.getByRole('button', { name: 'Tout' }).click()
   await expectListed(page, [first.fr, second.fr], [privateJournalEntry.fr])
+})
+
+// The cards are filtered in the browser: what the page hands them is in its
+// HTML, so an entry's whole text must not be part of it.
+test('the journal list does not send the body of its entries', async ({ request }) => {
+  const [entry] = journalEntries
+
+  // The marker is really in the database: the entry's own page shows it.
+  const own = await request.get(`/fr/journal/${entry.slug}`)
+  expect(own.status()).toBe(200)
+  expect(await own.text()).toContain(journalBodyMarker)
+
+  for (const [locale, title] of [
+    ['fr', entry.fr],
+    ['en', entry.en],
+  ]) {
+    const response = await request.get(`/${locale}/journal`)
+    expect(response.status(), locale).toBe(200)
+
+    const html = await response.text()
+    expect(html, locale).toContain(`${title} — short description.`)
+    expect(html, locale).not.toContain(journalBodyMarker)
+  }
 })

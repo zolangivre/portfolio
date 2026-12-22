@@ -9,7 +9,7 @@ const BASE =
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-strong',
   secondary:
-    'border border-border-strong bg-surface text-fg hover:border-accent-soft-border hover:text-accent',
+    'border border-border-strong bg-surface text-fg hover:border-accent-soft-border hover:text-accent-ink',
 }
 
 /**

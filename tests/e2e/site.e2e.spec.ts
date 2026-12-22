@@ -68,6 +68,9 @@ test.describe('theme toggle', () => {
     await page.goto('/fr')
 
     const header = page.locator('.site-header')
+    const dark = page
+      .getByRole('group', { name: 'Changer de thème' })
+      .getByRole('button', { name: 'Thème sombre' })
 
     await page.evaluate(() => window.scrollTo({ behavior: 'instant', top: 800 }))
     await expect(header).toHaveAttribute('data-scrolled', 'true')
@@ -75,16 +78,46 @@ test.describe('theme toggle', () => {
       .poll(() => header.evaluate((element) => getComputedStyle(element, '::before').opacity))
       .toBe('1')
 
+    // The strip below shows the background through the header's fade, so
+    // the page must be the same one when "before" is read and when the old
+    // theme is captured. A locator's click (or hover) first scrolls its
+    // target into view, and for a button in the sticky header Chromium
+    // scrolls the page up 348px even though it's on screen; the background's
+    // blobs follow the scroll over the first 100vh, so the old theme was
+    // captured on a page 3.3 points darker than "before" (about 5 on CI,
+    // right at the threshold). The mouse goes to the button first, without
+    // scrolling, and clicks where it is.
+    const target = (await dark.boundingBox())!
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+
+    // Then the page must be at rest: the header's fade, the section's tint
+    // (900ms, it started with the scroll), the blobs' pointer parallax, the
+    // button's hover. Only the infinite ones (the logo's caret) keep running.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document
+              .getAnimations()
+              .filter(
+                (animation) =>
+                  animation.playState === 'running' &&
+                  animation.timeline instanceof DocumentTimeline &&
+                  animation.effect?.getComputedTiming().endTime !== Infinity,
+              ).length,
+        ),
+      )
+      .toBe(0)
+
     // Left of the glass pane: nothing there but the header's fade.
     const box = await header.boundingBox()
     const edge = { height: box!.height, width: 16, x: 0, y: 0 }
     const before = await brightness(page, edge)
 
-    await page
-      .getByRole('group', { name: 'Changer de thème' })
-      .getByRole('button', { name: 'Thème sombre' })
-      .click()
+    await page.mouse.down()
+    await page.mouse.up()
     await expect(page.locator('html')).toHaveAttribute('data-reveal-held', '')
+    expect(await page.evaluate(() => window.scrollY)).toBe(800)
 
     expect(Math.abs((await brightness(page, edge)) - before)).toBeLessThan(5)
   })
@@ -95,9 +128,16 @@ test('the skip link is the first stop and moves focus past the header', async ({
 
   const skipLink = page.getByRole('link', { name: 'Aller au contenu principal' })
 
+  // Off screen until it has the focus. It waits at its final place, moved out
+  // of sight by a transform: nothing animates `top`, which would be a layout.
+  await expect(skipLink).not.toBeInViewport()
+  await expect(skipLink).toHaveCSS('top', '20px')
+  await expect(skipLink).toHaveCSS('transition-property', 'transform')
+
   await page.keyboard.press('Tab')
   await expect(skipLink).toBeFocused()
-  await expect(skipLink).toBeInViewport()
+  // All of it, once it has slid in.
+  await expect(skipLink).toBeInViewport({ ratio: 1 })
 
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#main-content$/)
@@ -118,10 +158,13 @@ test('security headers are sent on pages and the admin', async ({ request }) => 
     if (path.startsWith('/admin')) {
       expect(headers['x-frame-options'], path).toBe('DENY')
       expect(headers['content-security-policy'], path).toBeUndefined()
+      expect(headers['content-security-policy-report-only'], path).toBeUndefined()
     } else {
       expect(headers['x-frame-options'], path).toBe('SAMEORIGIN')
       expect(headers['content-security-policy'], path).toBe("frame-ancestors 'self'")
+      expect(headers['content-security-policy-report-only'], path).toContain("object-src 'none'")
     }
+    expect(headers['x-powered-by'], path).toBeUndefined()
     expect(headers['x-content-type-options'], path).toBe('nosniff')
     expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin')
     expect(headers['permissions-policy'], path).toContain('camera=()')

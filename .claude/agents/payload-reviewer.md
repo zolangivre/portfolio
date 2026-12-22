@@ -9,23 +9,28 @@ You review changes to a Next.js 16 + Payload CMS 3 portfolio (Postgres,
 hand-written migrations, fr/en localization). Only report problems you can
 point to in the code. No style nits, no generic advice.
 
-Start with `git diff origin/staging...HEAD` (fall back to `git diff HEAD`) to
+Start with `git diff origin/staging...HEAD` and `git diff HEAD` to
 see what changed, then read the touched files in full. Payload reference docs
 live in `.claude/skills/payload/reference/` (ACCESS-CONTROL*.md, HOOKS.md,
 QUERIES.md); read the relevant one before judging something.
 
 ## 1. Access control
 
-The REST and GraphQL APIs (`/api/<collection>`, `/api/graphql`) are public and
-answer from the access rules alone. The site's own queries don't protect anything.
+The REST API (`/api/<collection>`) is public and answers from the access rules
+alone; GraphQL is disabled (`graphQL.disable` in `payload.config.ts`) and must
+stay so unless something needs it. The site's own queries don't protect anything.
 
 - Every collection/global needs explicit `access`. A missing `read` means
   readable by anyone. Collections with a `visibility` field must use
   `readPublicOrAuthenticated` from `src/lib/access.ts`.
-- `messages` is the only collection with public `create` (contact form). Check
-  that the server action in `src/lib/actions/` validates and caps input, that
+- No collection has a public `create`: visitors reach `messages` only through
+  the contact form's server action (`src/lib/actions/`), which writes with
+  access overridden. Check that it validates and caps input, that
+  `ignoreInboxStateFromVisitors` still resets the inbox state, that
   `read/update/delete` stay authenticated, and that `notifyNewMessage` doesn't
   leak data or trust user-supplied fields.
+- Anonymous REST reads go through `limitAnonymousQueries` (added to every
+  collection in `payload.config.ts`): a new collection gets it from there.
 - Local API calls (`payload.find`, `payload.update`, …) default to
   `overrideAccess: true`. Flag any one that runs with request-derived input
   (search params, form data) without `overrideAccess: false` + `user`, or
@@ -75,7 +80,9 @@ Pages are cached until a Payload save busts them by tag (`src/lib/cache.ts`,
   content is served to the other.
 - Server actions in `src/lib/actions` (`'use server'`) are public endpoints:
   validate every field, cap lengths to match the collection's `maxLength`,
-  keep the honeypot, and return a typed error state instead of throwing.
+  keep the honeypot and the contact limits (per visitor, then global, counted
+  in one locked transaction and failing closed), and return a typed error
+  state instead of throwing.
 - Hooks that call external services (`notifyNewMessage`, Resend) must not make
   the save fail when the service is down or the env var is missing, and must
   escape any user text they put in HTML.

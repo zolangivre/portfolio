@@ -1,6 +1,6 @@
 ---
 name: flaky
-description: Hunt flaky tests — Playwright e2e (chromium, mobile-safari), Vitest unit and integration. Finds them in CI history (tests that passed on retry) and by local repetition, finds the cause (shared seeded data, timing, animation, cache, order), fixes the test or the app, and proves it by repetition. Never hides a flaky test behind retries or a skip. Ships the fix with /ship. Example: /flaky, /flaky e2e --repeat 20.
+description: Hunt flaky tests — Playwright e2e (chromium, mobile-safari), Vitest unit and integration. Finds them in CI history (tests that passed on retry) and by local repetition, finds the cause (shared seeded data, timing, animation, cache, order), fixes the test or the app, and proves it by repetition. Never hides a flaky test behind retries or a skip. Ships the fix with /ship-portfolio. Example: /flaky, /flaky e2e --repeat 20.
 disable-model-invocation: true
 argument-hint: '[e2e|unit|int] [--repeat N]'
 ---
@@ -23,8 +23,10 @@ behaviour to suit a test.
 
 ## Known cases
 
-| Test | Cause | State |
-| ---- | ----- | ----- |
+| Test                                                                                         | Cause                                                                                                                                                                                                                                                                                                                                                                                        | State                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site.e2e.spec.ts` › the reveal starts from the old theme under a scrolled header (chromium) | The locator's click scrolled the page up 348px first (Chromium "scrolls into view" a button in the sticky header even when it's on screen), so the old theme was captured on another page than "before" was read on: the background's scroll-driven blobs gave 3.3 points locally, ~5 on CI, against a threshold of 5. "Before" was also read while the section tint (900ms) still faded in. | Fixed 2026-12-18: mouse moved to the button, page at rest (`getAnimations()`), click in place with `mouse.down/up`, `scrollY` asserted. Gap 0.04, 30/30. A locator `click()`/`hover()` on anything in the sticky header moves the page: watch for it in any test that measures pixels. |
+| `mobile.e2e.spec.ts` › the theme switches from the menu of a scrolled page (mobile-safari)   | The tap on « Thème sombre » sometimes leaves the page light. Waiting for the drawer at rest (2026-12-06) didn't end it: flaky again in run 50270391131. Not studied further (WebKit only, CI).                                                                                                                                                                                               | Open                                                                                                                                                                                                                                                                                   |
 
 Update this table on every run, in the same PR. A fixed case stays listed
 with its fix: it could come back.
@@ -71,12 +73,12 @@ Note for each failure the test, the error, and the pass it happened on.
 Isolate the test (`-g "<title>"`, or its file alone), repeat it alone, then
 with the whole suite:
 
-| It fails…                                 | Lead                                                                                                                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| only with the whole suite                 | **shared state**: specs that edit the seeded content and put it back (`revalidation`, `admin`), the contact form's rate limit, a cache tag revalidated by another spec |
-| alone too, now and then                   | **timing**: a `Reveal` or motion entrance still running, a view transition, a typewriter (`useTypewriter`), a fixed delay, `networkidle`                               |
-| only on CI                                | **environment**: a slower runner (2 CPUs), fonts, WebKit, the production build's data cache                                                                            |
-| depending on order (`--sequence.shuffle`) | **order dependency**: a mock or env not reset (unit runs with `mockReset`, `unstubEnvs`, `unstubGlobals`), int fixtures that collide                                   |
+| It fails…                                 | Lead                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| only with the whole suite                 | **shared state**: specs that edit the seeded content and put it back (`revalidation`, `admin`), the contact form's limits (5 messages per visitor and 30 for everyone together, per 10 minutes; the whole suite is one visitor, and e2e rebuilds the database each run), a cache tag revalidated by another spec |
+| alone too, now and then                   | **timing**: a `Reveal` or motion entrance still running, a view transition, a typewriter (`useTypewriter`), a fixed delay, `networkidle`                                                                                                                                                                         |
+| only on CI                                | **environment**: a slower runner (2 CPUs), fonts, WebKit, the production build's data cache                                                                                                                                                                                                                      |
+| depending on order (`--sequence.shuffle`) | **order dependency**: a mock or env not reset (unit runs with `mockReset`, `unstubEnvs`, `unstubGlobals`), int fixtures that collide                                                                                                                                                                             |
 
 A failure's trace says almost everything (`test-results/<test>/trace.zip`, or
 the CI report):
@@ -110,7 +112,7 @@ The fixed test passes **N times in a row** in the conditions where it failed
 `mobile-safari` fix is proven on CI: say so in the PR, and check the job's
 result there.
 
-Then ship with `.claude/skills/ship/SKILL.md`, from step 1. Commit
+Then ship with `.claude/skills/ship-portfolio/SKILL.md`, from step 1. Commit
 `test(<scope>): …` with the cause in the body; `fix(<scope>): …` if it was
 the app, `ci: …` if it was the CI. Update **Known cases** in the same commit.
 
@@ -121,6 +123,7 @@ the app, `ci: …` if it was the CI. Update **Known cases** in the same commit.
 
 Add the flaky tests found but not fixed, with what's known of their cause.
 
-## Modèle des sous-agents
+## Subagents
 
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "sonnet"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.
+Work directly by default. Hand a subagent only a large, independent read (many
+changelogs, many CI logs), with `model: "sonnet"`, and don't redo its work.

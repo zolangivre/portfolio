@@ -42,7 +42,10 @@ next-env.d.ts
 
 .env
 
+# Uploads without R2 (local development), and the e2e suite's
 /media
+/videos
+/.e2e-uploads/
 
 # Playwright
 node_modules/

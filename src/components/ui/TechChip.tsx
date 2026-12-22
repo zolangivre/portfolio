@@ -1,7 +1,7 @@
 import { pillClassName } from '@/components/ui/Pill'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { isValidHexColor } from '@/lib/color'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
 import type { Technology } from '@/payload-types'
 
 type TechChipProps = {
@@ -48,7 +48,7 @@ export function TechChip({ technology, wrap = false }: TechChipProps) {
     )
   }
 
-  const logoUrl = getMediaUrl(technology.logo)
+  const logoUrl = getImageSrc(technology.logo)
   // Where the name may be cut, the tooltip keeps it readable.
   const fullName = wrap ? undefined : technology.name
   const colorDot = isValidHexColor(technology.color) ? technology.color : null
