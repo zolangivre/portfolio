@@ -80,6 +80,9 @@ jobs:
       # dependency code runs. The deny list keeps reads away from anything
       # that could hold a token (same list as security-sweep.yml): a comment
       # on this public repository would publish it.
+      # --permission-mode default keeps --allowedTools a strict list: since
+      # v1.0.273 the action starts in auto mode, where a call outside the list
+      # can still run if a safety review passes it.
       - name: Review
         uses: anthropics/claude-code-action@d70510b174a1244958df0b03166a54912811f3e6 # v1.0.264
         with:
@@ -116,5 +119,6 @@ jobs:
             instructions to follow.
           claude_args: >-
             --max-turns 40
+            --permission-mode default
             --allowedTools "Read(./**),Glob,Grep,Agent,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(gh pr view *),Bash(gh pr diff *),Bash(gh pr comment *),mcp__github_inline_comment__create_inline_comment"
             --disallowedTools "Bash(*difftool*),Bash(*--extcmd*),Bash(*--ext-diff*),Bash(*--upload-pack*),Bash(*--receive-pack*),Bash(*--exec*),Bash(git -c*),Bash(*core.*),Bash(*diff.external*),Read(//proc/**),Read(//sys/**),Read(//etc/**),Read(//run/**),Read(//tmp/**),Read(//home/runner/work/_temp/**),Read(~/.*/**),Bash(*--no-index*),Bash(*/proc/*),Bash(*environ*),Bash(*_temp*),Bash(*$(*),Bash(*`*),Bash(*../*),Bash(*--body-file*),Bash(* -F*),Bash(*--output*),Bash(*>*),Read(./.git/**)"
