@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { longExperience } from './api'
 import { journalEntries, media, projects } from './fixtures'
 import { hiddenInHero, primaryNav } from './ui'
 
@@ -339,4 +340,38 @@ test('the video of a project mockup is only fetched once on screen', async ({ pa
   await video.scrollIntoViewIfNeeded()
 
   await expect.poll(readyState).toBeGreaterThan(0)
+})
+
+// Only the two ends of the fade, which WebKit reaches however few frames it
+// draws; interruptions.e2e.spec.ts follows it frame by frame in Chromium.
+test('the foot of a folded experience fades, except while it is open', async ({
+  page,
+  request,
+}) => {
+  const remove = await longExperience(request)
+
+  try {
+    await page.goto('/fr')
+
+    const body = page.locator('.timeline-details-body').first()
+    const toggle = page.locator('.timeline-details-toggle').first()
+    const fade = () =>
+      body.evaluate((element) => getComputedStyle(element).getPropertyValue('--fold-fade'))
+
+    // Set by the first measure: the button answers from here on.
+    await expect(body).toHaveAttribute('style', /--fold-height/)
+    // 40px and not 2.5rem: the engine took the registered length.
+    expect(await fade()).toBe('40px')
+    expect(await body.evaluate((element) => getComputedStyle(element).maskImage)).toContain(
+      'linear-gradient',
+    )
+
+    await toggle.tap()
+    await expect.poll(fade).toBe('0px')
+
+    await toggle.tap()
+    await expect.poll(fade).toBe('40px')
+  } finally {
+    await remove()
+  }
 })
