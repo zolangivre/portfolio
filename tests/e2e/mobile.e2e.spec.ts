@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { longExperience } from './api'
+import { longExperience, longTestimonial } from './api'
 import { journalEntries, media, projects } from './fixtures'
 import { hiddenInHero, primaryNav } from './ui'
 
@@ -371,6 +371,44 @@ test('the foot of a folded experience fades, except while it is open', async ({
 
     await toggle.tap()
     await expect.poll(fade).toBe('40px')
+  } finally {
+    await remove()
+  }
+})
+
+// Only the two ends, which WebKit reaches however few frames it draws.
+test('a long testimonial opens whole, and closes back to its six lines', async ({
+  page,
+  request,
+}) => {
+  const remove = await longTestimonial(request)
+
+  try {
+    await page.goto('/fr')
+
+    const card = page.locator('#testimonials article').filter({ hasText: 'E2E client' })
+    const text = card.locator('p').first()
+    const height = () => text.evaluate((element: HTMLElement) => element.offsetHeight)
+    // The spring clears the inline height once it has arrived.
+    const settled = () => expect.poll(() => text.evaluate((p) => p.style.height)).toBe('')
+
+    // Shown by the first measure: the button answers from here on.
+    await expect(card.getByRole('button', { name: 'Lire la suite' })).toBeVisible()
+    await expect(text).toHaveCSS('-webkit-line-clamp', '6')
+    const sixLines = await height()
+
+    await card.getByRole('button', { name: 'Lire la suite' }).tap()
+    await expect(text).toHaveAttribute('data-folded', 'false')
+    await settled()
+    await expect(text).toHaveCSS('-webkit-line-clamp', 'none')
+    expect(await height()).toBeGreaterThan(sixLines)
+    expect(await text.evaluate((p) => p.scrollHeight - p.clientHeight)).toBe(0)
+
+    await card.getByRole('button', { name: 'Réduire' }).tap()
+    await expect(text).toHaveAttribute('data-folded', 'true')
+    await settled()
+    expect(await height()).toBe(sixLines)
+    await expect(card.getByRole('button', { name: 'Lire la suite' })).toBeVisible()
   } finally {
     await remove()
   }

@@ -80,3 +80,14 @@ export async function longExperience(request: APIRequestContext) {
     await admin.remove('companies', company.id)
   }
 }
+
+/** A testimonial cut at six lines at every width; resolves to what removes it. */
+export async function longTestimonial(request: APIRequestContext) {
+  const admin = await loginAsEditor(request)
+  const testimonial = await admin.create('testimonials', {
+    author: 'E2E client',
+    quote: 'E2E testimonial, told at length. '.repeat(20).trim(),
+  })
+
+  return () => admin.remove('testimonials', testimonial.id)
+}
