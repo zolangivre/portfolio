@@ -114,6 +114,14 @@ They don't see this conversation, so each prompt says: the plan path, that the
 base is `origin/staging`, and that the change isn't committed yet (`git diff HEAD`
 plus `git diff origin/staging...HEAD`).
 
+**A reviewer that stops without a report isn't a clean review.** They share
+the session's quota, and a 429 can cut one after a few calls. Relaunch it once.
+If it stops again, go through its brief (`.claude/agents/<name>.md`) yourself,
+and say in the report and the PR which reviewer didn't finish.
+
+To review more than a diff (a whole folder, the whole repo), one agent per
+subfolder, each told to stop at its ten worst findings.
+
 ## 6. Triage and fix
 
 For each finding, decide and note why:
@@ -147,7 +155,8 @@ you fixed, and stop there: two rounds at most.
 
 - A table: phase / ✅ ❌ / one-line detail.
 - Tests written: file, what each proves.
-- Reviewer findings: fixed, rejected (why), deferred (now in the Backlog).
+- Reviewer findings: fixed, rejected (why), deferred (now in the Backlog). Any
+  reviewer that didn't finish.
 - What a person must still check by eye: animation feel, mobile on a real
   device, dark mode, both locales.
 - The PR link and its CI state. With `--local`, say to run `/ship-portfolio` when

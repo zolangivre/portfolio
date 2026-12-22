@@ -1,9 +1,12 @@
+import path from 'path'
+
 import type { CollectionConfig } from 'payload'
 
 import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
+import { readUploadsOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
 
 /**
@@ -42,10 +45,8 @@ export const Videos: CollectionConfig = {
     defaultColumns: ['filename', 'alt', 'updatedAt'],
   },
   access: {
-    // Mirrors Media: the files stay publicly fetchable from the R2 custom
-    // domain, this only closes the collection endpoint that would otherwise
-    // enumerate every upload.
-    read: ({ req }) => Boolean(req.user),
+    // Same rule as Media: closes the list, not the files.
+    read: readUploadsOrAuthenticated,
   },
   hooks: {
     afterChange: [revalidateCollectionAfterChange],
@@ -77,6 +78,8 @@ export const Videos: CollectionConfig = {
     },
   ],
   upload: {
+    // Same as Media.
+    staticDir: path.join(process.env.UPLOADS_DIR || '', 'videos'),
     // No resizeOptions/formatOptions: see the note above. No `withUniqueSuffix`
     // hook either — it keys off `req.file`, which a client upload never
     // produces. Payload still dedupes via getSafeFileName, so a name in use by

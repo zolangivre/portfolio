@@ -118,7 +118,8 @@ survives three attempts, stop and report it with the output.
 ## 6. Review
 
 Launch **payload-reviewer** on the diff: the migration (naming, `down`,
-backfill), access rules and hooks if the upgrade touched them.
+backfill), access rules and hooks if the upgrade touched them. If it stops
+without a report, see step 5 of `.claude/skills/ship-plan/SKILL.md`.
 
 ## 7. Deliver
 
