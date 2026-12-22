@@ -15,6 +15,7 @@ import { NavScrollSpy } from './NavScrollSpy'
 import { MobileNavToggle } from './MobileNavToggle'
 import { RouteScrollManager } from './RouteScrollManager'
 import { ThemeToggle } from './ThemeToggle'
+import { TransitionClicks } from './TransitionClicks'
 
 type HeaderProps = {
   dictionary: Dictionary
@@ -45,6 +46,7 @@ export function Header({ dictionary, locale, navigation, sections, settings }: H
       <NavScrollSpy />
       <RouteScrollManager />
       <HashScrollHandler />
+      <TransitionClicks />
       <Container className="site-header-inner">
         {/* The label starts with the visible initials, or a voice-control
             user saying what they see ("click ZG") can't reach the link

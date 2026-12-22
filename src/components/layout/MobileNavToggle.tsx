@@ -31,6 +31,8 @@ const DRAG_THRESHOLD = 10
 
 type DragState = {
   active: boolean
+  /** The press stopped the drawer while it was sliding. */
+  caught: boolean
   originX: number
   originY: number
   pointerId: number
@@ -81,8 +83,16 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
 
       if (reducedMotion) {
         if (next) {
-          offset.jump(0)
-          fade.jump(0)
+          // Shut, it takes its place unseen and fades in. Still fading out,
+          // it comes back from the opacity it has; let go mid-swipe, from
+          // where the finger left it.
+          if (offset.get() >= 100) {
+            offset.jump(0)
+            fade.jump(0)
+          } else {
+            animate(offset, 0, { duration: DURATION_FAST, ease: 'easeOut' })
+          }
+
           animate(fade, 1, { duration: DURATION_FAST, ease: 'easeOut' })
         } else {
           animate(fade, 0, {
@@ -193,9 +203,10 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
   }, [fade, offset, open, settle])
 
   // Swipe right to dismiss. Any press on the drawer starts a candidate drag
-  // — including one on a drawer that's still sliding, so it can be caught
-  // and thrown back — but it only takes over once it has moved past the
-  // threshold horizontally. A mostly-vertical move is left to the browser
+  // — including one on a drawer that's still sliding: it stops under the
+  // finger, so it can be caught and thrown back (left running, it slid away
+  // from a mouse before the drag began) — but it only follows once it has
+  // moved past the threshold horizontally. A mostly-vertical move is left to the browser
   // (`touch-action: pan-y`) to scroll the drawer.
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     draggedRef.current = false
@@ -204,8 +215,15 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
       return
     }
 
+    const caught = offset.isAnimating()
+
+    if (caught) {
+      offset.stop()
+    }
+
     dragRef.current = {
       active: false,
+      caught,
       originX: event.clientX,
       originY: event.clientY,
       pointerId: event.pointerId,
@@ -233,13 +251,16 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
       if (Math.abs(dy) > Math.abs(dx)) {
         dragRef.current = null
 
+        if (drag.caught) {
+          settle(openRef.current)
+        }
+
         return
       }
 
       // Re-anchor at the current point so the drawer doesn't jump by the
       // threshold, and pick up from where it is on screen right now.
       offset.stop()
-      fade.jump(1)
       drag.active = true
       drag.originX = event.clientX
       drag.startPx = (offset.get() / 100) * drag.width
@@ -269,6 +290,11 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
     dragRef.current = null
 
     if (!drag.active) {
+      // Caught but not dragged: it carries on to where it was going.
+      if (drag.caught) {
+        settle(openRef.current)
+      }
+
       return
     }
 

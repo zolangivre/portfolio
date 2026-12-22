@@ -257,6 +257,13 @@ html {
  * Transitions support simply keep the instant swap.
  */
 @media (prefers-reduced-motion: no-preference) {
+  /* The transition's layers cover the whole page and would swallow every
+     click until they're gone. What was captured stays out of reach even so:
+     TransitionClicks takes care of that. */
+  ::view-transition {
+    pointer-events: none;
+  }
+
   html[data-theme-transition]::view-transition-group(root) {
     animation-duration: var(--duration-slow);
   }
@@ -267,8 +274,17 @@ html {
   }
 
   html[data-theme-transition]::view-transition-new(root) {
-    animation: theme-reveal var(--duration-slow) var(--ease-in-out-premium) forwards;
+    /* `both`: turned around (ThemeToggle), it ends on its first keyframe. */
+    animation: theme-reveal var(--duration-slow) var(--ease-in-out-premium) both;
     z-index: 2;
+  }
+
+  /* For the instant ThemeToggle repaints the page behind or inside the
+     circle: a colour fading from one theme to the other would show. */
+  html[data-theme-held] *,
+  html[data-theme-held] *::before,
+  html[data-theme-held] *::after {
+    transition: none !important;
   }
 
   /* The header's own transition layer (see below) sits above the reveal: it

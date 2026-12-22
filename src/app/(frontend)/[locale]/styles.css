@@ -1432,6 +1432,14 @@
       visibility: hidden;
     }
 
+    /* Reduced motion fades the drawer out in place instead of sliding it
+     away: what it covers can be tapped as soon as it's closed. */
+    @media (prefers-reduced-motion: reduce) {
+      .site-header-nav[data-open='false'] {
+        pointer-events: none;
+      }
+    }
+
     /* A mouse swipe across a link would otherwise start a native link drag. */
     .site-header-nav a {
       -webkit-user-drag: none;
@@ -3071,6 +3079,15 @@
     /* Promoted once and never toggled, so the blur is captured a single time
      (see .site-header::before for why that matters on this page). */
     transform: translateZ(0);
+  }
+
+  /* Opened again before its fade-out was over (MediaGallery): the new
+     lightbox takes the backdrop up from there, not from nothing. */
+  .yarl__portal:not(.yarl__portal_open) {
+    /* !important, both: the library's stylesheet is outside our layers. */
+    opacity: var(--lightbox-from, 0) !important;
+    /* On its way out it's no longer in the way: the page behind answers. */
+    pointer-events: none !important;
   }
 
   .yarl__slide {

@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'motion/react'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import { buttonClassName } from '@/components/ui/Button'
@@ -113,11 +113,15 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
+  // Before the paint: the leaving form is out of the flow already, so for a
+  // frame the card would have only the message's own height.
+  useLayoutEffect(() => {
     if (state.success && formHeightRef.current > 0) {
       setLockedHeight(formHeightRef.current)
     }
+  }, [state.success])
 
+  useEffect(() => {
     // A short tap under the finger as the check appears — Android only (iOS
     // has no web vibration), and only for this one moment that matters.
     if (state.success) {
@@ -216,13 +220,15 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
   }
 
   return (
-    <>
+    <div className="relative">
       {/* Mounted from the start: a live region inserted together with its
           text is often skipped by screen readers. */}
       <p className="sr-only" role="status">
         {state.success ? successMessage : ''}
       </p>
-      <AnimatePresence mode="wait">
+      {/* The confirmation arrives while the form leaves, instead of waiting for
+          it; popLayout takes the form out of the flow, against this wrapper. */}
+      <AnimatePresence mode="popLayout">
         {state.success ? (
           <motion.div
             animate={{ opacity: 1 }}
@@ -267,7 +273,7 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
             action={formAction}
             animate="visible"
             className="space-y-1"
-            exit={{ opacity: 0, y: -8 }}
+            exit={{ opacity: 0, pointerEvents: 'none', y: -8, transition: fadeTransition }}
             initial="hidden"
             key="form"
             // Our own inline messages replace the browser's bubbles.
@@ -387,6 +393,6 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
           </motion.form>
         )}
       </AnimatePresence>
-    </>
+    </div>
   )
 }

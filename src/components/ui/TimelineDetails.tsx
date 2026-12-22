@@ -1,6 +1,6 @@
 'use client'
 
-import { animate, type AnimationPlaybackControls } from 'motion/react'
+import { animate, useMotionValue } from 'motion/react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { springMove } from '@/lib/motion/tokens'
@@ -62,7 +62,11 @@ export function TimelineDetails({
 }: TimelineDetailsProps) {
   const id = useId()
   const bodyRef = useRef<HTMLDivElement>(null)
-  const animationRef = useRef<AnimationPlaybackControls | null>(null)
+  // One value for every opening and closing, so that a tap mid-way hands the
+  // next spring its real position and speed. Animating the element's height
+  // instead, each tap started from a made-up speed: the spring went below
+  // zero (a height the browser ignores: it froze) or far past the text.
+  const height = useMotionValue(0)
   const [expanded, setExpanded] = useState(false)
   // Whether there's anything beyond the fold; null until measured, while
   // the server's guess (foldHint) decides, so the first paint already folds
@@ -104,9 +108,9 @@ export function TimelineDetails({
 
     return () => {
       observer.disconnect()
-      animationRef.current?.stop()
+      height.stop()
     }
-  }, [])
+  }, [height])
 
   const toggle = () => {
     const body = bodyRef.current
@@ -119,10 +123,11 @@ export function TimelineDetails({
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     setExpanded(next)
-    animationRef.current?.stop()
 
-    // Where it is on screen right now — mid-animation, if it was moving.
-    const from = body.getBoundingClientRect().height
+    // At rest: from the height on screen. Moving, the value already has it.
+    if (!height.isAnimating()) {
+      height.jump(body.getBoundingClientRect().height)
+    }
 
     if (next) {
       body.dataset.folded = 'false'
@@ -130,6 +135,7 @@ export function TimelineDetails({
     }
 
     if (reduceMotion) {
+      height.stop()
       body.style.height = ''
       body.dataset.folded = next ? 'false' : 'true'
       syncInert(body, true)
@@ -138,25 +144,27 @@ export function TimelineDetails({
     }
 
     const fold = parseFloat(body.style.getPropertyValue('--fold-height')) || MIN_FOLD_PX
-    const to = next ? body.scrollHeight : fold
+    const full = body.scrollHeight
+    // Turned around at speed, the spring runs on a little before it comes
+    // back: never past the text, nor under the fold.
+    const render = (value: number) => {
+      body.style.height = `${Math.min(full, Math.max(fold, value))}px`
+    }
 
-    body.style.height = `${from}px`
-    const animation = animate(body, { height: `${to}px` }, springMove)
+    render(height.get())
+    animate(height, next ? full : fold, {
+      ...springMove,
+      // Only the last tap's animation gets here: a newer one replaces it.
+      onComplete: () => {
+        body.style.height = ''
 
-    animationRef.current = animation
-    void animation.then(() => {
-      // A newer tap took over: its own animation will finish the job.
-      if (animationRef.current !== animation) {
-        return
-      }
-
-      body.style.height = ''
-
-      // Folded only once it has actually arrived closed.
-      if (!next) {
-        body.dataset.folded = 'true'
-        syncInert(body, true)
-      }
+        // Folded only once it has actually arrived closed.
+        if (!next) {
+          body.dataset.folded = 'true'
+          syncInert(body, true)
+        }
+      },
+      onUpdate: render,
     })
   }
 
