@@ -185,6 +185,35 @@ test("the browser's bars follow the theme the visitor picks", async ({ page }) =
   await expect.poll(barColor).toBe('#f4f5f2')
 })
 
+test('a tap leaves no hover state behind', async ({ page }) => {
+  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
+
+  // `hover` styles of our own stylesheets that a finger would trigger too.
+  const ungated = await page.evaluate(() => {
+    const found: string[] = []
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) {
+          continue
+        }
+        if (
+          rule instanceof CSSStyleRule &&
+          /^\.(site|media|copy|link|category|theme|language)[^,]*:hover/.test(rule.selectorText)
+        ) {
+          found.push(rule.selectorText)
+        }
+        if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules)
+      }
+    }
+
+    for (const sheet of document.styleSheets) walk(sheet.cssRules)
+
+    return found
+  })
+
+  expect(ungated).toEqual([])
+})
+
 // WCAG 2.5.8: a target is at least 24 CSS px wide and tall (plan 014, UX-1).
 test('the dots of the projects shelf are at least 24px wide', async ({ page }) => {
   await page.goto('/fr#projects')

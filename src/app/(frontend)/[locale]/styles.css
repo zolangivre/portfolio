@@ -14,8 +14,9 @@
 
   html {
     -webkit-font-smoothing: antialiased;
-    /* Intentional rather than the grey default flash: a faint accent tint. */
-    -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 15%, transparent);
+    /* The browser's flash is a rectangle over rounded shapes, on top of our own
+       press feedback. Without it, everything tappable needs an :active state. */
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* No double-tap-to-zoom delay on anything tappable. */
@@ -27,6 +28,14 @@
   summary,
   textarea {
     touch-action: manipulation;
+  }
+
+  /* A long press on a control must not select its label. Controls only: text a
+     visitor may want to copy (the email, an article) stays selectable. */
+  button,
+  .site-logo,
+  .site-nav a {
+    user-select: none;
   }
 
   body {
@@ -1083,11 +1092,21 @@
     align-items: center;
     display: inline-flex;
     text-decoration: none;
-    transition: transform var(--duration-ui) var(--ease-out-premium);
+    transition:
+      transform var(--duration-ui) var(--ease-out-premium),
+      scale var(--duration-ui) var(--ease-bounce);
   }
 
-  .site-logo:hover {
-    transform: scale(1.05);
+  @media (hover: hover) and (pointer: fine) {
+    .site-logo:hover {
+      transform: scale(1.05);
+    }
+  }
+
+  .site-logo:active {
+    scale: 0.96;
+    transition-duration: 100ms;
+    transition-timing-function: ease-out;
   }
 
   .site-logo-initials {
@@ -1166,19 +1185,26 @@
     transition: transform var(--duration-fast) ease;
   }
 
-  .site-nav a:hover,
-  .site-footer a:hover {
-    color: var(--fg);
+  @media (hover: hover) and (pointer: fine) {
+    .site-nav a:hover,
+    .site-footer a:hover {
+      color: var(--fg);
+    }
   }
 
   .site-nav a[aria-current] {
     color: var(--accent);
   }
 
-  .site-nav a[aria-current]::after,
-  .site-nav a:hover::after,
-  .site-footer a:hover::after {
+  .site-nav a[aria-current]::after {
     transform: scaleX(1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-nav a:hover::after,
+    .site-footer a:hover::after {
+      transform: scaleX(1);
+    }
   }
 
   /* The gliding underline of the desktop header (NavIndicator.tsx) stands in
@@ -1229,8 +1255,18 @@
     transition: transform var(--duration-fast) ease;
   }
 
-  .link-underline:hover::after {
-    transform: scaleX(1);
+  @media (hover: hover) and (pointer: fine) {
+    .link-underline:hover::after {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Text links have no surface to dip: they fade under the finger. */
+  .site-nav a:active,
+  .site-footer a:active,
+  .link-underline:active,
+  .rich-text a:active {
+    opacity: 0.6;
   }
 
   .language-switcher,
@@ -1285,9 +1321,11 @@
     position: absolute;
   }
 
-  .language-switcher-item:hover,
-  .theme-toggle-item:hover {
-    color: var(--fg);
+  @media (hover: hover) and (pointer: fine) {
+    .language-switcher-item:hover,
+    .theme-toggle-item:hover {
+      color: var(--fg);
+    }
   }
 
   .language-switcher-item[data-active='true'],
@@ -1461,6 +1499,14 @@
 
     .site-footer a::after {
       bottom: calc(var(--tap-pad) - 0.3rem);
+    }
+
+    /* One line of text, grown to about 44px for the finger only: the layout
+     doesn't move. ::after is taken by the underline. */
+    .link-underline::before {
+      content: '';
+      inset: -0.75rem 0;
+      position: absolute;
     }
 
     /* The dot row keeps its 24px height; only the hit area grows to 44px. */
@@ -2566,8 +2612,10 @@
     width: 2.75rem;
   }
 
-  .copy-button:hover {
-    color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    .copy-button:hover {
+      color: var(--accent);
+    }
   }
 
   .copy-button:active {
@@ -2822,9 +2870,11 @@
       scale var(--duration-ui) var(--ease-bounce);
   }
 
-  .category-filter-item:hover {
-    color: var(--fg);
-    border-color: var(--accent-soft-border);
+  @media (hover: hover) and (pointer: fine) {
+    .category-filter-item:hover {
+      color: var(--fg);
+      border-color: var(--accent-soft-border);
+    }
   }
 
   .category-filter-item[data-active='true'] {
@@ -2870,8 +2920,10 @@
     transition: color var(--duration-fast) ease;
   }
 
-  .rich-text a:hover {
-    color: var(--accent-strong);
+  @media (hover: hover) and (pointer: fine) {
+    .rich-text a:hover {
+      color: var(--accent-strong);
+    }
   }
 
   /* "Inline code" in the editor (a package name, a command): set apart by
@@ -2945,18 +2997,28 @@
     width: 100%;
   }
 
-  .media-gallery-item:hover,
   .media-gallery-item:focus-visible {
     transform: scale(1.03);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-gallery-item:hover {
+      transform: scale(1.03);
+    }
   }
 
   .media-gallery-play-badge {
     transition: transform var(--duration-ui) var(--ease-out-premium);
   }
 
-  .media-gallery-item:hover .media-gallery-play-badge,
   .media-gallery-item:focus-visible .media-gallery-play-badge {
     transform: scale(1.08);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-gallery-item:hover .media-gallery-play-badge {
+      transform: scale(1.08);
+    }
   }
 
   .media-gallery-overlay {
@@ -2970,9 +3032,14 @@
     transition: opacity var(--duration-ui) var(--ease-out-premium);
   }
 
-  .media-gallery-item:hover .media-gallery-overlay,
   .media-gallery-item:focus-visible .media-gallery-overlay {
     opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-gallery-item:hover .media-gallery-overlay {
+      opacity: 1;
+    }
   }
 
   /*
@@ -3040,6 +3107,10 @@
       calc(8px + env(safe-area-inset-right, 0px)) 8px 8px;
     --yarl__navigation_button_padding: 24px calc(16px + env(safe-area-inset-right, 0px)) 24px
       calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  .yarl__button:active {
+    opacity: 0.6;
   }
 
   @media (prefers-reduced-motion: reduce) {
