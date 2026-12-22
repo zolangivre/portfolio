@@ -1432,6 +1432,14 @@
       visibility: hidden;
     }
 
+    /* Reduced motion fades the drawer out in place instead of sliding it
+     away: what it covers can be tapped as soon as it's closed. */
+    @media (prefers-reduced-motion: reduce) {
+      .site-header-nav[data-open='false'] {
+        pointer-events: none;
+      }
+    }
+
     /* A mouse swipe across a link would otherwise start a native link drag. */
     .site-header-nav a {
       -webkit-user-drag: none;

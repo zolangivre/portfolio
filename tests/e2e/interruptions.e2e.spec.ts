@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { textToLexicalParagraphs } from '../../src/lib/richText'
 import { loginAsEditor } from './api'
@@ -9,6 +9,83 @@ import { loginAsEditor } from './api'
  * through `page.mouse`: a locator waits for its target to hold still, which
  * is the one thing a visitor in a hurry doesn't do.
  */
+
+const centre = async (page: Page, name: string) => {
+  const box = (await page.getByRole('button', { exact: true, name }).first().boundingBox())!
+
+  return [box.x + box.width / 2, box.y + box.height / 2] as const
+}
+
+test.describe('the menu of a phone', () => {
+  test.use({ viewport: { height: 844, width: 390 } })
+
+  const drawer = (page: Page) => page.locator('.site-header-nav')
+  const left = (page: Page) => drawer(page).evaluate((nav) => nav.getBoundingClientRect().left)
+
+  test('is caught by a press while it slides', async ({ page }) => {
+    await page.goto('/fr')
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+    await expect.poll(() => left(page)).toBe(70)
+
+    await page.mouse.click(...(await centre(page, 'Fermer le menu')))
+    await expect.poll(() => left(page), { intervals: [10] }).toBeGreaterThan(90)
+    await page.mouse.move(385, 700)
+    await page.mouse.down()
+
+    // The frame already on its way when the press came.
+    await page.waitForTimeout(100)
+
+    const held = await left(page)
+
+    await page.waitForTimeout(150)
+    expect(Math.abs((await left(page)) - held)).toBeLessThan(2)
+
+    // Let go without a drag, it carries on to where it was going.
+    await page.mouse.up()
+    await expect(drawer(page)).toBeHidden()
+  })
+
+  test('comes back from the opacity it has, with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/fr')
+
+    const button = await centre(page, 'Ouvrir le menu')
+    const opacity = () => drawer(page).evaluate((nav) => Number(getComputedStyle(nav).opacity))
+
+    await page.mouse.click(...button)
+    await expect.poll(opacity).toBe(1)
+
+    // Reads every frame from the second click on: it never drops to nothing.
+    const lowest = await page.evaluate(async () => {
+      const nav = document.querySelector('.site-header-nav')!
+      const toggle = document.querySelector<HTMLElement>('.nav-toggle')!
+      const read = () => Number(getComputedStyle(nav).opacity)
+      const frame = () => new Promise(requestAnimationFrame)
+
+      toggle.click()
+
+      while (read() > 0.7) {
+        await frame()
+      }
+
+      const from = read()
+
+      toggle.click()
+
+      let min = 1
+
+      while (read() < 1) {
+        min = Math.min(min, read())
+        await frame()
+      }
+
+      return min / from
+    })
+
+    expect(lowest).toBeGreaterThan(0.5)
+    await expect(drawer(page)).toBeVisible()
+  })
+})
 
 test('a language change that is stopped gives the page back', async ({ page }) => {
   await page.goto('/fr')
