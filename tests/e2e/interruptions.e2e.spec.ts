@@ -253,9 +253,15 @@ test('a language change that is stopped gives the page back', async ({ page }) =
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
     document.querySelector<HTMLElement>('.language-switcher-item[hreflang="en"]')!.click()
-    await wait(200)
 
-    const during = read()
+    // Stopped by what shows, not by the clock: CI draws about ten frames a
+    // second, and 200ms in, the fade had only just started there.
+    let during = read()
+
+    for (const start = performance.now(); during >= 0.5 && performance.now() - start < 2000;) {
+      await wait(20)
+      during = read()
+    }
 
     window.stop()
 
