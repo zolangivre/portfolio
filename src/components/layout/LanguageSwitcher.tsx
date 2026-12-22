@@ -33,9 +33,6 @@ const STILL_HERE_MS = 2500
 
 let stillHere = 0
 
-/** Whether the load the last click asked for has started (see handleNavigateError). */
-let loading = false
-
 function handleLanguageChange(event: React.MouseEvent<HTMLAnchorElement>) {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const opensElsewhere =
@@ -50,9 +47,6 @@ function handleLanguageChange(event: React.MouseEvent<HTMLAnchorElement>) {
   }
 
   const root = document.getElementById('main-content')
-
-  // Until the browser starts this load, what it gives up is an earlier one.
-  loading = false
 
   // Opacity and transform only — a blur here would re-rasterize the whole
   // page on every frame of the exit.
@@ -93,35 +87,34 @@ export function LanguageSwitcher({ dictionary, locale }: LanguageSwitcherProps) 
       }
     }
 
-    function handleNavigate(event: Event) {
-      const { destination } = event as Event & { destination: { sameDocument: boolean } }
-
-      if (!destination.sameDocument) {
-        loading = true
-      }
-    }
+    let stopped = 0
 
     // The visitor stopped the load (Escape, the browser's stop button): no
-    // new page is coming, and this one would stay invisible. A click also ends
-    // whatever navigation was under way, the router writing the address or a
-    // first click on the same link: that error comes before our load starts.
+    // new page is coming, and this one would stay invisible.
     function handleNavigateError() {
-      if (loading) {
-        undoLanguageChange({ fade: true })
-      }
+      window.clearTimeout(stopped)
+      stopped = window.setTimeout(() => undoLanguageChange({ fade: true }))
+    }
+
+    // Not stopped after all, only replaced: the browser reports the same error,
+    // then this at once. It happens on a second click, and when the router
+    // writes the address of a page that has just loaded.
+    function handleNavigate() {
+      window.clearTimeout(stopped)
     }
 
     // The Navigation API: not in TypeScript's DOM types yet, nor in older browsers.
     const { navigation } = window as Window & { navigation?: EventTarget }
 
     window.addEventListener('pageshow', handlePageShow)
-    navigation?.addEventListener('navigate', handleNavigate)
     navigation?.addEventListener('navigateerror', handleNavigateError)
+    navigation?.addEventListener('navigate', handleNavigate)
 
     return () => {
       window.removeEventListener('pageshow', handlePageShow)
-      navigation?.removeEventListener('navigate', handleNavigate)
+      window.clearTimeout(stopped)
       navigation?.removeEventListener('navigateerror', handleNavigateError)
+      navigation?.removeEventListener('navigate', handleNavigate)
     }
   }, [])
 

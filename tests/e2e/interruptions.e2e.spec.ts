@@ -271,29 +271,30 @@ test('a language change that is stopped gives the page back', async ({ page }) =
   expect(opacity.after).toBe(1)
 })
 
-// The router writes the address once the page is ready, and a first click on
-// the language ends the language change before it: both make the browser report
-// an abandoned navigation, which isn't the one under way.
-for (const [name, before] of [
-  ['while the router is still settling', 'router'],
-  ['clicked twice', 'click'],
+// The router writes the address once the page is ready, just before or just
+// after an early click, and a second click replaces the first: each makes the
+// browser report an abandoned navigation, while the new page is on its way.
+for (const [name, order] of [
+  ['just after the router writes the address', ['router', 'click']],
+  ['just before the router writes the address', ['click', 'router']],
+  ['clicked twice', ['click', 'click']],
 ] as const) {
   test(`a language change ${name} still fades the page out`, async ({ page }) => {
     await page.goto('/fr')
     await page.route(/\/en$/, () => {})
 
-    const lowest = await page.evaluate(async (first) => {
+    const lowest = await page.evaluate(async (steps) => {
       const main = document.getElementById('main-content')!
       const link = document.querySelector<HTMLElement>('.language-switcher-item[hreflang="en"]')!
       let min = 1
 
-      if (first === 'router') {
-        history.replaceState(history.state, '', location.href)
-      } else {
-        link.click()
+      for (const step of steps) {
+        if (step === 'router') {
+          history.replaceState(history.state, '', location.href)
+        } else {
+          link.click()
+        }
       }
-
-      link.click()
 
       // Under the 2.5s after which a page still waiting is shown again. Not by
       // the frame: WebKit gives none to a page that is being left.
@@ -305,7 +306,7 @@ for (const [name, before] of [
       window.stop()
 
       return min
-    }, before)
+    }, order)
 
     expect(lowest).toBeLessThan(0.5)
   })
