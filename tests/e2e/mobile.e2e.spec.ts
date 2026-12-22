@@ -128,6 +128,19 @@ test('the contact fields are at least 16px, so iOS does not zoom on focus', asyn
   }
 })
 
+// Wider than Tailwind's `sm`, where a mouse gets smaller fields.
+test('the contact fields stay at 16px with the phone in landscape', async ({ page }) => {
+  await page.setViewportSize({ height: 393, width: 852 })
+  await page.goto('/fr#contact')
+
+  const fontSize = await page
+    .locator('#contact form')
+    .getByLabel('Email')
+    .evaluate((field) => parseFloat(getComputedStyle(field).fontSize))
+
+  expect(fontSize).toBeGreaterThanOrEqual(16)
+})
+
 test('the header pane keeps its rounded ends on screen in landscape', async ({ page }) => {
   await page.setViewportSize({ height: 393, width: 852 })
 
