@@ -3081,6 +3081,15 @@
     transform: translateZ(0);
   }
 
+  /* Opened again before its fade-out was over (MediaGallery): the new
+     lightbox takes the backdrop up from there, not from nothing. */
+  .yarl__portal:not(.yarl__portal_open) {
+    /* !important, both: the library's stylesheet is outside our layers. */
+    opacity: var(--lightbox-from, 0) !important;
+    /* On its way out it's no longer in the way: the page behind answers. */
+    pointer-events: none !important;
+  }
+
   .yarl__slide {
     transform: scale(0.94);
     transition: transform var(--duration-base) var(--ease-out-premium);

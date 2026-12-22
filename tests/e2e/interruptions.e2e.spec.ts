@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { textToLexicalParagraphs } from '../../src/lib/richText'
 import { loginAsEditor } from './api'
-import { projects } from './fixtures'
+import { media, projects } from './fixtures'
 
 /**
  * Changing your mind while something is still moving: the last click counts,
@@ -113,6 +113,61 @@ test('a header link answers during a page change', async ({ page }) => {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 
   await expect(page).toHaveURL(/\/fr#contact$/)
+})
+
+test.describe('the lightbox', () => {
+  const photo = '::view-transition-group(gallery-photo)'
+  const lightbox = (page: Page) => page.getByRole('dialog')
+
+  test.beforeEach(async ({ page }) => {
+    await slowTransitions(page)
+    await page.goto(`/fr/projects/${projects[0].slug}`)
+
+    const tile = page.getByRole('button', { exact: true, name: media.galleryFirst })
+
+    await tile.scrollIntoViewIfNeeded()
+    // Its own entrance is over: it no longer moves.
+    await expect
+      .poll(() => tile.evaluate((element) => getComputedStyle(element.parentElement!).opacity))
+      .toBe('1')
+  })
+
+  test('closed while opening, the photo sets off from where it is', async ({ page }) => {
+    await page.mouse.click(...(await centre(page, media.galleryFirst)))
+    await midway(page, photo, 0.3)
+
+    const before = await pseudoStyle(page, photo, 'width')
+
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.documentElement.dataset.galleryTransition === 'close')
+    await midway(page, photo, 0)
+
+    // The tile is under 400px wide: snapping home would read that at once.
+    expect(await pseudoStyle(page, photo, 'width')).toBeGreaterThan(before * 0.6)
+
+    await expect(lightbox(page)).toHaveCount(0)
+    await expect(page.locator('html')).not.toHaveAttribute('data-gallery-transition')
+    await expect(page.getByRole('button', { name: media.galleryFirst })).toBeFocused()
+  })
+
+  test('another photo opens while the last one is closing', async ({ page }) => {
+    const second = await centre(page, media.gallerySecond)
+
+    await page.mouse.click(...(await centre(page, media.galleryFirst)))
+    await expect(lightbox(page)).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-gallery-transition')
+
+    await page.keyboard.press('Escape')
+    await midway(page, photo, 0.1)
+    await page.mouse.click(...second)
+
+    await expect(page.locator('html')).not.toHaveAttribute('data-gallery-transition')
+    // Still there once the first one's closing timer has fired.
+    await page.waitForTimeout(400)
+    await expect(
+      lightbox(page).locator('.yarl__slide_current').getByAltText(media.gallerySecond),
+    ).toBeVisible()
+  })
 })
 
 test.describe('the menu of a phone', () => {
