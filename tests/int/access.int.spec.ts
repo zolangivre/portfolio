@@ -620,6 +620,21 @@ describe('anonymous REST queries', () => {
     expect((await get(nested(2))).status).toBe(200)
   })
 
+  // `all` runs one subquery per value, `like` one comparison per word.
+  it.each([
+    ['a comma-separated all', (ids: number[]) => `where[technologies][all]=${ids.join(',')}`],
+    [
+      'an all list',
+      (ids: number[]) => ids.map((id) => `where[technologies][all][]=${id}`).join('&'),
+    ],
+    ['the words of a like', (ids: number[]) => `where[title][like]=${ids.join('%20')}`],
+  ])('counts each value of %s', async (_, query) => {
+    const ids = (count: number) => Array.from({ length: count }, (_value, i) => i + 1)
+
+    expect((await get(query(ids(MAX_ANONYMOUS_CONDITIONS + 1)))).status).toBe(400)
+    expect((await get(query(ids(2)))).status).toBe(200)
+  })
+
   it.each([
     ['a huge limit', 'limit=1000000'],
     ['limit=0 (every row)', 'limit=0'],

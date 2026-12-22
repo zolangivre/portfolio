@@ -37,6 +37,16 @@ describe('countConditions', () => {
     expect(countConditions({ slug: { equals: 'a', in: ['b'], like: 'c' } })).toBe(3)
   })
 
+  it.each([
+    ['a list', { in: ['a', 'b', 'c'] }, 3],
+    ['a comma-separated list', { all: 'a,b,c' }, 3],
+    ['the words of a like', { like: 'a b c' }, 3],
+    ['text with commas and spaces as one value', { equals: 'a, b, c' }, 1],
+    ['an empty list', { in: [] }, 1],
+  ])('counts %s', (_, operators, expected) => {
+    expect(countConditions({ title: operators })).toBe(expected)
+  })
+
   it('counts the filter nested in an operator', () => {
     expect(countConditions({ technologies: { contains: { or: list(3) } } })).toBe(4)
     expect(countConditions({ technologies: { contains: { or: list(over) } } })).toBeGreaterThan(

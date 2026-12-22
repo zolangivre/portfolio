@@ -39,20 +39,36 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 /** Payload reads `__` in a path as a dot. */
 const isTooDeep = (path: string) => path.split(/\.|__/).length > MAX_ANONYMOUS_PATH_DEPTH
 
+/** The operators whose text Payload splits into several values, and on what. */
+const VALUE_SEPARATORS = new Map([
+  ['all', ','],
+  ['in', ','],
+  ['not_in', ','],
+  ['like', ' '],
+  ['not_like', ' '],
+])
+
 /**
- * What an operator adds: one condition, plus those of its value when that is a
- * filter of its own (`technologies: { contains: { or: […] } }`).
+ * What an operator adds: one condition per value, since `all` runs a subquery
+ * for each and `like` a comparison for each word. A value that is a filter of
+ * its own (`technologies: { contains: { or: […] } }`) adds its conditions.
  */
-const countOperand = (operand: unknown): number =>
-  1 + (isPlainObject(operand) ? countConditions(operand) : 0)
+function countOperand(operator: string, operand: unknown): number {
+  if (isPlainObject(operand)) return 1 + countConditions(operand)
+  if (Array.isArray(operand)) return Math.max(1, operand.length)
+
+  const separator = VALUE_SEPARATORS.get(operator)
+
+  return separator && typeof operand === 'string' ? operand.split(separator).length : 1
+}
 
 /**
  * The conditions in a `where`, through every `and` / `or`, counted the way
  * Payload reads them: it matches `and` / `or` in any case (`OR`, `And`), and
  * each operator under a field (`{ equals, in, like }`) is a condition of its
- * own, plus the conditions of a nested filter. A shape Payload wouldn't
- * read as a plain list of conditions counts as over the limit rather than as
- * one, and so does a path that goes too deep.
+ * own, or one per value it's given. A shape Payload wouldn't read as a plain
+ * list of conditions counts as over the limit rather than as one, and so does
+ * a path that goes too deep.
  */
 export function countConditions(where: unknown): number {
   if (where === undefined) return 0
@@ -69,8 +85,8 @@ export function countConditions(where: unknown): number {
     } else if (isTooDeep(key)) {
       return Infinity
     } else if (isPlainObject(value)) {
-      const operands = Object.values(value)
-      count += operands.reduce<number>((sum, operand) => sum + countOperand(operand), 0) || 1
+      const operands = Object.entries(value)
+      count += operands.reduce((sum, [name, operand]) => sum + countOperand(name, operand), 0) || 1
     } else {
       count += 1
     }
