@@ -110,6 +110,7 @@ Un seul ruleset, **`staging and main`**, dans Settings → Rules → Rulesets :
 | ------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `CLAUDE_CODE_OAUTH_TOKEN` | les deux workflows Claude | `claude setup-token` avec le compte Pro ou Max                                                                 |
 | `SECURITY_ALERTS_TOKEN`   | le balayage de sécurité   | Jeton à granularité fine, ce dépôt seulement, alertes Dependabot et code scanning en lecture seule ; il expire |
+| `SWEEP_APP_PRIVATE_KEY`   | le balayage de sécurité   | Clé privée de l'app GitHub qui ouvre la PR du balayage ; son client ID est la variable `SWEEP_APP_CLIENT_ID`   |
 
 `ci.yml` et `release.yml` n'ont besoin d'aucun secret : ils utilisent
 `GITHUB_TOKEN`. Les workflows Claude ont aussi besoin de l'app GitHub Claude
