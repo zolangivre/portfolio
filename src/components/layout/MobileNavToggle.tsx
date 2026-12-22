@@ -209,6 +209,12 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
   // moved past the threshold horizontally. A mostly-vertical move is left to the browser
   // (`touch-action: pan-y`) to scroll the drawer.
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // One finger at a time: a second one took over from the first, and the
+    // drawer stayed where it was once both had lifted.
+    if (dragRef.current && dragRef.current.pointerId !== event.pointerId) {
+      return
+    }
+
     draggedRef.current = false
 
     if (event.button !== 0 || offset.get() >= 100) {
@@ -304,6 +310,21 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
     const projected = offset.get() + projectMomentum(offset.getVelocity())
 
     settle(projected < 50, true)
+
+    // The click to swallow (onClickCapture) comes with the release, if at
+    // all: a touch swipe sends none, and the next click is a real one.
+    setTimeout(() => {
+      draggedRef.current = false
+    })
+  }
+
+  // A mouse can leave before its press becomes a drag, which is what captures
+  // it. Its release then happens elsewhere, unheard: the press ends here, or
+  // the drawer would follow the mouse, no button held, once it came back.
+  const onPointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current?.active) {
+      onPointerEnd(event)
+    }
   }
 
   return (
@@ -343,6 +364,7 @@ export function MobileNavToggle({ children, closeLabel, openLabel }: MobileNavTo
         }}
         onPointerCancel={onPointerEnd}
         onPointerDown={onPointerDown}
+        onPointerLeave={onPointerLeave}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         ref={panelRef}
