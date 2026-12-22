@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { textToLexicalParagraphs } from '../../src/lib/richText'
 import { loginAsEditor } from './api'
+import { projects } from './fixtures'
 
 /**
  * Changing your mind while something is still moving: the last click counts,
@@ -15,6 +16,104 @@ const centre = async (page: Page, name: string) => {
 
   return [box.x + box.width / 2, box.y + box.height / 2] as const
 }
+
+/**
+ * Plays view transitions five times slower, so that there is a middle to
+ * interrupt on a machine that only draws a few frames a second (CI).
+ */
+const slowTransitions = (page: Page) =>
+  page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document)
+
+    document.startViewTransition = (update) => {
+      const transition = start(update)
+
+      transition.ready.then(
+        () => {
+          for (const animation of document.getAnimations()) {
+            const effect = animation.effect as KeyframeEffect | null
+
+            if (effect?.pseudoElement?.startsWith('::view-transition')) {
+              animation.playbackRate = 0.2
+            }
+          }
+        },
+        () => {},
+      )
+
+      return transition
+    }
+  })
+
+/** Resolves once a view transition's animation on `pseudo` is `progress` of the way (0–1). */
+const midway = (page: Page, pseudo: string, progress: number) =>
+  page.waitForFunction(
+    ([target, part]) =>
+      document.getAnimations().some(({ effect }) => {
+        return (
+          effect instanceof KeyframeEffect &&
+          effect.pseudoElement === target &&
+          (effect.getComputedTiming().progress ?? 0) >= part
+        )
+      }),
+    [pseudo, progress] as const,
+    { polling: 'raf' },
+  )
+
+const pseudoStyle = (page: Page, pseudo: string, property: 'clipPath' | 'width') =>
+  page.evaluate(
+    ([target, name]) => {
+      const value = getComputedStyle(document.documentElement, target)[name]
+
+      return parseFloat(value.replace('circle(', ''))
+    },
+    [pseudo, property] as const,
+  )
+
+test('the theme reveal turns around on the other theme', async ({ page }) => {
+  await slowTransitions(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/fr')
+
+  const html = page.locator('html')
+  const light = await centre(page, 'Thème clair')
+
+  await page.mouse.click(...(await centre(page, 'Thème sombre')))
+  await midway(page, '::view-transition-new(root)', 0.3)
+  await page.mouse.click(...light)
+
+  // Chosen on the click; the circle is still closing.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('theme'))).toBe('light')
+  await expect(html).toHaveAttribute('data-theme-transition')
+
+  const radius = await pseudoStyle(page, '::view-transition-new(root)', 'clipPath')
+
+  expect(radius).toBeLessThan(140)
+
+  await expect(html).not.toHaveAttribute('data-theme-transition')
+  await expect(html).toHaveClass(/\blight\b/)
+  await expect(html).not.toHaveClass(/\bdark\b/)
+})
+
+test('a header link answers during a page change', async ({ page }) => {
+  await slowTransitions(page)
+  await page.goto(`/fr/projects/${projects[1].slug}`)
+
+  const link = page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Contact' })
+  const box = (await link.boundingBox())!
+
+  await page.locator(`a[href="/fr/projects/${projects[2].slug}"]`).last().click()
+  await page.waitForFunction(
+    () => document.documentElement.matches(':active-view-transition'),
+    null,
+    { polling: 'raf' },
+  )
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+
+  await expect(page).toHaveURL(/\/fr#contact$/)
+})
 
 test.describe('the menu of a phone', () => {
   test.use({ viewport: { height: 844, width: 390 } })

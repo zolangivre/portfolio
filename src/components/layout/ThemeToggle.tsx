@@ -51,6 +51,49 @@ function MoonIcon() {
   )
 }
 
+type Theme = (typeof themes)[number]
+
+type Reveal = {
+  /** The circle's own animation, once the browser has started it. */
+  circle?: Animation
+  /** The theme inside the circle. */
+  inside: Theme
+  /** The theme it's heading to: `inside`, or the other once turned around. */
+  option: Theme
+  transition: { finished: Promise<void>; ready: Promise<void>; skipTransition: () => void }
+}
+
+/** The reveal on screen, if any. */
+let reveal: Reveal | null = null
+
+/** What next-themes sets on <html> for a theme, set without going through it. */
+function paint(theme: Theme) {
+  const root = document.documentElement
+
+  root.dataset.themeHeld = ''
+  root.classList.remove(...themes)
+  root.classList.add(theme)
+  root.style.colorScheme = theme
+  void root.offsetWidth
+  delete root.dataset.themeHeld
+}
+
+/**
+ * Sends the running circle back the way it came, from the size it has. Not a
+ * second view transition: the browser ends the first to start one, and shows
+ * the finished page for a frame in between — a flash of the theme being left.
+ *
+ * The choice itself is made at once (stored, buttons updated). Only the
+ * colours inside the circle wait: they're a live picture of the page, so they
+ * stay on `inside` until the circle has closed over them.
+ */
+function turnAround(running: Reveal, option: Theme, setTheme: (theme: string) => void) {
+  running.option = option
+  flushSync(() => setTheme(option))
+  paint(running.inside)
+  running.circle?.reverse()
+}
+
 /**
  * Turns a theme switch into the site's signature "moment": an expanding
  * circle sweeps out from the clicked button revealing the new theme,
@@ -62,9 +105,21 @@ function MoonIcon() {
  */
 function setThemeWithTransition(
   event: { currentTarget: HTMLElement },
-  option: 'light' | 'dark',
+  option: Theme,
+  active: Theme | undefined,
   setTheme: (theme: string) => void,
 ) {
+  // Already there, or on the way: nothing to reveal.
+  if ((reveal?.option ?? active) === option) {
+    setTheme(option)
+    return
+  }
+
+  if (reveal?.circle) {
+    turnAround(reveal, option, setTheme)
+    return
+  }
+
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const supportsViewTransition =
     typeof document !== 'undefined' && 'startViewTransition' in document
@@ -80,30 +135,60 @@ function setThemeWithTransition(
   root.style.setProperty('--theme-y', `${rect.top + rect.height / 2}px`)
   // Route changes run view transitions too; this flag keeps the circular
   // reveal in globals.css to theme switches only.
-  // A token, not a bare flag: a quick second click skips this transition,
-  // and its `finished` must not clear the flag the new one still needs.
-  const token = String(Date.now())
-  root.dataset.themeTransition = token
-  ;(
+  root.dataset.themeTransition = ''
+
+  const transition = (
     document as Document & {
-      startViewTransition: (callback: () => void) => { finished: Promise<void> }
+      startViewTransition: (callback: () => void) => Reveal['transition']
     }
+  ).startViewTransition(() => {
+    flushSync(() => setTheme(option))
+  })
+  const current: Reveal = { inside: option, option, transition }
+
+  reveal = current
+
+  // Rejects when the transition is skipped before it starts: no circle then.
+  transition.ready.then(
+    () => {
+      current.circle = document
+        .getAnimations()
+        .find(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            effect.pseudoElement === '::view-transition-new(root)',
+        )
+      // Closed again: over now, not when the untouched layers run out.
+      current.circle?.addEventListener('finish', () => {
+        if (current.option !== current.inside) {
+          transition.skipTransition()
+        }
+      })
+    },
+    () => {},
   )
-    .startViewTransition(() => {
-      flushSync(() => setTheme(option))
-    })
-    .finished.finally(() => {
-      if (root.dataset.themeTransition === token) {
-        delete root.dataset.themeTransition
+
+  void transition.finished.finally(() => {
+    // A click before the circle was there starts over (above): the end of
+    // this one must not clear what the new one still needs.
+    if (reveal === current) {
+      reveal = null
+      delete root.dataset.themeTransition
+
+      if (current.option !== current.inside) {
+        paint(current.option)
       }
-    })
+    }
+  })
 }
 
 export function ThemeToggle({ dictionary }: ThemeToggleProps) {
   const { theme, resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
 
-  const active = mounted ? (theme === 'system' ? resolvedTheme : theme) : undefined
+  const active = mounted
+    ? ((theme === 'system' ? resolvedTheme : theme) as Theme | undefined)
+    : undefined
 
   return (
     <div aria-label={dictionary.nav.themeToggleLabel} className="theme-toggle" role="group">
@@ -114,7 +199,7 @@ export function ThemeToggle({ dictionary }: ThemeToggleProps) {
           className="theme-toggle-item"
           data-active={active === option}
           key={option}
-          onClick={(event) => setThemeWithTransition(event, option, setTheme)}
+          onClick={(event) => setThemeWithTransition(event, option, active, setTheme)}
           type="button"
         >
           {active === option ? (
