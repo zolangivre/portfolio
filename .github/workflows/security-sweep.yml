@@ -158,6 +158,9 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40,64}$ ]] || sha=""
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
+      # --permission-mode default keeps --allowedTools a strict list: since
+      # v1.0.273 the action starts in auto mode, where a call outside the list
+      # can still run if a safety review passes it.
       - if: steps.decide.outputs.run == 'true'
         name: Sweep
         id: sweep
@@ -174,6 +177,7 @@ jobs:
           prompt: /security-sweep --pr
           claude_args: >-
             --max-turns 80
+            --permission-mode default
             --allowedTools "Read(./**),Glob,Grep,Agent,Edit(./package.json),Edit(./src/**),Write(./.security/pr-body.md),Bash(pnpm why *),Bash(pnpm install --ignore-scripts --config.minimum-release-age=4320),Bash(git status),Bash(git status --porcelain),Bash(git diff),Bash(git diff *),Bash(git log),Bash(git log *),Bash(git fetch origin),Bash(git fetch origin staging),Bash(git switch -C chore/security-sweep),Bash(git switch chore/security-sweep),Bash(git rebase origin/staging),Bash(git checkout -- *),Bash(git add *),Bash(git commit -m *),Bash(git push --force-with-lease -u origin chore/security-sweep),Bash(gh pr list *),Bash(gh pr view *),Bash(gh pr comment *),Bash(gh run list *),Bash(gh run view *)"
             --disallowedTools "Bash(*--no-verify*),Bash(*difftool*),Bash(*--extcmd*),Bash(*--ext-diff*),Bash(*--upload-pack*),Bash(*--receive-pack*),Bash(*--exec*),Bash(git -c*),Bash(*core.*),Bash(*diff.external*),Bash(*ignore-scripts=false*),Bash(*--no-ignore-scripts*),Read(//proc/**),Read(//sys/**),Read(//etc/**),Read(//run/**),Read(//tmp/**),Read(//home/runner/work/_temp/**),Read(~/.*/**),Bash(*--no-index*),Bash(*/proc/*),Bash(*environ*),Bash(*_temp*),Bash(*$(*),Bash(*`*),Bash(*../*),Bash(*--body-file*),Bash(* -F*),Bash(*--output*),Bash(*>*),Bash(*pnpmfile*),Read(./.git/**),Edit(./.github/**),Edit(./.claude/**),Write(./.github/**),Write(./.claude/**)"
 

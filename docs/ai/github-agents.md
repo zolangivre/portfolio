@@ -119,6 +119,10 @@ revues de sécurité automatisées, et CodeQL, les ont façonnés :
 --config.minimum-release-age=4320`, `git switch -C chore/security-sweep`).
   Les préfixes finissent par une espace (`git diff *`, jamais `git diff*`,
   qui accepterait `git difftool --extcmd=…`).
+- **Un mode de permission strict.** `--permission-mode default` refuse tout ce
+  qui n'est pas dans cette liste. Sans lui, l'action démarre en mode auto
+  depuis la v1.0.273 : une commande hors liste peut passer si une revue
+  automatique l'accepte.
 - **Une liste d'interdits** pour tout ce qui pourrait lancer un programme via
   git (`difftool`, `--extcmd`, `--upload-pack`, `-c core.*`…), publier un
   fichier (`--body-file`, `-F`, `--output`, `>`), lire hors du checkout
