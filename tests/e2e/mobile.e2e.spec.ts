@@ -407,5 +407,7 @@ test('the send button fades from one label to the other, at the same width', asy
   await expect(button).toHaveAccessibleName('Envoi en cours…')
   await expect(sending).toHaveCSS('opacity', '1')
   await expect(submit).toHaveCSS('opacity', '0')
+  // Disabled, it dims: the entrance animation must not hold it at full opacity.
+  await expect(button).toHaveCSS('opacity', '0.6')
   expect(await width()).toBe(widthAtRest)
 })

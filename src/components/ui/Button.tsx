@@ -14,8 +14,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 /**
  * Pill CTA styling (hero, contact form, error/404 pages). A class helper
- * rather than a component because it lands on `<a>`, `Link`, `<button>` and
- * `motion.button`.
+ * rather than a component because it lands on `<a>`, `Link` and `<button>`.
  */
 export function buttonClassName(variant: ButtonVariant = 'primary', className?: string) {
   return [BASE, VARIANTS[variant], className].filter(Boolean).join(' ')
