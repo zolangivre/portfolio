@@ -1096,14 +1096,6 @@
     letter-spacing: -0.2em;
   }
 
-  .site-logo-cursor {
-    animation: logo-cursor-blink 1.1s step-end infinite;
-    background: var(--accent);
-    display: inline-block;
-    height: 1.1em;
-    width: 0.09em;
-  }
-
   @keyframes logo-cursor-blink {
     0%,
     45% {
@@ -1112,12 +1104,6 @@
     50%,
     100% {
       opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .site-logo-cursor {
-      animation: none;
     }
   }
 
