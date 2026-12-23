@@ -28,4 +28,12 @@ describe('validateOptionalUrl', () => {
       expect(validateOptionalUrl(value)).toBe(MESSAGE)
     },
   )
+
+  // They parse as URLs, but end up in a link's href on the public site.
+  it.each(['javascript:alert(1)', 'data:text/html,<p>x</p>', 'exemple.com:8080', 'ftp://a.com'])(
+    'rejects %s, which is not a web address',
+    (value) => {
+      expect(validateOptionalUrl(value)).toBe(MESSAGE)
+    },
+  )
 })
