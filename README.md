@@ -88,7 +88,7 @@ The database is exposed on `127.0.0.1:5432`, the site on port 3000. The containe
 | Collection              | Purpose                                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Projects**            | Portfolio projects — rich description, cover image (+ dark variant), gallery, technologies, GitHub/live links, status, year, featured flag |
-| **Experiences**         | Professional timeline — position, company, technologies, dates                                                                             |
+| **Experiences**         | Professional timeline — position, company, products, technologies, dates                                                                   |
 | **Education**           | Education timeline — degree, school, dates                                                                                                 |
 | **Skills**              | Skills grouped by category                                                                                                                 |
 | **Journal**             | Personal entries with category, gallery and visibility                                                                                     |

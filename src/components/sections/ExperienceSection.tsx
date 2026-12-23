@@ -1,4 +1,5 @@
 import { Container } from '@/components/ui/Container'
+import { ExperienceProducts } from '@/components/ui/ExperienceProducts'
 import { Pill } from '@/components/ui/Pill'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
@@ -108,6 +109,7 @@ export function ExperienceSection({
                     {experience.location ? (
                       <p className="timeline-company mt-1 text-xs">{experience.location}</p>
                     ) : null}
+                    <ExperienceProducts dictionary={dictionary} products={experience.products} />
                     <div className="timeline-body">
                       {/* Folded to its opening paragraph; the
                           technologies below stay in view. */}

@@ -88,7 +88,7 @@ La base est exposée sur `127.0.0.1:5432`, le site sur le port 3000. Le `DATABAS
 | Collection              | Rôle                                                                                                                                                             |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Projects**            | Projets du portfolio : description riche, image de couverture (+ variante sombre), galerie, technologies, liens GitHub et en ligne, statut, année, mise en avant |
-| **Experiences**         | Parcours professionnel : poste, entreprise, technologies, dates                                                                                                  |
+| **Experiences**         | Parcours professionnel : poste, entreprise, produits, technologies, dates                                                                                        |
 | **Education**           | Parcours de formation : diplôme, école, dates                                                                                                                    |
 | **Skills**              | Compétences regroupées par catégorie                                                                                                                             |
 | **Journal**             | Entrées personnelles avec catégorie, galerie et visibilité                                                                                                       |

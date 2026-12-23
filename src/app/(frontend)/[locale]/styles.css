@@ -2643,7 +2643,8 @@
 
   /*
  * Timeline details (TimelineDetails.tsx): an entry's description is folded
- * under its opening paragraph, fading out, with a button to open the rest.
+ * under its opening paragraph, with a button to open the rest. Only a
+ * paragraph too long for the fold, cut through (data-cut), fades out.
  * The height is animated from JS (a spring); here are the resting fold and
  * the transition of its fade. Short descriptions aren't folded at all
  * (data-foldable).
@@ -2673,7 +2674,7 @@
 
   /* Keyed to the button's state, not to data-folded, which only comes back once
    the text has arrived closed: the fade leaves and returns on the click. */
-  .timeline-details[data-expanded='false'] .timeline-details-body {
+  .timeline-details[data-expanded='false'][data-cut='true'] .timeline-details-body {
     --fold-fade: 2.5rem;
   }
 
