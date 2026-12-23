@@ -5,8 +5,6 @@
 
   :root {
     --max-width: 1200px;
-    /* The widest running text gets. In rem, so it follows enlarged text. */
-    --measure: 43.75rem;
     /* The page's side margins. `viewport-fit: cover` (layout.tsx) lets the
        background run under a landscape notch; the insets keep the content
        clear of it. They are 0 on a screen without one. */
@@ -1948,7 +1946,7 @@
   .hero-copy p:not(.eyebrow) {
     color: var(--fg-muted);
     font-size: var(--text-lead);
-    max-width: var(--measure);
+    max-width: 700px;
   }
 
   .section-header p:not(.eyebrow) {
@@ -2920,7 +2918,6 @@
     color: var(--fg-muted);
     font-size: var(--text-lead);
     line-height: 1.85;
-    max-width: var(--measure);
     /* A pasted URL has no break opportunity of its own: break it only where
        it would otherwise overflow, and let it count as narrow when the
        layout measures its min-content. */

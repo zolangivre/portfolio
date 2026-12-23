@@ -103,7 +103,8 @@ Three faces, all loaded with `next/font` in `[locale]/layout.tsx`.
   `clamp(1.8rem, 4vw, 2.8rem)`, `h3` `1.25rem`. Tracking tightens as size
   grows (`-0.045em` on `h1`, `-0.015em` on `h3`).
 - Body `line-height: 1.65`; `text-lead` (1.05rem) for intros, in
-  `fg-muted`, at most `--measure` wide (43.75rem, 700px).
+  `fg-muted`. The hero's stops at 700px; every other text takes the width of
+  its container.
 - Inside a rich text, `h2` is `1.5rem` and `h3` stays `1.25rem`: an
   article's headings sit below the section titles.
 - The one uppercase style is the micro-label: `text-label uppercase`
