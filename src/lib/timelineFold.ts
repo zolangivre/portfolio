@@ -15,11 +15,10 @@ export type TimelineFoldHint = 'all' | 'narrow' | 'none'
  */
 const NARROW_FOLD_CHARS = 300
 /**
- * Above this, it runs past MAX_FOLD_PX + WIDE_SLACK_PX on a wide column too:
- * (140 + 240) px at 31px a line, and ~70 characters a line at --measure
- * (styles.css), paragraph ends included. Folded at every width.
+ * Above this, it runs past MAX_FOLD_PX + WIDE_SLACK_PX on a wide column too,
+ * at ~95 characters a line: folded at every width.
  */
-const WIDE_FOLD_CHARS = 850
+const WIDE_FOLD_CHARS = 1200
 
 export function timelineFoldHint(content: LexicalContent | null | undefined): TimelineFoldHint {
   const length = lexicalToPlainText(content).length
