@@ -79,6 +79,17 @@ export interface Dictionary {
     description: string
     /** Above the featured skills, before the others by category. */
     featuredTitle: string
+    /** Before the projects a skill was used in: "Used in Alpha, Beta". */
+    usedInLabel: string
+    /** Under each moving layout: what the visitor can do with it. */
+    tatamiHint: string
+    constellationHint: string
+    cardsHint: string
+    allCategoriesLabel: string
+    filterAriaLabel: string
+    projectsLabel: string
+    previousCardLabel: string
+    nextCardLabel: string
     emptyState: string
     visitAriaLabelSuffix: string
     /** The dots under the swipeable skill categories on phones. */
@@ -264,6 +275,16 @@ const dictionaries: Record<Locale, Dictionary> = {
       description:
         'Une palette d’outils affûtée pour le développement produit moderne, du frontend au delivery.',
       featuredTitle: 'Mes technos principales',
+      usedInLabel: 'Utilisé dans',
+      tatamiHint: 'Attrapez un galet et lancez-le, ou choisissez une catégorie.',
+      constellationHint:
+        'Choisissez une compétence pour voir les projets où je l’ai utilisée, ou l’inverse.',
+      cardsHint: 'Lancez la carte du dessus sur le côté pour voir la suivante.',
+      allCategoriesLabel: 'Tout',
+      filterAriaLabel: 'Choisir une catégorie',
+      projectsLabel: 'Projets',
+      previousCardLabel: 'Carte précédente',
+      nextCardLabel: 'Carte suivante',
       emptyState: 'Aucune compétence n’a encore été publiée.',
       visitAriaLabelSuffix: '(ouvre un nouvel onglet)',
       shelfNavLabel: 'Aller à une catégorie',
@@ -439,6 +460,15 @@ const dictionaries: Record<Locale, Dictionary> = {
       description:
         'A toolkit refined for modern product development across frontend, backend, and delivery.',
       featuredTitle: 'My main stack',
+      usedInLabel: 'Used in',
+      tatamiHint: 'Grab a pebble and throw it, or pick a category.',
+      constellationHint: 'Pick a skill to see the projects I used it in, or the other way round.',
+      cardsHint: 'Flick the top card aside to see the next one.',
+      allCategoriesLabel: 'All',
+      filterAriaLabel: 'Pick a category',
+      projectsLabel: 'Projects',
+      previousCardLabel: 'Previous card',
+      nextCardLabel: 'Next card',
       emptyState: 'No skills have been published yet.',
       visitAriaLabelSuffix: '(opens in a new tab)',
       shelfNavLabel: 'Jump to a category',

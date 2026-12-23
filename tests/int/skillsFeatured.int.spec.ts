@@ -84,7 +84,8 @@ describe('skills.featured', () => {
 
     expect(flattenedFields.find((field) => field.name === 'featured')).toMatchObject({
       admin: {
-        description: 'Affichée en grand, en tête de la section. Choisissez-en 6 à 8.',
+        description:
+          'Mise en avant dans la section, sauf avec l’affichage « Tuiles par catégorie ». Choisissez-en 6 à 8.',
       },
       defaultValue: false,
       label: 'Compétence principale',

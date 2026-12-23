@@ -9,10 +9,11 @@ import type { Locale } from '@/lib/locale'
 import type { Category, Skill } from '@/payload-types'
 
 /**
- * The skills section (plan 027): the featured skills as large tiles under
+ * The skills section in its `featured` layout (plan 027): the featured skills as large tiles under
  * their own heading, the rest as chips by category, none shown twice. The two
  * are told apart by the size of the logo (32px against 14px) and by where
- * they sit; the layout itself is CSS, which jsdom doesn't apply.
+ * they sit; the layout itself is CSS, which jsdom doesn't apply. The other
+ * layouts are in SkillsLayouts.spec.tsx.
  */
 
 // Scroll-driven decoration, not under test.
@@ -58,6 +59,9 @@ const section = (skills: Skill[], locale: Locale = 'fr') => (
       title: 'Compétences',
     }}
     dictionary={getDictionary(locale)}
+    layout="featured"
+    locale={locale}
+    projects={[]}
     skills={skills}
   />
 )

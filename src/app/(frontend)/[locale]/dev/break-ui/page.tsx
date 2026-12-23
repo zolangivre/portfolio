@@ -17,6 +17,8 @@ import {
   getTestimonials,
 } from '@/lib/queries'
 
+import type { SkillsLayout } from '@/components/sections/SkillsSection'
+
 import { HomeSections, type HomeData } from '../../HomeSections'
 import { empty, maxed, one, worstCase } from './fixtures'
 import '../../styles.css'
@@ -24,7 +26,8 @@ import '../../styles.css'
 /**
  * Dev-only stress test of the homepage: the same sections, fed either the
  * real CMS content or one of the worst-case fixtures, picked with
- * `?data=demo|worst|empty|one|max`. 404s in production.
+ * `?data=demo|worst|empty|one|max`. `&layout=` shows the skills in another
+ * layout than the one saved. 404s in production.
  */
 const STATES = [
   { key: 'demo', label: 'Demo data' },
@@ -33,6 +36,14 @@ const STATES = [
   { key: 'one', label: 'One' },
   { key: 'max', label: 'Max (caps)' },
 ] as const
+
+const LAYOUTS: { key: SkillsLayout; label: string }[] = [
+  { key: 'classic', label: 'Classic' },
+  { key: 'featured', label: 'Featured' },
+  { key: 'tatami', label: 'Tatami' },
+  { key: 'constellation', label: 'Constellation' },
+  { key: 'cards', label: 'Cards' },
+]
 
 type StateKey = (typeof STATES)[number]['key']
 
@@ -87,7 +98,7 @@ async function loadDemo(locale: Locale): Promise<HomeData> {
 
 type PageProps = {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ data?: string }>
+  searchParams: Promise<{ data?: string; layout?: string }>
 }
 
 export default async function BreakUiPage({ params, searchParams }: PageProps) {
@@ -95,14 +106,40 @@ export default async function BreakUiPage({ params, searchParams }: PageProps) {
     notFound()
   }
 
-  const [{ locale: rawLocale }, { data: rawState }] = await Promise.all([params, searchParams])
+  const [{ locale: rawLocale }, { data: rawState, layout: rawLayout }] = await Promise.all([
+    params,
+    searchParams,
+  ])
   const locale: Locale = locales.includes(rawLocale as Locale)
     ? (rawLocale as Locale)
     : defaultLocale
   const state: StateKey = STATES.some(({ key }) => key === rawState)
     ? (rawState as StateKey)
     : 'worst'
-  const data = state === 'demo' ? await loadDemo(locale) : FIXTURES[state]
+  const saved = state === 'demo' ? await loadDemo(locale) : FIXTURES[state]
+  const layout =
+    LAYOUTS.find(({ key }) => key === rawLayout)?.key ??
+    saved.sectionsContent?.skills?.layout ??
+    'classic'
+  const data = {
+    ...saved,
+    sectionsContent: {
+      ...saved.sectionsContent,
+      skills: { ...saved.sectionsContent?.skills, layout },
+    } as HomeData['sectionsContent'],
+  }
+  const links = [
+    ...STATES.map(({ key, label }) => ({
+      current: key === state,
+      href: `?data=${key}&layout=${layout}`,
+      label,
+    })),
+    ...LAYOUTS.map(({ key, label }) => ({
+      current: key === layout,
+      href: `?data=${state}&layout=${key}#skills`,
+      label,
+    })),
+  ]
 
   return (
     <>
@@ -128,18 +165,18 @@ export default async function BreakUiPage({ params, searchParams }: PageProps) {
           zIndex: 2147483647,
         }}
       >
-        {STATES.map(({ key, label }) => (
+        {links.map(({ current, href, label }) => (
           <Link
-            aria-current={key === state ? 'page' : undefined}
-            href={`?data=${key}`}
-            key={key}
+            aria-current={current ? 'page' : undefined}
+            href={href}
+            key={label}
             replace
             scroll={false}
             style={{
-              background: key === state ? '#fff' : 'transparent',
+              background: current ? '#fff' : 'transparent',
               borderRadius: 999,
               color: '#111',
-              fontWeight: key === state ? 600 : 400,
+              fontWeight: current ? 600 : 400,
               padding: '6px 12px',
               textDecoration: 'none',
               whiteSpace: 'nowrap',

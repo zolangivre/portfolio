@@ -55,7 +55,8 @@ export const Skills: CollectionConfig = {
       label: 'Compétence principale',
       defaultValue: false,
       admin: {
-        description: 'Affichée en grand, en tête de la section. Choisissez-en 6 à 8.',
+        description:
+          'Mise en avant dans la section, sauf avec l’affichage « Tuiles par catégorie ». Choisissez-en 6 à 8.',
       },
     },
     {

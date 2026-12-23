@@ -16,12 +16,8 @@ function compareCategories(a: Category | null, b: Category | null): number {
   return compareOrderKeys(a._order, b._order) || a.name.localeCompare(b.name)
 }
 
-/**
- * Splits the skills between the featured ones, shown first, and the others by
- * category. Both follow the order of the categories, then the names. A
- * category left with nothing but featured skills has no group.
- */
-export function groupSkills(skills: Skill[]): { featured: Skill[]; groups: SkillGroup[] } {
+/** The skills by category, in the order of the categories, then of the names. */
+export function groupByCategory(skills: Skill[]): SkillGroup[] {
   const groupsById = new Map<number | null, SkillGroup>()
 
   for (const skill of skills) {
@@ -32,16 +28,25 @@ export function groupSkills(skills: Skill[]): { featured: Skill[]; groups: Skill
     groupsById.set(key, group)
   }
 
-  const sorted = Array.from(groupsById.values())
+  return Array.from(groupsById.values())
     .sort((a, b) => compareCategories(a.category, b.category))
     .map(({ category, skills: own }) => ({
       category,
       skills: own.sort((a, b) => a.name.localeCompare(b.name)),
     }))
+}
+
+/**
+ * Splits the skills between the featured ones, shown first, and the others by
+ * category, both in the order above. A category left with nothing but featured
+ * skills has no group.
+ */
+export function groupSkills(skills: Skill[]): { featured: Skill[]; groups: SkillGroup[] } {
+  const all = groupByCategory(skills)
 
   return {
-    featured: sorted.flatMap(({ skills: own }) => own.filter(({ featured }) => featured)),
-    groups: sorted
+    featured: all.flatMap(({ skills: own }) => own.filter(({ featured }) => featured)),
+    groups: all
       .map(({ category, skills: own }) => ({
         category,
         skills: own.filter(({ featured }) => !featured),
