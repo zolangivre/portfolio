@@ -6,8 +6,7 @@ import { timelineFoldHint } from '@/lib/timelineFold'
 /**
  * The server render of a timeline description guesses whether it will fold
  * from its plain-text length (plan 015): under 300 characters never,
- * 300 to 850 below 720px only, above 850 everywhere (plan 025: the text is
- * capped at --measure, so a wide line holds ~70 characters).
+ * 300 to 1200 below 720px only, above 1200 everywhere.
  */
 const ofLength = (length: number) => textToLexicalParagraphs('a'.repeat(length))
 
@@ -15,8 +14,8 @@ describe('timelineFoldHint', () => {
   it.each([
     [299, 'none'],
     [300, 'narrow'],
-    [850, 'narrow'],
-    [851, 'all'],
+    [1200, 'narrow'],
+    [1201, 'all'],
   ] as const)('gives %i characters the hint %s', (length, hint) => {
     expect(timelineFoldHint(ofLength(length))).toBe(hint)
   })
