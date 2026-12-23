@@ -9,8 +9,9 @@ import { lexicalToPlainText, type LexicalContent } from './richText'
 export type TimelineFoldHint = 'all' | 'narrow' | 'none'
 
 /**
- * Below this, the text fits a phone's ~350px column under the fold
- * (TimelineDetails' MAX_FOLD_PX) plus its SLACK_PX: never folded.
+ * Below this, the text fits a phone's ~350px column under the lowest fold
+ * (TimelineDetails' MAX_FOLD_PX) plus its SLACK_PX: not folded here. The
+ * measure may still fold it, under a short first paragraph.
  */
 const NARROW_FOLD_CHARS = 300
 /**

@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { invertLogoInDarkModeField } from '@/fields/shared'
+import { invertLogoInDarkModeField, validateOptionalUrl } from '@/fields/shared'
 import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
@@ -57,15 +57,7 @@ export const Skills: CollectionConfig = {
         description:
           'Lien facultatif vers la documentation ou le site officiel. Rend toute la carte cliquable.',
       },
-      validate: (value: string | null | undefined) => {
-        if (value == null || value === '') return true
-        try {
-          new URL(value)
-          return true
-        } catch {
-          return 'Saisissez une URL valide, protocole inclus (par exemple https://exemple.com).'
-        }
-      },
+      validate: validateOptionalUrl,
     },
     {
       name: 'logo',

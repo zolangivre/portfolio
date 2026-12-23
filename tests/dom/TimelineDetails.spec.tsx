@@ -193,3 +193,117 @@ describe('TimelineDetails first render', () => {
     )
   })
 })
+
+/**
+ * Plan 026: the fold is the end of the first block, however short, capped at
+ * 140px. data-cut says whether that block is cut by the cap (the only case
+ * with something to fade).
+ */
+describe('TimelineDetails fold height and cut', () => {
+  const original = { ...layout }
+
+  // Same three blocks, with the first one `height` px tall.
+  const openWith = (height: number) => {
+    layout.first = { height, top: 0 }
+    layout.second = { height: 100, top: height }
+    layout.third = { height: 100, top: height + 100 }
+  }
+
+  beforeEach(() => {
+    bodyScrollHeight = 600
+    mockLayout()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        disconnect() {}
+        observe() {}
+        unobserve() {}
+      },
+    )
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      addEventListener() {},
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      removeEventListener() {},
+    }))
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    Object.assign(layout, original)
+    for (const property of ['offsetTop', 'offsetHeight', 'scrollHeight']) {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[property]
+    }
+  })
+
+  const foldHeight = (container: HTMLElement) =>
+    container
+      .querySelector<HTMLElement>('.timeline-details-body')!
+      .style.getPropertyValue('--fold-height')
+  const cut = (container: HTMLElement) =>
+    container.querySelector('.timeline-details')?.getAttribute('data-cut')
+
+  it.each([
+    [31, '31px', 'false'],
+    [100, '100px', 'false'],
+    [140, '140px', 'false'],
+    [141, '140px', 'true'],
+    [200, '140px', 'true'],
+  ])('folds a %ipx first block at %s with data-cut="%s"', (height, fold, expected) => {
+    openWith(height)
+    const { container } = mount()
+
+    expect(foldHeight(container)).toBe(fold)
+    expect(cut(container)).toBe(expected)
+  })
+
+  it('takes the block right under a one-line opener out of reach', () => {
+    openWith(31)
+    mount()
+
+    expect(block('Résumé visible').hasAttribute('inert')).toBe(false)
+    expect(block('Suite cachée').hasAttribute('inert')).toBe(true)
+  })
+
+  // What Payload renders for an empty paragraph: a line tall, with no text.
+  it('folds under the first block with text, not under a blank line above it', () => {
+    layout.first = { height: 31, top: 0 }
+    layout.second = { height: 62, top: 31 }
+    layout.third = { height: 300, top: 93 }
+    const { container } = render(
+      <TimelineDetails foldHint="none" hideLabel="Masquer" showLabel="Voir le détail">
+        <div className="rich-text">
+          <p data-block="first">
+            <br />
+          </p>
+          <p data-block="second">Résumé visible</p>
+          <p data-block="third">Suite cachée</p>
+        </div>
+      </TimelineDetails>,
+    )
+
+    expect(foldHeight(container)).toBe('93px')
+    expect(cut(container)).toBe('false')
+    expect(block('Résumé visible').hasAttribute('inert')).toBe(false)
+    expect(block('Suite cachée').hasAttribute('inert')).toBe(true)
+  })
+
+  it('falls back to 80px when there is no first block to measure', () => {
+    const { container } = render(
+      <TimelineDetails foldHint="none" hideLabel="Masquer" showLabel="Voir le détail">
+        <div className="rich-text" />
+      </TimelineDetails>,
+    )
+
+    expect(foldHeight(container)).toBe('80px')
+  })
+
+  it('server-renders data-cut as true, so that the first paint does not change', () => {
+    const host = document.createElement('div')
+
+    host.innerHTML = renderToString(details('all'))
+
+    expect(host.querySelector('.timeline-details')?.getAttribute('data-cut')).toBe('true')
+  })
+})

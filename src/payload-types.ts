@@ -493,6 +493,20 @@ export interface Experience {
   position: string;
   employmentType?: string | null;
   location?: string | null;
+  /**
+   * Les produits sur lesquels vous avez travaillé, affichés sous l’entreprise, sans avoir à déplier le détail.
+   */
+  products?:
+    | {
+        name: string;
+        logo?: (number | null) | Media;
+        summary: string;
+        appStore?: string | null;
+        googlePlay?: string | null;
+        website?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   description: {
     root: {
       type: string;
@@ -1438,6 +1452,17 @@ export interface ExperiencesSelect<T extends boolean = true> {
   position?: T;
   employmentType?: T;
   location?: T;
+  products?:
+    | T
+    | {
+        name?: T;
+        logo?: T;
+        summary?: T;
+        appStore?: T;
+        googlePlay?: T;
+        website?: T;
+        id?: T;
+      };
   description?: T;
   technologies?: T;
   startDate?: T;

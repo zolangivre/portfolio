@@ -14,9 +14,9 @@ type TimelineDetailsProps = {
   showLabel: string
 }
 
-/** The fold never lands shorter than this, even after a one-line opener… */
-const MIN_FOLD_PX = 80
-/** …nor lower than ~5 lines, when the text is one long paragraph. */
+/** Where the fold lands when there's no first block to measure. */
+const FALLBACK_FOLD_PX = 80
+/** The fold never lands lower than ~5 lines, when the text is one long paragraph. */
 const MAX_FOLD_PX = 140
 /** Content barely taller than the fold isn't worth a button. */
 const SLACK_PX = 24
@@ -34,7 +34,7 @@ const WIDE_QUERY = '(min-width: 720px)'
  * paragraph) and be read out: `inert` takes them out until it opens.
  */
 function syncInert(body: HTMLElement, foldable: boolean) {
-  const fold = parseFloat(body.style.getPropertyValue('--fold-height')) || MIN_FOLD_PX
+  const fold = parseFloat(body.style.getPropertyValue('--fold-height')) || FALLBACK_FOLD_PX
   const folded = foldable && body.dataset.folded === 'true'
 
   for (const block of body.querySelectorAll<HTMLElement>('.rich-text > *')) {
@@ -44,10 +44,10 @@ function syncInert(body: HTMLElement, foldable: boolean) {
 
 /**
  * The description of an experience or a school, folded: its first paragraph
- * (or its first five lines or so) shows — the summary — fading out, with
- * "Show details" to open the rest. Long narratives cost several screens
- * each on a phone, and more than one on a laptop; this keeps the timeline
- * scannable and the detail one tap away.
+ * shows — the summary — with "Show details" to open the rest. One longer
+ * than five lines or so is cut there, and fades out. Long narratives cost
+ * several screens each on a phone, and more than one on a laptop; this keeps
+ * the timeline scannable and the detail one tap away.
  *
  * Opening and closing animate the height on the default spring, from
  * wherever it is right now — tap again mid-way and it turns around without
@@ -72,6 +72,9 @@ export function TimelineDetails({
   // the server's guess (foldHint) decides, so the first paint already folds
   // what will stay folded.
   const [foldable, setFoldable] = useState<boolean | null>(null)
+  // Whether the fold cuts through the first block. Between two blocks there's
+  // nothing to fade out. True until measured, like the server's first paint.
+  const [cut, setCut] = useState(true)
 
   // The fold sits under the first block of the text (its opening paragraph).
   useEffect(() => {
@@ -82,11 +85,14 @@ export function TimelineDetails({
     }
 
     const measure = () => {
-      const first = body.querySelector<HTMLElement>('.rich-text > *')
-      const fold = Math.min(
-        MAX_FOLD_PX,
-        Math.max(MIN_FOLD_PX, first ? first.offsetTop + first.offsetHeight : 0),
+      const blocks = [...body.querySelectorAll<HTMLElement>('.rich-text > *')]
+      // Not a blank line left at the top: it's a line tall, and folding under
+      // it would show nothing.
+      const first = blocks.find(
+        (block) => block.textContent?.trim() || block.querySelector('img, video'),
       )
+      const firstEnd = (first && first.offsetTop + first.offsetHeight) || FALLBACK_FOLD_PX
+      const fold = Math.min(MAX_FOLD_PX, firstEnd)
 
       body.style.setProperty('--fold-height', `${fold}px`)
       const slack = window.matchMedia(WIDE_QUERY).matches ? WIDE_SLACK_PX : SLACK_PX
@@ -94,6 +100,7 @@ export function TimelineDetails({
       const isFoldable = body.scrollHeight > fold + slack
 
       setFoldable(isFoldable)
+      setCut(firstEnd > MAX_FOLD_PX)
       syncInert(body, isFoldable)
     }
 
@@ -143,7 +150,7 @@ export function TimelineDetails({
       return
     }
 
-    const fold = parseFloat(body.style.getPropertyValue('--fold-height')) || MIN_FOLD_PX
+    const fold = parseFloat(body.style.getPropertyValue('--fold-height')) || FALLBACK_FOLD_PX
     const full = body.scrollHeight
     // Turned around at speed, the spring runs on a little before it comes
     // back: never past the text, nor under the fold.
@@ -171,6 +178,7 @@ export function TimelineDetails({
   return (
     <div
       className="timeline-details"
+      data-cut={cut}
       data-expanded={expanded}
       data-foldable={foldable ?? foldHint}
     >

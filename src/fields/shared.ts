@@ -6,6 +6,17 @@ import type { CheckboxField } from 'payload'
  * config, so two collections must not point at the same one.
  */
 
+/** `validate` for a link that may stay empty: anything typed has to be a full URL. */
+export const validateOptionalUrl = (value: string | null | undefined): string | true => {
+  if (value == null || value === '') return true
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return 'Saisissez une URL valide, protocole inclus (par exemple https://exemple.com).'
+  }
+}
+
 /** Logo tint toggle, on every collection that stores a logo. */
 export const invertLogoInDarkModeField = (): CheckboxField => ({
   name: 'invertLogoInDarkMode',

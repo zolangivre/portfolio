@@ -363,6 +363,33 @@ const experiences: Experience[] = [
       description:
         'Éditeur de logiciels B2B pour la logistique portuaire, 1 284 salariés répartis sur 14 pays, coté à Euronext Amsterdam depuis 2011.',
     }),
+    products: [
+      {
+        id: 'pr1',
+        // Both at their maxLength: 40 and 90 characters.
+        name: 'Northwind Harbour Logistics Control Room',
+        logo: panoramaLogo,
+        summary:
+          'Supervision en temps réel des conteneurs, des quais et des équipes, sur 14 ports européens',
+        appStore: 'https://apps.example.com/northwind-harbour',
+        googlePlay: 'https://play.example.com/northwind-harbour',
+        website: 'https://northwind-harbour.example.com',
+      },
+      {
+        id: 'pr2',
+        name: 'Praatje',
+        logo: missing('praatje-app-icon.png'),
+        summary: 'App mobile de quartier.',
+        googlePlay: 'https://play.example.com/praatje',
+      },
+      // No break opportunity at all, and no logo.
+      {
+        id: 'pr3',
+        name: 'NorthwindSupplierOnboardingPortal',
+        summary: 'Portail fournisseurs.',
+      },
+      { id: 'pr4', name: 'é', logo: squareLogo, summary: 'B2B', website: 'https://e.example.com' },
+    ],
     description: paragraphs(
       'Refonte du tunnel de paiement (Stripe, 3-D Secure) et migration de 40 microservices vers Kubernetes.',
       'Mise en place des tests end-to-end Playwright sur la CI, réduction du temps de build de 18 à 6 minutes.',
@@ -392,7 +419,14 @@ const experiences: Experience[] = [
     employmentType: 'Stage',
     // Saved through an import at Paris midnight, not the admin's noon.
     company: company('Lizard Global', { logo: missing('lizard-global-logo.png', 64, 64) }),
-    description: paragraphs('Application React Native pour un client du secteur bancaire.'),
+    products: [{ id: 'pr5', name: 'Mesh', summary: 'Plateforme B2B', logo: null }],
+    // A one-line opener: the fold lands right under it, with nothing to fade.
+    description: paragraphs(
+      'Application React Native pour un client du secteur bancaire.',
+      'Virements, plafonds et opposition de carte, avec une synchronisation hors ligne et une reprise automatique dès le retour du réseau.',
+      'Tests de bout en bout sur iOS et Android, publication sur les deux stores et suivi des plantages après chaque mise en production.',
+      'Revue de code quotidienne avec l’équipe de Kuala Lumpur, démonstrations au client toutes les deux semaines.',
+    ),
     startDate: '2023-08-31T22:00:00.000Z',
     endDate: '2024-01-31T23:00:00.000Z',
     ...stamps,

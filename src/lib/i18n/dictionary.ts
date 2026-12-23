@@ -59,6 +59,12 @@ export interface Dictionary {
     /** The disclosure that folds a timeline entry's details on phones. */
     showDetailsLabel: string
     hideDetailsLabel: string
+    /** Names the list of products under an experience's company. */
+    productsAriaLabel: string
+    /** Links of a product; its name follows, for screen readers only. */
+    appStoreLabel: string
+    googlePlayLabel: string
+    productSiteLabel: string
   }
   education: {
     eyebrow: string
@@ -238,6 +244,10 @@ const dictionaries: Record<Locale, Dictionary> = {
       fallbackCompany: 'Entreprise',
       showDetailsLabel: 'Voir le détail',
       hideDetailsLabel: 'Masquer le détail',
+      productsAriaLabel: 'Produits sur lesquels j’ai travaillé',
+      appStoreLabel: 'App Store ↗',
+      googlePlayLabel: 'Google Play ↗',
+      productSiteLabel: 'Site web ↗',
     },
     education: {
       eyebrow: 'Formation',
@@ -408,6 +418,10 @@ const dictionaries: Record<Locale, Dictionary> = {
       fallbackCompany: 'Company',
       showDetailsLabel: 'Show details',
       hideDetailsLabel: 'Hide details',
+      productsAriaLabel: 'Products I worked on',
+      appStoreLabel: 'App Store ↗',
+      googlePlayLabel: 'Google Play ↗',
+      productSiteLabel: 'Website ↗',
     },
     education: {
       eyebrow: 'Education',
