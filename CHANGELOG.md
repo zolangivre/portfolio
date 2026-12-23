@@ -1,5 +1,72 @@
 # Changelog
 
+## [1.7.0](https://github.com/zolangivre/portfolio/compare/v1.6.0...v1.7.0) (2026-12-23)
+
+
+### Nouveautés
+
+* **experience:** show the products of an experience without a click ([567d6ed](https://github.com/zolangivre/portfolio/commit/567d6ed407c2b99900843c6c095da4a1d9b575f6))
+* **security:** report script policy violations and drop x-powered-by ([52d323b](https://github.com/zolangivre/portfolio/commit/52d323b2b5ea8598ad6dcb649697ab9cc7bbeb26))
+
+
+### Corrections
+
+* **a11y:** translate the lightbox, darken pill text and enlarge touch targets ([71d61d4](https://github.com/zolangivre/portfolio/commit/71d61d4a3a54a6cc6cbfb9a0bd971d9f6282492e))
+* **admin:** accept only web addresses in optional links ([7ff5985](https://github.com/zolangivre/portfolio/commit/7ff59852bbda93e831d8374e008ca5c6993d21bf))
+* **admin:** put a full address in the password-reset email ([8e79ccd](https://github.com/zolangivre/portfolio/commit/8e79ccd9b61ec5faf89bcf7fd49bdeebec19e5e8))
+* **contact:** cap the contact form at 10 messages per 10 minutes ([3818b48](https://github.com/zolangivre/portfolio/commit/3818b4888bdb27d3b4ac30f9a2b9468e502015b7))
+* **contact:** dim the send button while a message is on its way ([7978ebb](https://github.com/zolangivre/portfolio/commit/7978ebb5a11872fb7c149184ce6332600fb8eac2))
+* **contact:** ease the sending label and the server's error into place ([4b34516](https://github.com/zolangivre/portfolio/commit/4b34516def86a8f6d75511bd2df245019a7d42a2))
+* **contact:** keep the fields at 16px on every touch screen ([d6f8c21](https://github.com/zolangivre/portfolio/commit/d6f8c21eeaeb0bb95121cfcc86629792db667153))
+* **contact:** keep the submit button in place while a message is sent ([c2a9788](https://github.com/zolangivre/portfolio/commit/c2a97887c61d64e854c2e543aa661a1b81c81c3f))
+* **contact:** limit messages per visitor and refuse them when the count fails ([bf31af3](https://github.com/zolangivre/portfolio/commit/bf31af31df869cdce7d1ab55323fed60add7ecfc))
+* **contact:** send the notification email after the lock is released ([7f2790f](https://github.com/zolangivre/portfolio/commit/7f2790f00f9ca41d119dbf39d302c320103fd9c6))
+* **contact:** show the confirmation as the form leaves ([610f39b](https://github.com/zolangivre/portfolio/commit/610f39b07cca721506042a35311475c651024e3a))
+* **contact:** tell visitors apart by their own address behind Cloudflare ([be4d08c](https://github.com/zolangivre/portfolio/commit/be4d08cd8c84d410ded56c4355d9c7ac256c3fc1))
+* **deps:** patch cross-spawn, ws, dompurify, glob and minimatch ([7fba9d3](https://github.com/zolangivre/portfolio/commit/7fba9d31bd08bc888427f8659a2d4ddb099bc36f))
+* **journal:** bring a filtered card back without a pause ([087fa5d](https://github.com/zolangivre/portfolio/commit/087fa5dabadc8e73f3f353ea68b7757c663a025f))
+* **migrations:** let the journal migration roll back ([f9e2d28](https://github.com/zolangivre/portfolio/commit/f9e2d280693fa46534c8017c9a1549959c3a4b47))
+* **migrations:** rename the foreign key Payload 3.94.1 renames ([5534ac4](https://github.com/zolangivre/portfolio/commit/5534ac476cead88db3d2000b9304686f5e7dd7bf))
+* **nav:** keep the phone menu with the finger that is holding it ([b8f6e36](https://github.com/zolangivre/portfolio/commit/b8f6e36388bee9f6ef613fe7dbe69d04aa95f278))
+* **resilience:** drop broken media cleanly and stop layout jumps on first paint ([c77e2bd](https://github.com/zolangivre/portfolio/commit/c77e2bd52257f8faa20d1740c689537fb3b0ca52))
+* **security-sweep:** open the PR with a token that is still valid ([a26e239](https://github.com/zolangivre/portfolio/commit/a26e239c60ce62ee5605ba2623f9ed9702b2c920))
+* **security:** bound path depth and nested filters on anonymous reads ([3b2bf0f](https://github.com/zolangivre/portfolio/commit/3b2bf0fb2678267baa5a926888be53629e7ab3ad))
+* **security:** cap how many fields an anonymous read can sort by ([5500af6](https://github.com/zolangivre/portfolio/commit/5500af62eebbd4f36d5fe343744264355c376abd))
+* **security:** count every value of an anonymous filter ([4ab077b](https://github.com/zolangivre/portfolio/commit/4ab077b3022ae526e5a2c5c9b76f6354c36e8fd1))
+* **ui:** answer a tap on the press and leave no hover behind ([cfbc317](https://github.com/zolangivre/portfolio/commit/cfbc317a1b163aef1a953d529fd5d932f111c964))
+* **ui:** answer clicks during the theme reveal and page changes ([e7926f0](https://github.com/zolangivre/portfolio/commit/e7926f090c2e0553123cf97a03cce7fb6f8b5d73))
+* **ui:** ease the loose shapes back from the edge and land them on their spots ([efb0027](https://github.com/zolangivre/portfolio/commit/efb0027a1c5411f7c5fc5b75cab460c67e943da5))
+* **ui:** fade the foot of a folded experience as it opens and closes ([a889919](https://github.com/zolangivre/portfolio/commit/a889919a8c35a742ab24e98872638d62059a36ba))
+* **ui:** fit phones in landscape, notch included ([aa98b75](https://github.com/zolangivre/portfolio/commit/aa98b75391ad3bcee898dfc9fbfafb570cef63ef))
+* **ui:** give the page back when a language change is stopped ([d34603a](https://github.com/zolangivre/portfolio/commit/d34603a2b858e1b3f381ef1f7680fb01862002fd))
+* **ui:** keep long texts to a readable width, with real headings ([e82c810](https://github.com/zolangivre/portfolio/commit/e82c8109cf09c28614708ada365b1b905a3839b0))
+* **ui:** keep the scrollbar's room while the menu is open ([731b90b](https://github.com/zolangivre/portfolio/commit/731b90b4f9b163fccd9fc64b7000c61f92857f80))
+* **ui:** let the phone menu be caught and reopened while it moves ([ff43ce3](https://github.com/zolangivre/portfolio/commit/ff43ce3debd18075145aa4bf9cf44117a92013f8))
+* **ui:** match the browser's bars to the theme the visitor picks ([cd27cdd](https://github.com/zolangivre/portfolio/commit/cd27cdd648f4ca320eb7d8258d111ed080c45c5e))
+* **ui:** match the fallback fonts to each weight and letter case ([6194fd8](https://github.com/zolangivre/portfolio/commit/6194fd8450639eca105f2d95939d71aa01013ac0))
+* **ui:** open and close a long testimonial without a jump ([f49d663](https://github.com/zolangivre/portfolio/commit/f49d6630b85b0d27324b5db83e22994beae190b2))
+* **ui:** reserve the room of covers, mockups and video thumbnails ([76e1c04](https://github.com/zolangivre/portfolio/commit/76e1c0474645ecdd97c8ecd9d2374742e40648a3))
+* **ui:** turn the details of an experience around without a jump ([a1fcd6d](https://github.com/zolangivre/portfolio/commit/a1fcd6dc4c8ec5534c46bef8033b866a76ecde20))
+* **ui:** turn the gallery photo around from where it is ([1f3053f](https://github.com/zolangivre/portfolio/commit/1f3053f0c381dcd00bb5fab1715390ae341572b5))
+
+
+### Performances
+
+* **hero:** show the hero at first paint instead of after hydration ([836a982](https://github.com/zolangivre/portfolio/commit/836a982b97d97fd75a8fb1d2ca778d83f407f04a))
+* **journal:** send card models to the browser instead of whole entries ([9cd2e67](https://github.com/zolangivre/portfolio/commit/9cd2e674f29e4167867fa8822af73309bf6cfd1e))
+* **media:** serve smaller image copies and give videos a poster ([74b7362](https://github.com/zolangivre/portfolio/commit/74b7362ed7c158a67733e7ead4ac561ea511c5e3))
+
+
+### Refactorisation
+
+* **ui:** keep the language fade when the router writes the address ([ae5683c](https://github.com/zolangivre/portfolio/commit/ae5683ceead84c358c0f73b2fc32830639758ba0))
+* **ui:** tell the language change apart from other abandoned loads ([f8caa3d](https://github.com/zolangivre/portfolio/commit/f8caa3da77950e664c7b8d9eb11dc185bb2edb96))
+
+
+### Retours en arrière
+
+* **ui:** let long texts take the full width again ([7a5ee05](https://github.com/zolangivre/portfolio/commit/7a5ee052f71a9a6b39b821fc9918e0eee7a9dad3))
+
 ## [1.6.0](https://github.com/zolangivre/portfolio/compare/v1.5.2...v1.6.0) (2026-11-24)
 
 
