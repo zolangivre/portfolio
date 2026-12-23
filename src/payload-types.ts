@@ -559,6 +559,10 @@ export interface Skill {
   name: string;
   category: number | Category;
   /**
+   * Affichée en grand, en tête de la section. Choisissez-en 6 à 8.
+   */
+  featured?: boolean | null;
+  /**
    * Lien facultatif vers la documentation ou le site officiel. Rend toute la carte cliquable.
    */
   url?: string | null;
@@ -1480,6 +1484,7 @@ export interface ExperiencesSelect<T extends boolean = true> {
 export interface SkillsSelect<T extends boolean = true> {
   name?: T;
   category?: T;
+  featured?: T;
   url?: T;
   logo?: T;
   invertLogoInDarkMode?: T;

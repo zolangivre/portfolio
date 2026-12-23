@@ -11,23 +11,29 @@ type SkillCardProps = {
 export function SkillCard({ dictionary, skill }: SkillCardProps) {
   const logoUrl = getImageSrc(skill.logo)
 
+  // Icon above the name in a tile too narrow for both (a small phone, or a
+  // large text size), so that "PostgreSQL" isn't broken mid-word. The arrow
+  // only shows on hover: it takes no room where names need it.
   const content = (
     <div className="flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-col items-start gap-2 @min-[9rem]:flex-row @min-[9rem]:items-center @min-[9rem]:gap-2.5">
         {logoUrl ? (
           <SafeImage
             alt=""
-            className={`skill-card-icon h-6 w-6 shrink-0 object-contain${skill.invertLogoInDarkMode ? ' dark:invert' : ''}`}
-            height={24}
+            className={`skill-card-icon h-8 w-8 shrink-0 object-contain${skill.invertLogoInDarkMode ? ' dark:invert' : ''}`}
+            height={32}
             src={logoUrl}
-            width={24}
+            width={32}
           />
         ) : null}
         <span className="min-w-0 font-medium text-fg wrap-break-word">{skill.name}</span>
       </div>
 
       {skill.url ? (
-        <span aria-hidden="true" className="skill-card-link-icon shrink-0">
+        <span
+          aria-hidden="true"
+          className="skill-card-link-icon hidden shrink-0 @min-[13rem]:block"
+        >
           <svg
             fill="none"
             height="14"

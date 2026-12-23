@@ -1958,18 +1958,10 @@
     margin-bottom: 2rem;
   }
 
-  .project-grid,
-  .skills-grid {
+  .project-grid {
     display: grid;
     gap: 1.1rem;
     grid-template-columns: 1fr;
-  }
-
-  .skill-group {
-    background: var(--glass-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-group);
-    box-shadow: var(--glass-edge), var(--shadow-rest);
   }
 
   /*
@@ -2154,11 +2146,50 @@
     }
   }
 
+  /* The skills that aren't featured, by category: one panel with a row per
+   category (its name, then its chips), or on phones a shelf where each
+   category is a card of its own. */
   .skill-group {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
     padding: 1.25rem;
+  }
+
+  .skill-group h3 {
+    margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 719px) {
+    .skill-group {
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-group);
+      box-shadow: var(--glass-edge), var(--shadow-rest);
+    }
+  }
+
+  @media (min-width: 720px) {
+    .skill-groups {
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-group);
+      box-shadow: var(--glass-edge), var(--shadow-rest);
+    }
+
+    .skill-group {
+      align-items: center;
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      padding: 1rem 1.5rem;
+    }
+
+    .skill-group + .skill-group {
+      border-top: 1px solid var(--border);
+    }
+
+    .skill-group h3 {
+      margin-bottom: 0;
+      overflow-wrap: break-word;
+    }
   }
 
   /* Moves like the grid cards (.card-lift): same 3px lift, duration and
@@ -2171,6 +2202,8 @@
     flex-direction: column;
     gap: 0.5rem;
     height: 100%;
+    /* As tall as its row: a one-line name stays centred beside a longer one. */
+    justify-content: center;
     padding: 1rem;
     position: relative;
     transition:
@@ -2204,6 +2237,15 @@
     pointer-events: none;
     position: absolute;
     transition: opacity var(--duration-ui) var(--ease-out-premium);
+  }
+
+  /* A narrow tile (two to a row on a phone, four on a tablet) keeps its room
+   for the name. Measured on the tile's own container (SkillsSection.tsx). */
+  @container (max-width: 13rem) {
+    .skill-card {
+      font-size: 0.875rem;
+      padding: 0.65rem 0.75rem;
+    }
   }
 
   .skill-card-icon {
@@ -2577,16 +2619,10 @@
       margin-top: -0.5rem;
     }
 
-    /* Skill categories hold anything from two tiles to ten: each card keeps
+    /* Skill categories hold anything from one chip to a dozen: each card keeps
      its own height instead of all stretching to the tallest. */
-    .skills-grid.shelf {
+    .skill-groups.shelf {
       align-items: flex-start;
-    }
-
-    /* Two compact tiles to a row inside a category card. */
-    .shelf .skill-card {
-      font-size: 0.875rem;
-      padding: 0.65rem 0.75rem;
     }
   }
 
@@ -2818,8 +2854,7 @@
   }
 
   @media (min-width: 720px) {
-    .project-grid,
-    .skills-grid {
+    .project-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }

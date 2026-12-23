@@ -77,6 +77,8 @@ export interface Dictionary {
     eyebrow: string
     title: string
     description: string
+    /** Above the featured skills, before the others by category. */
+    featuredTitle: string
     emptyState: string
     visitAriaLabelSuffix: string
     /** The dots under the swipeable skill categories on phones. */
@@ -261,6 +263,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       title: 'Compétences',
       description:
         'Une palette d’outils affûtée pour le développement produit moderne, du frontend au delivery.',
+      featuredTitle: 'Mes technos principales',
       emptyState: 'Aucune compétence n’a encore été publiée.',
       visitAriaLabelSuffix: '(ouvre un nouvel onglet)',
       shelfNavLabel: 'Aller à une catégorie',
@@ -435,6 +438,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       title: 'Skills',
       description:
         'A toolkit refined for modern product development across frontend, backend, and delivery.',
+      featuredTitle: 'My main stack',
       emptyState: 'No skills have been published yet.',
       visitAriaLabelSuffix: '(opens in a new tab)',
       shelfNavLabel: 'Jump to a category',
