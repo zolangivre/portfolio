@@ -62,15 +62,14 @@ export async function loginAsEditor(request: APIRequestContext) {
   }
 }
 
-/** An experience long enough to fold at every width; resolves to what removes it. */
-export async function longExperience(request: APIRequestContext) {
+/** A published experience with this description; resolves to what removes it. */
+export async function experienceWith(request: APIRequestContext, description: string) {
   const admin = await loginAsEditor(request)
-  const paragraph = 'E2E experience, told at length. '.repeat(20)
   const company = await admin.create('companies', { name: 'E2E company' })
   const experience = await admin.create('experiences', {
     _status: 'published',
     company: company.id,
-    description: textToLexicalParagraphs(Array(8).fill(paragraph).join('\n\n')),
+    description: textToLexicalParagraphs(description),
     position: 'E2E position',
     startDate: '2025-01-01T00:00:00.000Z',
   })
@@ -79,6 +78,13 @@ export async function longExperience(request: APIRequestContext) {
     await admin.remove('experiences', experience.id)
     await admin.remove('companies', company.id)
   }
+}
+
+/** An experience long enough to fold at every width; resolves to what removes it. */
+export function longExperience(request: APIRequestContext) {
+  const paragraph = 'E2E experience, told at length. '.repeat(20)
+
+  return experienceWith(request, Array(8).fill(paragraph).join('\n\n'))
 }
 
 /** A testimonial cut at six lines at every width; resolves to what removes it. */
