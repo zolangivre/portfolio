@@ -1,42 +1,40 @@
 import { Container } from '@/components/ui/Container'
+import { Reveal } from '@/components/ui/Reveal'
+import { SectionHeader } from '@/components/ui/SectionHeader'
 import type { Dictionary } from '@/lib/i18n/dictionary'
-import { compareOrderKeys } from '@/lib/order'
+import type { Locale } from '@/lib/locale'
 import type { SectionCopy } from '@/lib/sectionCopy'
-import type { Category, Skill } from '@/payload-types'
+import { groupByCategory, groupSkills } from '@/lib/skillGroups'
+import { toSkillItems } from '@/lib/skillItems'
+import type { Project, SectionsContent, Skill } from '@/payload-types'
 
-import { SkillCard } from '../cards/SkillCard'
-import { RevealGroup } from '../ui/RevealGroup'
-import { Shelf } from '../ui/Shelf'
-import { SectionHeader } from '../ui/SectionHeader'
+import { SkillChips } from '../skills/SkillChips'
+import { SkillConstellation } from '../skills/SkillConstellation'
+import { SkillDeck } from '../skills/SkillDeck'
+import { SkillsClassic } from '../skills/SkillsClassic'
+import { SkillTatami } from '../skills/SkillTatami'
+import { SkillTiles } from '../skills/SkillTiles'
+
+export type SkillsLayout = NonNullable<NonNullable<SectionsContent['skills']>['layout']>
 
 type SkillsSectionProps = {
   content: SectionCopy
   dictionary: Dictionary
+  layout?: SkillsLayout | null
+  locale: Locale
+  /** What the moving layouts link the skills to. */
+  projects: Project[]
   skills: Skill[]
 }
 
-type SkillGroup = {
-  category: Category | null
-  skills: Skill[]
-}
-
-export function SkillsSection({ content, dictionary, skills }: SkillsSectionProps) {
-  const groupsById = new Map<number | string, SkillGroup>()
-
-  for (const skill of skills) {
-    const category = typeof skill.category === 'object' && skill.category ? skill.category : null
-    const key = category?.id ?? 'uncategorized'
-    const group = groupsById.get(key) ?? { category, skills: [] }
-    group.skills.push(skill)
-    groupsById.set(key, group)
-  }
-
-  const skillGroups = Array.from(groupsById.values()).sort(
-    (a, b) =>
-      compareOrderKeys(a.category?._order, b.category?._order) ||
-      (a.category?.name ?? '').localeCompare(b.category?.name ?? ''),
-  )
-
+export function SkillsSection({
+  content,
+  dictionary,
+  layout,
+  locale,
+  projects,
+  skills,
+}: SkillsSectionProps) {
   return (
     <section aria-labelledby="skills-title" className="content-section" id="skills">
       <Container>
@@ -47,40 +45,91 @@ export function SkillsSection({ content, dictionary, skills }: SkillsSectionProp
           title={content.title}
         />
 
-        {skills.length > 0 ? (
-          // A grid from 720px; on phones, a row of categories to swipe through.
-          <Shelf
-            navLabel={dictionary.skills.shelfNavLabel}
-            titles={skillGroups.map(({ category }) => category?.name ?? dictionary.skills.eyebrow)}
-          >
-            <RevealGroup amount={0.01} className="skills-grid shelf">
-              {skillGroups.map(({ category, skills: categorySkills }) => (
-                <article className="skill-group @container" key={category?.id ?? 'uncategorized'}>
-                  <h3 className="text-fg">{category?.name ?? dictionary.skills.eyebrow}</h3>
-                  {/* Two tiles to a row only where the longest names
-                      ("TailwindCSS", "PostgreSQL") fit beside their icon and
-                      the link arrow without breaking mid-word: 24rem of
-                      card. A phone, a tablet's half-width card or a large
-                      text size gets one. Measured on the card, so it holds
-                      in the phone shelf and the desktop grid alike. */}
-                  <ul className="mt-4 grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
-                    {/* No idle bobbing: a few dozen tiles drifting on a 5s loop
-                      (0.2 Hz, the rate most likely to unsettle) pulled at the
-                      eye while reading. They still answer the pointer. */}
-                    {categorySkills.map((skill) => (
-                      <li className="block" key={skill.id}>
-                        <SkillCard dictionary={dictionary} skill={skill} />
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </RevealGroup>
-          </Shelf>
-        ) : (
+        {skills.length === 0 ? (
           <p className="empty-state">{dictionary.skills.emptyState}</p>
+        ) : !layout || layout === 'classic' ? (
+          <SkillsClassic dictionary={dictionary} groups={groupByCategory(skills)} />
+        ) : (
+          <FeaturedSkills
+            dictionary={dictionary}
+            layout={layout}
+            locale={locale}
+            projects={projects}
+            skills={skills}
+          />
         )}
       </Container>
     </section>
+  )
+}
+
+/**
+ * Every layout but the default one: the featured skills in the spotlight, then
+ * the others as chips. The chips stay whatever moves above them, so that the
+ * whole list can be read at a glance.
+ */
+function FeaturedSkills({
+  dictionary,
+  layout,
+  locale,
+  projects,
+  skills,
+}: Omit<SkillsSectionProps, 'content' | 'layout'> & { layout: SkillsLayout }) {
+  const { featured, groups } = groupSkills(skills)
+  const items = toSkillItems(skills, projects, {
+    fallbackCategory: dictionary.skills.eyebrow,
+    locale,
+  })
+  // Only what each one shows: these labels go to the browser.
+  const {
+    allCategoriesLabel,
+    cardsHint,
+    constellationHint,
+    featuredTitle,
+    filterAriaLabel,
+    nextCardLabel,
+    previousCardLabel,
+    projectsLabel,
+    tatamiHint,
+    usedInLabel,
+  } = dictionary.skills
+  const moving =
+    layout === 'tatami' ? (
+      <SkillTatami
+        items={items}
+        labels={{ allCategoriesLabel, filterAriaLabel, tatamiHint, usedInLabel }}
+      />
+    ) : layout === 'cards' && featured.length > 0 ? (
+      <SkillDeck
+        items={items.filter((item) => item.featured)}
+        labels={{ cardsHint, nextCardLabel, previousCardLabel, usedInLabel }}
+      />
+    ) : null
+  const tiles =
+    featured.length > 0 ? (
+      <>
+        <h3 className="mb-4 text-fg">{featuredTitle}</h3>
+        <SkillTiles dictionary={dictionary} skills={featured} />
+      </>
+    ) : null
+
+  return (
+    <>
+      {layout === 'constellation' ? (
+        <Reveal className="mb-8">
+          <SkillConstellation
+            items={items}
+            labels={{ constellationHint, projectsLabel, usedInLabel }}
+          />
+        </Reveal>
+      ) : moving || tiles ? (
+        <Reveal className="mb-8 last:mb-0">
+          {moving}
+          {/* In place of a moving layout under reduced motion (styles.css). */}
+          {moving ? <div className="skills-still">{tiles}</div> : tiles}
+        </Reveal>
+      ) : null}
+      {groups.length > 0 ? <SkillChips dictionary={dictionary} groups={groups} /> : null}
+    </>
   )
 }

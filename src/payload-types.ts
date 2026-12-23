@@ -559,6 +559,10 @@ export interface Skill {
   name: string;
   category: number | Category;
   /**
+   * Mise en avant dans la section, sauf avec l’affichage « Tuiles par catégorie ». Choisissez-en 6 à 8.
+   */
+  featured?: boolean | null;
+  /**
    * Lien facultatif vers la documentation ou le site officiel. Rend toute la carte cliquable.
    */
   url?: string | null;
@@ -1480,6 +1484,7 @@ export interface ExperiencesSelect<T extends boolean = true> {
 export interface SkillsSelect<T extends boolean = true> {
   name?: T;
   category?: T;
+  featured?: T;
   url?: T;
   logo?: T;
   invertLogoInDarkMode?: T;
@@ -2356,6 +2361,10 @@ export interface SectionsContent {
     } | null;
   };
   skills: {
+    /**
+     * Tous sauf le premier mettent en avant les compétences cochées « Compétence principale » : cochez-en 6 à 8. Les animations sont automatiquement réduites pour les personnes qui le demandent.
+     */
+    layout?: ('classic' | 'featured' | 'tatami' | 'constellation' | 'cards') | null;
     eyebrow?: string | null;
     title: string;
     description?: {
@@ -2630,6 +2639,7 @@ export interface SectionsContentSelect<T extends boolean = true> {
   skills?:
     | T
     | {
+        layout?: T;
         eyebrow?: T;
         title?: T;
         description?: T;

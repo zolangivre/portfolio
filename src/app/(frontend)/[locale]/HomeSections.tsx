@@ -114,6 +114,10 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
           <SkillsSection
             content={resolveSectionCopy(sectionsContent?.skills, dictionary.skills)}
             dictionary={dictionary}
+            layout={sectionsContent?.skills?.layout}
+            locale={locale}
+            // Hidden, the projects have no page to link to.
+            projects={sections?.projects !== false ? projects : []}
             skills={skills}
           />
         </Reveal>

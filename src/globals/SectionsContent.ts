@@ -95,12 +95,46 @@ export const SectionsContent: GlobalConfig = {
       name: 'skills',
       type: 'group',
       label: sectionLabels.skills,
-      fields: sectionIntroFields({
-        eyebrow: 'Capabilities',
-        title: 'Skills',
-        description:
-          'A toolkit refined for modern product development across frontend, backend, and delivery.',
-      }),
+      fields: [
+        {
+          name: 'layout',
+          type: 'select',
+          label: 'Affichage',
+          defaultValue: 'classic',
+          options: [
+            {
+              label: 'Tuiles par catégorie (l’affichage normal)',
+              value: 'classic',
+            },
+            {
+              label: 'Principales en grand, le reste en pastilles',
+              value: 'featured',
+            },
+            {
+              label: 'Tatami (des galets qui tombent, à attraper et à lancer)',
+              value: 'tatami',
+            },
+            {
+              label: 'Constellation (des bulles reliées aux projets)',
+              value: 'constellation',
+            },
+            {
+              label: 'Paquet de cartes (les principales, à faire défiler)',
+              value: 'cards',
+            },
+          ],
+          admin: {
+            description:
+              'Tous sauf le premier mettent en avant les compétences cochées « Compétence principale » : cochez-en 6 à 8. Les animations sont automatiquement réduites pour les personnes qui le demandent.',
+          },
+        },
+        ...sectionIntroFields({
+          eyebrow: 'Capabilities',
+          title: 'Skills',
+          description:
+            'A toolkit refined for modern product development across frontend, backend, and delivery.',
+        }),
+      ],
     },
     {
       name: 'testimonials',

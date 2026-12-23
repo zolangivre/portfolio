@@ -2276,6 +2276,459 @@
     }
   }
 
+  /* The featured skills, as larger tiles (SkillTiles.tsx). As tall as its row,
+   a one-line name stays centred beside a longer one. */
+  .skill-tiles .skill-card {
+    justify-content: center;
+  }
+
+  /* A narrow tile (two to a row on a phone, four on a tablet) keeps its room
+   for the name. Measured on the tile's own container. */
+  @container (max-width: 13rem) {
+    .skill-tiles .skill-card {
+      font-size: 0.875rem;
+      padding: 0.65rem 0.75rem;
+    }
+  }
+
+  /* The other skills, by category (SkillChips.tsx): one panel with a row per
+   category (its name, then its chips), or on phones a shelf where each
+   category is a card of its own. */
+  .skill-row {
+    padding: 1.25rem;
+  }
+
+  .skill-row h3 {
+    margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 719px) {
+    .skill-row {
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-group);
+      box-shadow: var(--glass-edge), var(--shadow-rest);
+    }
+  }
+
+  @media (min-width: 720px) {
+    .skill-rows {
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-group);
+      box-shadow: var(--glass-edge), var(--shadow-rest);
+    }
+
+    .skill-row {
+      align-items: center;
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      padding: 1rem 1.5rem;
+    }
+
+    .skill-row + .skill-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .skill-row h3 {
+      margin-bottom: 0;
+      overflow-wrap: break-word;
+    }
+  }
+
+  /*
+ * The moving layouts of the skills (SkillTatami, SkillConstellation and
+ * SkillDeck), one of which can be picked in the CMS. Where they move comes
+ * from JS; here are the pieces, and the still tiles that replace the tatami
+ * and the deck under reduced motion or if the physics fail to load.
+ */
+  .skills-still,
+  .skills-moving[data-failed] {
+    display: none;
+  }
+
+  .skills-moving[data-failed] + .skills-still {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skills-moving {
+      display: none;
+    }
+
+    .skills-still {
+      display: block;
+    }
+  }
+
+  .skills-moving .category-filter {
+    margin-bottom: 1rem;
+  }
+
+  /* Nine categories would take four rows on a phone: one row to swipe. */
+  @media (max-width: 719px) {
+    .skills-moving .category-filter {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      padding: 0.25rem var(--gutter-right) 0.25rem var(--gutter-left);
+      scrollbar-width: none;
+    }
+
+    .skills-moving .category-filter-item {
+      flex: none;
+    }
+  }
+
+  .skill-stage {
+    background: var(--glass-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-edge), var(--shadow-rest);
+    position: relative;
+  }
+
+  .skill-caption {
+    color: var(--fg-muted);
+    margin: 0.75rem 0 0;
+    min-height: 3.3em;
+  }
+
+  /* Pieces shared by the tatami and the constellation: the featured skills are
+   tinted with the accent, the others neutral. */
+  .skill-pebble-skin,
+  .skill-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+  }
+
+  .skill-pebble[data-featured='true'] .skill-pebble-skin,
+  .skill-bubble[data-featured='true'] {
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg-elevated));
+    border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+
+  .skill-tatami {
+    container-type: inline-size;
+    cursor: default;
+    height: clamp(430px, 42vw, 500px);
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .skill-tatami[data-grabbing] {
+    cursor: grabbing;
+  }
+
+  .skill-pebble {
+    --pebble: 60px;
+
+    cursor: grab;
+    display: grid;
+    height: var(--pebble);
+    left: 0;
+    place-items: center;
+    position: absolute;
+    top: 0;
+    /* Above the panel until the first frame places it. */
+    transform: translateY(-100vh);
+    transition: opacity var(--duration-ui) ease;
+    width: var(--pebble);
+    -webkit-touch-callout: none;
+  }
+
+  .skill-pebble[data-featured='true'] {
+    --pebble: 124px;
+  }
+
+  @container (max-width: 600px) {
+    .skill-pebble {
+      --pebble: 40px;
+    }
+
+    .skill-pebble[data-featured='true'] {
+      --pebble: 82px;
+    }
+  }
+
+  .skill-tatami[data-grabbing] .skill-pebble {
+    cursor: grabbing;
+  }
+
+  .skill-pebble[data-picked='false'] {
+    opacity: 0.28;
+  }
+
+  .skill-pebble-skin {
+    inset: 0;
+    position: absolute;
+    transition: background-color var(--duration-ui) ease;
+  }
+
+  .skill-pebble[data-picked='true'] .skill-pebble-skin {
+    background: color-mix(in srgb, var(--accent) 28%, var(--bg-elevated));
+  }
+
+  .skill-pebble-face {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    font-size: calc(var(--pebble) * 0.11);
+    font-weight: 600;
+    gap: 0.2em;
+    line-height: 1.1;
+    position: relative;
+    text-align: center;
+  }
+
+  /* A pebble without a logo shows its name, in the smallest size that fits. */
+  .skill-pebble:not([data-featured='true']) .skill-pebble-face {
+    font-size: calc(var(--pebble) * 0.18);
+    padding: 0.4em;
+  }
+
+  .skill-pebble-logo {
+    height: calc(var(--pebble) * 0.52);
+    width: calc(var(--pebble) * 0.52);
+  }
+
+  .skill-pebble[data-featured='true'] .skill-pebble-logo {
+    height: calc(var(--pebble) * 0.36);
+    width: calc(var(--pebble) * 0.36);
+  }
+
+  .skill-sky {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.25rem 0.75rem;
+  }
+
+  .skill-sky-field {
+    min-height: var(--sky-phone);
+    position: relative;
+  }
+
+  .skill-sky-label {
+    color: var(--fg-muted);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .skill-bubble {
+    align-content: center;
+    border-radius: 50%;
+    color: var(--fg);
+    cursor: pointer;
+    display: grid;
+    /* From the bubble's size, set inline: ten letters fit on a line. */
+    font-size: calc(var(--bubble) * 0.13);
+    font-weight: 600;
+    gap: 0.15rem;
+    height: var(--bubble);
+    justify-items: center;
+    line-height: 1.1;
+    overflow: hidden;
+    padding: 0 0.5em;
+    position: absolute;
+    touch-action: manipulation;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      opacity var(--duration-ui) ease;
+    width: var(--bubble);
+  }
+
+  /* A small one only shows its name when it has no logo. */
+  .skill-bubble:not([data-featured='true']) {
+    font-size: calc(var(--bubble) * 0.2);
+    padding: 0 0.2em;
+  }
+
+  .skill-bubble-logo {
+    height: calc(var(--bubble) * 0.53);
+    width: calc(var(--bubble) * 0.53);
+  }
+
+  .skill-bubble[data-featured='true'] .skill-bubble-logo {
+    height: calc(var(--bubble) * 0.42);
+    width: calc(var(--bubble) * 0.42);
+  }
+
+  .skill-sky[data-active='true'] :is(.skill-bubble, .skill-sky-project)[data-lit='false'] {
+    opacity: 0.3;
+  }
+
+  .skill-sky :is(.skill-bubble, .skill-sky-project)[data-lit='true'] {
+    background: color-mix(in srgb, var(--accent) 22%, var(--bg-elevated));
+    border-color: var(--accent);
+    z-index: 2;
+  }
+
+  .skill-sky-projects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .skill-sky-project {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--fg);
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    text-align: left;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      opacity var(--duration-ui) ease,
+      scale var(--duration-ui) var(--ease-bounce);
+  }
+
+  .skill-sky-project:active {
+    scale: 0.96;
+    transition-duration: 100ms;
+  }
+
+  /* From the bubbles to the projects beside them: on phones the projects are
+   underneath, and the caption names them. */
+  .skill-sky-links {
+    display: none;
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+    z-index: 1;
+  }
+
+  .skill-sky-links path {
+    animation: skill-link-draw var(--duration-base) var(--ease-out-premium) both;
+    fill: none;
+    stroke: var(--accent);
+    stroke-dasharray: 1;
+    stroke-linecap: round;
+    stroke-width: 2.5;
+  }
+
+  @keyframes skill-link-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skill-sky-links path {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 719px) {
+    /* Stays in sight while the bubbles it speaks of are on screen. */
+    .skill-sky + .skill-caption[data-picked='true'] {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inset);
+      bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+      box-shadow: var(--shadow-raised);
+      min-height: 0;
+      padding: 0.75rem 1rem;
+      position: sticky;
+      z-index: 3;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .skill-sky {
+      padding: 1.6rem 1.4rem;
+    }
+
+    .skill-sky:has(.skill-sky-projects) {
+      grid-template-columns: minmax(0, 1fr) 14rem;
+    }
+
+    .skill-sky-field {
+      min-height: var(--sky-desktop);
+    }
+
+    .skill-sky-links {
+      display: block;
+    }
+
+    .skill-sky-projects {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: center;
+    }
+  }
+
+  .skill-deck {
+    height: 430px;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .skill-playing-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-rest);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    height: 310px;
+    left: 50%;
+    margin: -163px 0 0 -115px;
+    padding: 1.35rem;
+    position: absolute;
+    top: 50%;
+    /* Out of sight until they are dealt. */
+    visibility: hidden;
+    width: 230px;
+  }
+
+  .skill-deck[data-dealt] .skill-playing-card {
+    visibility: visible;
+  }
+
+  .skill-playing-card[data-top='true'] {
+    cursor: grab;
+  }
+
+  .skill-playing-card[data-top='true']:active {
+    cursor: grabbing;
+  }
+
+  .skill-playing-card-art {
+    background: var(--accent-soft);
+    border-radius: var(--radius-inset);
+    display: grid;
+    flex: 1;
+    margin-bottom: 1rem;
+    place-items: center;
+  }
+
   /*
  * Timeline (Experience/Education): a single left-aligned rail at every
  * width, with `.timeline-row` entries stacked full-width beside it — no
@@ -2580,6 +3033,10 @@
     /* Skill categories hold anything from two tiles to ten: each card keeps
      its own height instead of all stretching to the tallest. */
     .skills-grid.shelf {
+      align-items: flex-start;
+    }
+
+    .skill-rows.shelf {
       align-items: flex-start;
     }
 
