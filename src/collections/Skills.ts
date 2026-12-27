@@ -20,7 +20,7 @@ export const Skills: CollectionConfig = {
     groupBy: true,
     group: adminGroups.taxonomy,
     description: 'Compétences regroupées par catégorie, affichées dans la section compétences.',
-    defaultColumns: ['logo', 'name', 'category', 'url'],
+    defaultColumns: ['logo', 'name', 'category', 'featured', 'url'],
     useAsTitle: 'name',
   },
   access: {
@@ -47,6 +47,16 @@ export const Skills: CollectionConfig = {
       required: true,
       filterOptions: {
         group: { equals: 'tech' },
+      },
+    },
+    {
+      name: 'featured',
+      type: 'checkbox',
+      label: 'Compétence principale',
+      defaultValue: false,
+      admin: {
+        description:
+          'Mise en avant dans la section, sauf avec l’affichage « Tuiles par catégorie ». Choisissez-en 6 à 8.',
       },
     },
     {

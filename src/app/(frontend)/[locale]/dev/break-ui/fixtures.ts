@@ -504,6 +504,7 @@ function skill(name: string, cat: Skill['category'], extra: Partial<Skill> = {})
 
 const skills: Skill[] = [
   skill('GitHub Actions', skillCategories.long, {
+    featured: true,
     url: 'https://github.example.com/features/actions',
     logo: squareLogo,
   }),
@@ -511,9 +512,14 @@ const skills: Skill[] = [
     logo: squareLogo,
     url: 'https://elastic.example.com',
   }),
-  skill('Kubernetes', skillCategories.long),
+  skill('Kubernetes', skillCategories.long, { featured: true }),
   skill('Docker Compose', skillCategories.long, { logo: missing('docker-compose.svg', 64, 64) }),
-  skill('Claude', skillCategories.one, { url: 'https://claude.example.com', logo: darkOnlyLogo }),
+  // The only skill of its category: featured, it leaves no group behind.
+  skill('Claude', skillCategories.one, {
+    featured: true,
+    url: 'https://claude.example.com',
+    logo: darkOnlyLogo,
+  }),
   ...[
     'React',
     'React Native',
@@ -529,8 +535,17 @@ const skills: Skill[] = [
     'Vite',
     'Figma',
     'Accessibilité (WCAG 2.2)',
-  ].map((name) => skill(name, skillCategories.many, { logo: squareLogo })),
+  ].map((name) =>
+    skill(name, skillCategories.many, { featured: name === 'React Native', logo: squareLogo }),
+  ),
+  // About as long as the field allows (32 characters), as a tile then as a chip.
+  skill('Amazon Elastic Kubernetes (EKS)', skillCategories.long, { featured: true }),
+  skill('InfrastructureAsCodeTerraformCDK', skillCategories.long, {
+    logo: panoramaLogo,
+    url: 'https://terraform.example.com',
+  }),
   skill('MongoDB / Mongoose', skillCategories.noOrder, {
+    featured: true,
     logo: squareLogo,
     url: 'https://mongo.example.com',
   }),
