@@ -328,8 +328,8 @@ html {
     view-transition-name: none;
   }
 
-  /* Previous / next between projects or journal entries (AdjacentNav):
-     the page you leave slips out one way and the next comes in from the
+  /* Previous / next between projects or journal entries (AdjacentNav),
+     to a list and back, up from a project (pageTransitions.ts): the page you leave slips out one way and the next comes in from the
      other, a short distance — enough to say "onward" or "back", not a
      whole-screen slide to track. The old one leaves quickly; the new one
      settles on the default spring. */
@@ -418,6 +418,9 @@ html {
   ::view-transition-group(.media-morph) {
     animation-duration: var(--duration-spring-move);
     animation-timing-function: var(--ease-spring-move);
+    /* The browser stacks what only the new page has on top: sliding in, that
+       page would cover the image on its way, then the header. */
+    z-index: 1;
   }
 
   ::view-transition-old(.media-morph),
@@ -459,11 +462,17 @@ html {
    */
   ::view-transition-group(site-header) {
     animation: none;
+    z-index: 2;
   }
 
-  ::view-transition-old(site-header),
   ::view-transition-new(site-header) {
     animation: none;
     mix-blend-mode: normal;
+  }
+
+  /* The pane is see-through: left under the new one, the old underline would
+     show beside it until the end. */
+  ::view-transition-old(site-header) {
+    display: none;
   }
 }

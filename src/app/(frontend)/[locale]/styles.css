@@ -1236,6 +1236,61 @@
     }
   }
 
+  /* A page that takes its time (LinkPending inside the link that was
+   followed): a small bar runs along the top of the window. Only past 150ms,
+   or it would flash on every click. */
+  .link-pending {
+    display: none;
+  }
+
+  .route-progress {
+    height: 3px;
+    inset: 0 0 auto;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    position: fixed;
+    transition: opacity var(--duration-fast) ease;
+    z-index: var(--z-progress);
+  }
+
+  .route-progress::before {
+    background: var(--accent);
+    border-radius: 999px;
+    content: '';
+    inset: 0;
+    position: absolute;
+    transform: translateX(-100%);
+    width: 40%;
+  }
+
+  body:has(.link-pending[data-pending]) .route-progress {
+    opacity: 1;
+    transition-delay: 150ms;
+  }
+
+  body:has(.link-pending[data-pending]) .route-progress::before {
+    animation: route-progress 1.2s var(--ease-in-out-premium) infinite;
+  }
+
+  @keyframes route-progress {
+    to {
+      transform: translateX(250%);
+    }
+  }
+
+  /* Still says it's loading, without the travel. */
+  @media (prefers-reduced-motion: reduce) {
+    .route-progress::before {
+      transform: none;
+      width: 100%;
+    }
+
+    body:has(.link-pending[data-pending]) .route-progress::before {
+      animation: none;
+    }
+  }
+
   .link-underline {
     position: relative;
     transition: color var(--duration-fast) ease;

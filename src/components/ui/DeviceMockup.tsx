@@ -14,6 +14,7 @@ import {
 } from '@/lib/media'
 import { SafeImage } from '@/components/ui/SafeImage'
 import type { MediaRelation } from '@/lib/media'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 
 export type MockupFrame = 'phone' | 'desktop' | 'custom'
 
@@ -419,7 +420,7 @@ export function DeviceMockup({
       }
     >
       {transitionName ? (
-        <ViewTransition default="none" name={transitionName} share="media-morph">
+        <ViewTransition default="none" name={transitionName} share={MEDIA_SHARE}>
           {device}
         </ViewTransition>
       ) : (

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { ViewTransition } from 'react'
 
 import { AdjacentNav } from '@/components/ui/AdjacentNav'
 import { AnimatedTitle } from '@/components/ui/AnimatedTitle'
+import { BackLink } from '@/components/ui/BackLink'
 import { buttonClassName } from '@/components/ui/Button'
 import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { Container } from '@/components/ui/Container'
@@ -14,6 +14,7 @@ import { MediaGallery } from '@/components/ui/MediaGallery'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/Reveal'
 import { RichText } from '@/components/ui/RichText'
 import { getAdjacentBySlug } from '@/lib/adjacent'
@@ -29,6 +30,7 @@ import {
   isVideo,
   placeholderProps,
 } from '@/lib/media'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 import {
   getAllProjects,
   getGlobalSettings,
@@ -181,14 +183,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
   }
 
   return (
-    // Previous/next slide the page in the direction of travel (the
-    // links carry nav-back / nav-forward); any other way in keeps the
-    // usual cross-fade.
-    <ViewTransition
-      default="none"
-      enter={{ 'nav-back': 'nav-back', 'nav-forward': 'nav-forward', default: 'none' }}
-      exit={{ 'nav-back': 'nav-back', 'nav-forward': 'nav-forward', default: 'none' }}
-    >
+    <PageTransition>
       <article className="content-section">
         <JsonLd
           data={projectJsonLd({
@@ -211,16 +206,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
             {/* On phones the logo can't share the title's line — the column
               is too narrow — so it takes the free end of this one. */}
             <div className="flex items-center justify-between gap-4">
-              <Link
-                className="link-underline text-sm font-medium text-fg-muted transition hover:text-accent"
-                // Back to this project's own card, not the top of the list (the
-                // homepage only has the featured ones):
-                // the device morphs back into it, and a card far down the grid
-                // isn't left off-screen.
-                href={`/${locale}/projects#project-${project.slug}`}
-              >
-                {dictionary.projects.backLabel}
-              </Link>
+              <BackLink
+                // Back to this one's own card, not the top of the page: the image
+                // morphs back into it, and a card far down isn't left off-screen.
+                cardId={`project-${project.slug}`}
+                home={{ href: `/${locale}#projects`, label: dictionary.nav.backHomeLabel }}
+                list={{
+                  href: `/${locale}/projects#project-${project.slug}`,
+                  label: dictionary.projects.backLabel,
+                }}
+              />
               {mockupFrame && mockupUrl ? (
                 <span className="sm:hidden">
                   <ProjectLogo
@@ -307,7 +302,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
             <ViewTransition
               default="none"
               name={`project-media-${project.slug}`}
-              share="media-morph"
+              share={MEDIA_SHARE}
             >
               <div className="relative mt-8 aspect-video overflow-hidden rounded-card bg-surface">
                 {/* The card's cover morphs into this one, from a smaller copy:
@@ -403,6 +398,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
           ) : null}
         </Container>
       </article>
-    </ViewTransition>
+    </PageTransition>
   )
 }

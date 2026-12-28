@@ -4,11 +4,13 @@ import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
+import { SECTION_FORWARD } from '@/lib/motion/pageTransitions'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Project } from '@/payload-types'
 
 import { ProjectCard } from '../cards/ProjectCard'
 import { Shelf } from '../ui/Shelf'
+import { LinkPending } from '../ui/LinkPending'
 import { RevealGroup } from '../ui/RevealGroup'
 import { SectionHeader } from '../ui/SectionHeader'
 
@@ -76,8 +78,13 @@ export function ProjectsSection({ content, dictionary, locale, projects }: Proje
               )}
             </Shelf>
 
-            <Link className={buttonClassName('secondary', 'mt-8')} href={`/${locale}/projects`}>
+            <Link
+              className={buttonClassName('secondary', 'mt-8')}
+              href={`/${locale}/projects`}
+              transitionTypes={SECTION_FORWARD}
+            >
               {dictionary.projects.viewAllLabel}
+              <LinkPending />
             </Link>
           </>
         ) : (

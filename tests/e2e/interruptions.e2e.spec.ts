@@ -114,6 +114,114 @@ test('a header link answers during a page change', async ({ page }) => {
   await expect(page).toHaveURL(/\/fr#contact$/)
 })
 
+for (const [name, path] of [
+  ['Voir tous les projets →', '/fr/projects'],
+  ['Voir tout le journal →', '/fr/journal'],
+] as const) {
+  test(`« ${name} » slides to a page already filled, with no card flying`, async ({ page }) => {
+    await slowTransitions(page)
+    await page.goto('/fr')
+    await page.getByRole('link', { name }).click()
+    await page.waitForFunction(
+      () => document.documentElement.matches(':active-view-transition'),
+      null,
+      { polling: 'raf' },
+    )
+    await expect(page).toHaveURL(path)
+
+    const seen = await page.evaluate(() => {
+      const names = document
+        .getAnimations()
+        .map(({ animationName, effect }: Animation & { animationName?: string }) => [
+          (effect as KeyframeEffect | null)?.pseudoElement ?? '',
+          animationName ?? '',
+        ])
+
+      return {
+        flying: names.filter(([pseudo]) => pseudo.includes('-media-')),
+        hidden: [...document.querySelectorAll('main h1, main h3')].filter(
+          (heading) => !heading.checkVisibility({ opacityProperty: true }),
+        ).length,
+        slides: names.some(([, animation]) => animation === 'vt-slide-in'),
+      }
+    })
+
+    expect(seen).toStrictEqual({ flying: [], hidden: 0, slides: true })
+  })
+}
+
+test('back on the home page, the header stays over it and the device over its card', async ({
+  page,
+}) => {
+  await slowTransitions(page)
+  await page.goto('/fr')
+  await page.locator(`#project-${projects[1].slug} a[data-card-link]`).first().click()
+  await expect(page.locator('h1').first()).toHaveText(projects[1].fr)
+  await expect(page.locator('html:active-view-transition')).toHaveCount(0)
+
+  const device = `project-media-${projects[1].slug}`
+
+  await page.getByRole('link', { name: '← Retour à l’accueil' }).click()
+  await midway(page, `::view-transition-group(${device})`, 0.1)
+
+  // What only the new page has comes last, so on top at an equal z-index.
+  const [header, media, others] = await page.evaluate((name) => {
+    const layer = (pseudo: string) =>
+      Number(getComputedStyle(document.documentElement, pseudo).zIndex) || 0
+    const slides = document
+      .getAnimations()
+      .map(({ effect }) => (effect as KeyframeEffect | null)?.pseudoElement ?? '')
+      .filter((pseudo) => pseudo.startsWith('::view-transition-new(') && !pseudo.includes(name))
+
+    return [
+      layer('::view-transition-group(site-header)'),
+      layer(`::view-transition-group(${name})`),
+      slides.map((pseudo) => layer(pseudo.replace('-new(', '-group('))),
+    ] as const
+  }, device)
+
+  expect(others.length).toBeGreaterThan(0)
+  expect(header).toBeGreaterThan(media)
+  expect(media).toBeGreaterThan(Math.max(...others))
+})
+
+test('the header answers at once while the next page is loading', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  // A slow connection, prefetches included.
+  await page.route(
+    (url) => url.pathname === '/fr/journal' && url.searchParams.has('_rsc'),
+    async (route) => {
+      await held
+      await route.continue()
+    },
+  )
+  await page.goto('/fr/projects')
+
+  const link = page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: 'Journal' })
+  const offset = () =>
+    link.evaluate((element) => {
+      const line = document.querySelector('.site-nav-indicator')!.getBoundingClientRect()
+
+      return Math.abs(line.left - element.getBoundingClientRect().left)
+    })
+
+  await link.click()
+  await expect.poll(offset).toBeLessThan(2)
+  await expect(page.locator('.route-progress')).toHaveCSS('opacity', '1')
+  await expect(page).toHaveURL('/fr/projects')
+
+  release()
+  await expect(page).toHaveURL('/fr/journal')
+  await expect(page.locator('.route-progress')).toHaveCSS('opacity', '0')
+  expect(await offset()).toBeLessThan(2)
+})
+
 test.describe('the lightbox', () => {
   const photo = '::view-transition-group(gallery-photo)'
   const lightbox = (page: Page) => page.getByRole('dialog')

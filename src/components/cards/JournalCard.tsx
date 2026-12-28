@@ -8,6 +8,7 @@ import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { JournalCardModel } from '@/lib/journalCard'
 import type { Locale } from '@/lib/locale'
 import { placeholderProps } from '@/lib/media'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 
 export type JournalCardLabels = Pick<Dictionary['journal'], 'featuredBadge' | 'tagsAriaLabel'>
 
@@ -36,7 +37,7 @@ export function JournalCard({ card, labels, locale }: JournalCardProps) {
           {cover ? (
             // Same name as the cover on the entry's page, which it morphs
             // into. Rounded itself: the snapshot ignores the card's clipping.
-            <ViewTransition default="none" name={`journal-media-${card.slug}`} share="media-morph">
+            <ViewTransition default="none" name={`journal-media-${card.slug}`} share={MEDIA_SHARE}>
               <SafeImage
                 alt={cover.alt}
                 {...placeholderProps(cover)}

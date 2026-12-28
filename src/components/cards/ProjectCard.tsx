@@ -11,6 +11,7 @@ import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { getImageSrc, getRelationUrl } from '@/lib/media'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 import type { Project } from '@/payload-types'
 
 type ProjectCardProps = {
@@ -87,7 +88,7 @@ export function ProjectCard({
     ) : (
       // Same name as the cover on the project page: navigating between
       // them, the browser morphs one into the other.
-      <ViewTransition default="none" name={transitionName} share="media-morph">
+      <ViewTransition default="none" name={transitionName} share={MEDIA_SHARE}>
         <div className={mediaBoxClassName}>
           {imageUrl ? (
             <SafeImage

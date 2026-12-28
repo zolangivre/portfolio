@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-
 import { JournalCard, type JournalCardLabels } from '@/components/cards/JournalCard'
 import { CategoryFilter } from '@/components/ui/CategoryFilter'
 import { RevealGroup } from '@/components/ui/RevealGroup'
+import { useListFilter } from '@/hooks/useListFilter'
 import type { CategoryOption } from '@/lib/categories'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { JournalCardModel } from '@/lib/journalCard'
@@ -21,7 +20,7 @@ type JournalGridProps = {
 }
 
 export function JournalGrid({ cards, categories, labels, locale }: JournalGridProps) {
-  const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null)
+  const [activeCategoryId, setActiveCategoryId] = useListFilter()
 
   const visibleCards = activeCategoryId
     ? cards.filter((card) => card.category?.id === activeCategoryId)

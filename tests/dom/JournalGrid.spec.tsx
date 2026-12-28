@@ -89,6 +89,13 @@ describe('JournalGrid', () => {
     ).toStrictEqual(['neige', 'refuge'])
   })
 
+  // The page slides in: its cards have to be there already.
+  it('shows its cards without waiting for an entrance', () => {
+    renderGrid()
+
+    expect(card('La traversée').closest('[style*="opacity"]')).toBeNull()
+  })
+
   it('leaves out what the model has not', () => {
     renderGrid()
 

@@ -64,9 +64,9 @@ test('a visitor can go from the homepage through the projects and back', async (
   await adjacent.getByRole('link', { name: new RegExp(alpha.fr) }).click()
   await expect(page).toHaveURL(`/fr/projects/${alpha.slug}`)
 
-  // Back to this project's own card, which its media morphs back into.
-  await page.getByRole('link', { name: '← Retour aux projets' }).click()
-  await expect(page).toHaveURL(`/fr/projects#project-${alpha.slug}`)
+  // Back where the visit to the series started from, on this project's card.
+  await page.getByRole('link', { name: '← Retour à l’accueil' }).click()
+  await expect(page).toHaveURL('/fr#projects')
   await expect(page.locator(`#project-${alpha.slug}`)).toBeInViewport()
 })
 
@@ -76,6 +76,128 @@ test('« back to projects » lands on a card further down the list', async ({ pa
 
   await expect(page).toHaveURL(`/fr/projects#project-${gamma.slug}`)
   await expect(page.locator(`#project-${gamma.slug}`)).toBeInViewport()
+})
+
+/**
+ * Going back leads to where the visitor was: the page they came from, as far
+ * down as they left it, with the same filter.
+ */
+test.describe('the way back', () => {
+  const backHome = (page: Page) => page.getByRole('link', { name: '← Retour à l’accueil' })
+  const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY))
+
+  /** Scrolls a home button into view, and follows it once the page holds still. */
+  const leaveHome = async (page: Page, name: string) => {
+    await page.getByRole('link', { name }).scrollIntoViewIfNeeded()
+    // The position is saved on the frame after the scroll.
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
+    const left = await scrollY(page)
+
+    await page.getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    return left
+  }
+
+  for (const [name, path, hash] of [
+    ['Voir tous les projets →', '/fr/projects', '#projects'],
+    ['Voir tout le journal →', '/fr/journal', '#journal'],
+  ] as const) {
+    test(`from ${path}, home is where it was left`, async ({ page }) => {
+      await page.goto('/fr')
+      const left = await leaveHome(page, name)
+
+      await expect(page).toHaveURL(path)
+      expect(left).toBeGreaterThan(300)
+      await backHome(page).click()
+
+      await expect(page).toHaveURL(`/fr${hash}`)
+      await expect.poll(() => scrollY(page)).toBeGreaterThan(left - 5)
+      expect(await scrollY(page)).toBeLessThan(left + 5)
+    })
+
+    test(`from ${path} opened directly, home opens on its section`, async ({ page }) => {
+      await page.goto(path)
+      await backHome(page).click()
+
+      await expect(page).toHaveURL(`/fr${hash}`)
+      await expect(page.locator(hash)).toBeInViewport()
+    })
+  }
+
+  test('from a project opened in the list, is the list', async ({ page }) => {
+    await page.goto('/fr/projects')
+    await page.locator(`#project-${gamma.slug}`).getByRole('link').first().click()
+    await expect(page).toHaveURL(`/fr/projects/${gamma.slug}`)
+
+    await expect(backHome(page)).toHaveCount(0)
+    await page.getByRole('link', { name: '← Retour aux projets' }).click()
+    await expect(page.locator(`#project-${gamma.slug}`)).toBeInViewport()
+  })
+
+  test('keeps the filter of the list, that a header link resets', async ({ page }) => {
+    const [, travel] = journalEntries
+    const filter = page.getByRole('button', { name: travel.categoryName })
+    const open = () => page.getByRole('link', { name: new RegExp(travel.fr) }).click()
+
+    await page.goto('/fr/journal')
+    await filter.click()
+    await open()
+    await page.getByRole('link', { name: '← Retour au journal' }).click()
+    await expect(filter).toHaveAttribute('aria-pressed', 'true')
+
+    await open()
+    await expect(page).toHaveURL(`/fr/journal/${travel.slug}`)
+    await page.goBack()
+    await expect(filter).toHaveAttribute('aria-pressed', 'true')
+
+    await open()
+    await expect(page).toHaveURL(`/fr/journal/${travel.slug}`)
+    await openMenuIfCollapsed(page)
+    await primaryNav(page).getByRole('link', { name: 'Journal', exact: true }).click()
+    await expect(page).toHaveURL('/fr/journal')
+    await expect(filter).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('on a phone, finds the row of projects on the card it left from', async ({ page }) => {
+    await page.setViewportSize({ height: 844, width: 390 })
+    await page.goto('/fr')
+
+    const card = page.locator(`#project-${beta.slug}`)
+    const dot = page.locator('#projects').getByRole('button', { exact: true, name: beta.fr })
+
+    await dot.click()
+    await expect(dot).toHaveAttribute('aria-current', 'true')
+    await card.getByRole('link', { name: 'Voir le projet →' }).click()
+    await expect(page).toHaveURL(`/fr/projects/${beta.slug}`)
+    await backHome(page).click()
+
+    await expect(page).toHaveURL('/fr#projects')
+    await expect(dot).toHaveAttribute('aria-current', 'true')
+    // Half: the next card's sliver doesn't count.
+    await expect(card).toBeInViewport({ ratio: 0.5 })
+  })
+
+  // A step back between two sections used to pass for one to the next page.
+  test('within the home page leaves the next page alone', async ({ page }) => {
+    await page.setViewportSize({ height: 500, width: 390 })
+    await page.goto('/fr')
+    await leaveHome(page, 'Voir tout le journal →')
+    await page.evaluate(() => window.scrollTo({ behavior: 'instant', top: 300 }))
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
+    await page.goBack()
+    await expect(page).toHaveURL('/fr')
+
+    await openMenuIfCollapsed(page)
+    await primaryNav(page).getByRole('link', { name: 'Contact', exact: true }).click()
+    await expect(page).toHaveURL('/fr#contact')
+    await page.goBack()
+    await expect(page).toHaveURL('/fr')
+
+    await leaveHome(page, 'Voir tout le journal →')
+    await expect(page).toHaveURL('/fr/journal')
+    expect(await scrollY(page)).toBeLessThan(5)
+  })
 })
 
 test('the home page leads to every project', async ({ page }) => {

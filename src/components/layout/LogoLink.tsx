@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { MouseEvent, ReactNode } from 'react'
 
+import { scrollToTop } from './scrollToTop'
+
 type LogoLinkProps = {
   ariaLabel: string
   children: ReactNode
@@ -20,19 +22,8 @@ export function LogoLink({ ariaLabel, children, className, href }: LogoLinkProps
   const pathname = usePathname()
 
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-
-    if (modified || event.button !== 0 || pathname !== href) {
-      return
-    }
-
-    event.preventDefault()
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    window.scrollTo({ behavior: reduceMotion ? 'auto' : 'smooth', top: 0 })
-    // Drop a section hash (#projects…) so the address matches the place.
-    if (window.location.hash) {
-      window.history.replaceState(window.history.state, '', href)
+    if (pathname === href) {
+      scrollToTop(event, href)
     }
   }
 

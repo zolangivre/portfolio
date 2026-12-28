@@ -1,3 +1,4 @@
+import { PageTransition } from '@/components/ui/PageTransition'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import {
@@ -63,24 +64,26 @@ export default async function HomePage({ params }: { params: Promise<PageParams>
   return (
     <>
       <ReadingProgress />
-      <HomeSections
-        data={{
-          about,
-          contact,
-          education,
-          experiences,
-          hero,
-          journal,
-          projects,
-          sections,
-          sectionsContent,
-          settings,
-          skills,
-          testimonials,
-        }}
-        dictionary={dictionary}
-        locale={locale}
-      />
+      <PageTransition>
+        <HomeSections
+          data={{
+            about,
+            contact,
+            education,
+            experiences,
+            hero,
+            journal,
+            projects,
+            sections,
+            sectionsContent,
+            settings,
+            skills,
+            testimonials,
+          }}
+          dictionary={dictionary}
+          locale={locale}
+        />
+      </PageTransition>
     </>
   )
 }
