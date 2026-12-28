@@ -3,13 +3,15 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Header } from '@/components/layout/Header'
+import { IndexRail } from '@/components/layout/IndexRail'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import type { Navigation } from '@/payload-types'
+import { navItems } from '@/lib/nav'
+import type { SectionsVisibility } from '@/payload-types'
 
 /**
- * The header has one « projects » link, written in the admin: the section on
- * the home page, the /projects page from everywhere else.
+ * The projects and the journal have one header link each: their section on the
+ * home page, their own page from everywhere else.
  */
 
 const usePathname = vi.hoisted(() => vi.fn<() => string>())
@@ -33,20 +35,34 @@ vi.mock('@/components/layout/MobileNavToggle', () => ({
 // Labels of the CMS, deliberately unlike the dictionary's.
 const labels = { en: 'My work', fr: 'Mes travaux' }
 
-const header = (locale: Locale, projectsHref = '#projects') => (
+type ItemsOptions = {
+  hasJournalEntries?: boolean
+  projectsHref?: string
+  sections?: Partial<SectionsVisibility> | null
+}
+
+const itemsOf = (
+  locale: Locale,
+  { hasJournalEntries = true, projectsHref = '#projects', sections = null }: ItemsOptions = {},
+) =>
+  navItems({
+    hasJournalEntries,
+    items: [
+      { href: projectsHref, id: 'a', label: labels[locale] },
+      { href: '/ailleurs', id: 'c', label: 'Ailleurs' },
+      { href: '#contact', id: 'b', label: 'Contact' },
+    ],
+    journalLabel: getDictionary(locale).nav.journalLabel,
+    locale,
+    sections: sections as SectionsVisibility | null,
+  })
+
+const header = (locale: Locale, options?: ItemsOptions) => (
   <>
     <Header
       dictionary={getDictionary(locale)}
+      items={itemsOf(locale, options)}
       locale={locale}
-      navigation={
-        {
-          items: [
-            { href: projectsHref, id: 'a', label: labels[locale] },
-            { href: '#contact', id: 'b', label: 'Contact' },
-          ],
-        } as Navigation
-      }
-      sections={null}
       settings={null}
     />
     <section id="projects" />
@@ -54,10 +70,10 @@ const header = (locale: Locale, projectsHref = '#projects') => (
   </>
 )
 
-const mount = (locale: Locale, pathname: string, projectsHref?: string) => {
+const mount = (locale: Locale, pathname: string, options?: ItemsOptions) => {
   usePathname.mockReturnValue(pathname)
 
-  return render(header(locale, projectsHref))
+  return render(header(locale, options))
 }
 
 const nav = (locale: Locale = 'fr') =>
@@ -109,7 +125,7 @@ describe('Header « projects » link', () => {
   })
 
   it('applies to the CMS link whatever its case', () => {
-    mount('fr', '/fr/journal', '#Projects')
+    mount('fr', '/fr/journal', { projectsHref: '#Projects' })
 
     expect(link().getAttribute('href')).toBe('/fr/projects')
   })
@@ -128,5 +144,77 @@ describe('Header « projects » link', () => {
     mount('fr', '/fr/projects')
 
     expect(nav().getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/fr#contact')
+  })
+})
+
+describe('Header « journal » link', () => {
+  const journal = () => nav().getByRole('link', { name: 'Journal' })
+
+  it('comes right before the contact link', () => {
+    mount('fr', '/fr')
+
+    expect(
+      nav()
+        .getAllByRole('link')
+        .map((item) => item.textContent),
+    ).toStrictEqual([labels.fr, 'Ailleurs', 'Journal', 'Contact'])
+  })
+
+  it('scrolls to its section on the home page, underlined once it is there', () => {
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      return { top: this.id === 'contact' ? 5000 : this.id === 'projects' ? -900 : 0 } as DOMRect
+    })
+    usePathname.mockReturnValue('/fr')
+    render(
+      <>
+        {header('fr')}
+        <section id="journal" />
+      </>,
+    )
+
+    expect(journal().getAttribute('href')).toBe('/fr#journal')
+    expect(journal().getAttribute('aria-current')).toBe('location')
+    expect(link().getAttribute('aria-current')).toBeNull()
+  })
+
+  it.each(['/fr/journal', '/fr/journal/trip'])('is the current page on %s', (pathname) => {
+    mount('fr', pathname)
+
+    expect(journal().getAttribute('href')).toBe('/fr/journal')
+    expect(journal().getAttribute('aria-current')).toBe('page')
+  })
+
+  it('leads to the page from the home page while there is no entry to preview', () => {
+    mount('fr', '/fr', { hasJournalEntries: false })
+
+    expect(journal().getAttribute('href')).toBe('/fr/journal')
+  })
+
+  it('leads to the journal page from a project', () => {
+    mount('fr', '/fr/projects/alpha')
+
+    expect(journal().getAttribute('href')).toBe('/fr/journal')
+    expect(journal().getAttribute('aria-current')).toBeNull()
+  })
+})
+
+describe('IndexRail', () => {
+  const rail = (options?: ItemsOptions) => {
+    render(
+      <IndexRail dictionary={getDictionary('fr')} items={itemsOf('fr', options)} locale="fr" />,
+    )
+
+    return screen.getAllByRole('link').map((item) => item.getAttribute('href'))
+  }
+
+  it('lists the journal among the sections, in the same place as the header', () => {
+    expect(rail()).toStrictEqual(['/fr#projects', '/fr#journal', '/fr#contact'])
+  })
+
+  it.each([
+    ['it is turned off', { sections: { journal: false } }],
+    ['it has no entry, so no section', { hasJournalEntries: false }],
+  ])('leaves the journal out when %s', (_, options) => {
+    expect(rail(options)).toStrictEqual(['/fr#projects', '/fr#contact'])
   })
 })

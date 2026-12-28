@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { Container } from '@/components/ui/Container'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { extractSectionKey, resolveNavHref, sectionPageHref } from '@/lib/nav'
-import type { Navigation, SectionsVisibility, Setting } from '@/payload-types'
+import { resolveNavHref, sectionPageHref, type NavItem } from '@/lib/nav'
+import type { Setting } from '@/payload-types'
 
 import { HashScrollHandler } from './HashScrollHandler'
 import { HeaderScrollWatcher } from './HeaderScrollWatcher'
@@ -20,13 +20,12 @@ import { TransitionClicks } from './TransitionClicks'
 
 type HeaderProps = {
   dictionary: Dictionary
+  items: NavItem[]
   locale: Locale
-  navigation: Navigation | null
-  sections: SectionsVisibility | null
   settings: Setting | null
 }
 
-export function Header({ dictionary, locale, navigation, sections, settings }: HeaderProps) {
+export function Header({ dictionary, items, locale, settings }: HeaderProps) {
   const name = settings?.name || dictionary.meta.fallbackName
   const initials = name
     .split(' ')
@@ -34,12 +33,6 @@ export function Header({ dictionary, locale, navigation, sections, settings }: H
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join('')
-  const items = (navigation?.items ?? []).filter((item) => {
-    const key = extractSectionKey(item.href)
-
-    return key === null || sections?.[key] !== false
-  })
-  const showJournalLink = sections?.journal !== false
 
   return (
     <header className="site-header p-2 z-50" data-scrolled="false">
@@ -81,9 +74,6 @@ export function Header({ dictionary, locale, navigation, sections, settings }: H
                 </Link>
               )
             })}
-            {showJournalLink ? (
-              <Link href={`/${locale}/journal`}>{dictionary.nav.journalLabel}</Link>
-            ) : null}
             <NavIndicator />
           </nav>
           <div className="site-header-controls">

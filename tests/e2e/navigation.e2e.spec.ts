@@ -179,6 +179,32 @@ test.describe('the projects link of the header', () => {
   })
 })
 
+test.describe('the journal link of the header', () => {
+  const journalLink = (page: Page) =>
+    primaryNav(page).getByRole('link', { name: 'Journal', exact: true })
+
+  test('scrolls to its section on the home page, and is underlined there', async ({ page }) => {
+    await page.goto('/fr')
+    await openMenuIfCollapsed(page)
+    await journalLink(page).click()
+
+    await expect(page).toHaveURL('/fr#journal')
+    await expect(page.locator('#journal')).toBeInViewport()
+    // The attribute, not the role: the closed drawer hides its links on phones.
+    await expect(page.locator('.site-header .site-nav a[aria-current]')).toHaveText('Journal')
+  })
+
+  test('leads to the journal from a project page', async ({ page }) => {
+    await page.goto(`/fr/projects/${alpha.slug}`)
+    await openMenuIfCollapsed(page)
+    await journalLink(page).click()
+
+    await expect(page).toHaveURL('/fr/journal')
+    await openMenuIfCollapsed(page)
+    await expect(journalLink(page)).toHaveAttribute('aria-current', 'page')
+  })
+})
+
 test('a new page opens at its top, not where the last one was scrolled', async ({ page }) => {
   await page.goto('/fr')
   await page.locator('#projects').getByRole('link', { name: gamma.fr }).first().click()

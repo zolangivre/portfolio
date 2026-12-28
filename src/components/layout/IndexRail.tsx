@@ -2,14 +2,12 @@ import Link from 'next/link'
 
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { extractSectionKey, resolveNavHref } from '@/lib/nav'
-import type { Navigation, SectionsVisibility } from '@/payload-types'
+import { resolveNavHref, type NavItem } from '@/lib/nav'
 
 type IndexRailProps = {
   dictionary: Dictionary
+  items: NavItem[]
   locale: Locale
-  navigation: Navigation | null
-  sections: SectionsVisibility | null
 }
 
 /**
@@ -20,25 +18,17 @@ type IndexRailProps = {
  * the rail light up in sync with the header — no separate scroll tracking
  * needed.
  */
-export function IndexRail({ dictionary, locale, navigation, sections }: IndexRailProps) {
-  const items = (navigation?.items ?? []).filter((item) => {
-    if (!item.href.startsWith('#')) {
-      return false
-    }
+export function IndexRail({ dictionary, items, locale }: IndexRailProps) {
+  const anchors = items.filter((item) => item.href.startsWith('#'))
 
-    const key = extractSectionKey(item.href)
-
-    return key === null || sections?.[key] !== false
-  })
-
-  if (items.length === 0) {
+  if (anchors.length === 0) {
     return null
   }
 
   return (
     <nav aria-label={dictionary.nav.sectionIndexLabel} className="index-rail site-nav">
       <ol>
-        {items.map((item) => (
+        {anchors.map((item) => (
           <li key={item.id ?? item.href}>
             <Link href={resolveNavHref(locale, item.href)}>
               <span aria-hidden="true" className="index-rail-num" />
