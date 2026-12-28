@@ -122,31 +122,28 @@ for (const [name, path] of [
     await slowTransitions(page)
     await page.goto('/fr')
     await page.getByRole('link', { name }).click()
+    // The slide itself: the transition is active a while before it is drawn.
     await page.waitForFunction(
-      () => document.documentElement.matches(':active-view-transition'),
+      () =>
+        document
+          .getAnimations()
+          .some((animation) => (animation as CSSAnimation).animationName === 'vt-slide-in'),
       null,
       { polling: 'raf' },
     )
     await expect(page).toHaveURL(path)
 
-    const seen = await page.evaluate(() => {
-      const names = document
+    const seen = await page.evaluate(() => ({
+      flying: document
         .getAnimations()
-        .map(({ animationName, effect }: Animation & { animationName?: string }) => [
-          (effect as KeyframeEffect | null)?.pseudoElement ?? '',
-          animationName ?? '',
-        ])
+        .map(({ effect }) => (effect as KeyframeEffect | null)?.pseudoElement ?? '')
+        .filter((pseudo) => pseudo.includes('-media-')),
+      hidden: [...document.querySelectorAll('main h1, main h3')].filter(
+        (heading) => !heading.checkVisibility({ opacityProperty: true }),
+      ).length,
+    }))
 
-      return {
-        flying: names.filter(([pseudo]) => pseudo.includes('-media-')),
-        hidden: [...document.querySelectorAll('main h1, main h3')].filter(
-          (heading) => !heading.checkVisibility({ opacityProperty: true }),
-        ).length,
-        slides: names.some(([, animation]) => animation === 'vt-slide-in'),
-      }
-    })
-
-    expect(seen).toStrictEqual({ flying: [], hidden: 0, slides: true })
+    expect(seen).toStrictEqual({ flying: [], hidden: 0 })
   })
 }
 

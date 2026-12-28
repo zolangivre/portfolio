@@ -86,17 +86,25 @@ test.describe('the way back', () => {
   const backHome = (page: Page) => page.getByRole('link', { name: '← Retour à l’accueil' })
   const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY))
 
-  /** Scrolls a home button into view, and follows it once the page holds still. */
+  /**
+   * Follows a home button, and says how far down the page was on the click
+   * itself: until then Playwright may still scroll it, retrying a button that
+   * hasn't finished its entrance.
+   */
   const leaveHome = async (page: Page, name: string) => {
-    await page.getByRole('link', { name }).scrollIntoViewIfNeeded()
-    // The position is saved on the frame after the scroll.
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
-    const left = await scrollY(page)
-
+    await page.evaluate(() => {
+      document.addEventListener(
+        'click',
+        () => {
+          document.documentElement.dataset.leftAt = String(Math.round(window.scrollY))
+        },
+        { capture: true, once: true },
+      )
+    })
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-    return left
+    return page.evaluate(() => Number(document.documentElement.dataset.leftAt))
   }
 
   for (const [name, path, hash] of [
