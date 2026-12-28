@@ -8,6 +8,7 @@ import {
   getExperiences,
   getGlobalSettings,
   getHero,
+  getJournalEntries,
   getSectionsContent,
   getSectionsVisibility,
   getSkills,
@@ -43,6 +44,7 @@ export default async function HomePage({ params }: { params: Promise<PageParams>
     skills,
     education,
     testimonials,
+    journal,
   ] = await Promise.all([
     getHero(locale),
     getAbout(locale),
@@ -55,6 +57,7 @@ export default async function HomePage({ params }: { params: Promise<PageParams>
     getSkills(locale),
     getEducation(locale),
     getTestimonials(locale),
+    getJournalEntries(locale),
   ])
 
   return (
@@ -67,6 +70,7 @@ export default async function HomePage({ params }: { params: Promise<PageParams>
           education,
           experiences,
           hero,
+          journal,
           projects,
           sections,
           sectionsContent,

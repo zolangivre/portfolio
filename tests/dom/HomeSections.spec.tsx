@@ -1,10 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HomeSections, type HomeData } from '@/app/(frontend)/[locale]/HomeSections'
 import { getDictionary } from '@/lib/i18n/dictionary'
-import type { SectionsVisibility, Setting } from '@/payload-types'
+import type { Journal, SectionsContent, SectionsVisibility, Setting } from '@/payload-types'
 
 // The sections are not under test: each is a bare h2, as the real ones render
 // (SectionHeader). Only HeroSection owns the page's h1.
@@ -24,6 +24,26 @@ vi.mock('@/components/sections/EducationSection', () => ({
 vi.mock('@/components/sections/ExperienceSection', () => ({
   ExperienceSection: () => <h2>ExperienceSection</h2>,
 }))
+// Shows what it is handed: the heading copy and the entries.
+vi.mock('@/components/sections/JournalPreviewSection', () => ({
+  JournalPreviewSection: ({
+    content,
+    entries,
+  }: {
+    content: { title: string }
+    entries: { id: number; title: string }[]
+  }) => (
+    <section aria-label="journal preview">
+      <h2>JournalPreviewSection</h2>
+      <p>{content.title}</p>
+      <ul>
+        {entries.map((entry) => (
+          <li key={entry.id}>{entry.title}</li>
+        ))}
+      </ul>
+    </section>
+  ),
+}))
 vi.mock('@/components/sections/ProjectsSection', () => ({
   ProjectsSection: () => <h2>ProjectsSection</h2>,
 }))
@@ -42,6 +62,7 @@ const data = (sections: Partial<SectionsVisibility> | null, name?: string): Home
   education: [],
   experiences: [],
   hero: null,
+  journal: [],
   projects: [],
   sections: sections as SectionsVisibility | null,
   sectionsContent: null,
@@ -90,5 +111,90 @@ describe('HomeSections h1', () => {
     mount(data({ hero: false }, 'Zolan Givre'))
 
     expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('HomeSections journal preview', () => {
+  const entries = [
+    { id: 1, title: 'Népal' },
+    { id: 2, title: 'Vietnam' },
+  ] as Journal[]
+
+  const home = (sections: Partial<SectionsVisibility> | null, journal = entries): HomeData => ({
+    ...data(sections),
+    journal,
+  })
+
+  const preview = () => screen.queryByRole('heading', { name: 'JournalPreviewSection' })
+
+  const headings = () =>
+    screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+
+  it.each([
+    ['not set at all', null],
+    ['turned on', { journal: true }],
+  ])('shows it when the journal is %s and has entries', (_, sections) => {
+    mount(home(sections))
+
+    expect(preview()).not.toBeNull()
+  })
+
+  it('hands it the entries and the journal heading of the dictionary', () => {
+    mount(home(null))
+
+    const section = within(screen.getByRole('region', { name: 'journal preview' }))
+
+    expect(section.getByText(dictionary.journal.title)).toBeDefined()
+    expect(section.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Népal',
+      'Vietnam',
+    ])
+  })
+
+  it('hands it the journal heading written in the admin', () => {
+    mount({
+      ...home(null),
+      sectionsContent: { journal: { title: 'Carnet de route' } } as SectionsContent,
+    })
+
+    expect(screen.getByText('Carnet de route')).toBeDefined()
+  })
+
+  it('hides it when the journal is turned off', () => {
+    mount(home({ journal: false }))
+
+    expect(preview()).toBeNull()
+  })
+
+  it('hides it when no entry is published', () => {
+    mount(home({ journal: true }, []))
+
+    expect(preview()).toBeNull()
+  })
+
+  it('places it right after About, before the testimonials', () => {
+    mount(home(null))
+
+    const order = headings()
+    const about = order.indexOf('AboutSection')
+
+    expect(order.slice(about, about + 3)).toStrictEqual([
+      'AboutSection',
+      'JournalPreviewSection',
+      'TestimonialsSection',
+    ])
+  })
+
+  it('keeps its place when About is hidden', () => {
+    mount(home({ about: false }))
+
+    const order = headings()
+    const skills = order.indexOf('SkillsSection')
+
+    expect(order.slice(skills, skills + 3)).toStrictEqual([
+      'SkillsSection',
+      'JournalPreviewSection',
+      'TestimonialsSection',
+    ])
   })
 })

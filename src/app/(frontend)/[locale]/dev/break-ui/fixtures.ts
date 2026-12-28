@@ -17,6 +17,7 @@ import type {
   Education,
   Experience,
   Hero,
+  Journal,
   Media,
   Project,
   School,
@@ -596,6 +597,52 @@ const testimonials: Testimonial[] = [
 ]
 
 // ---------------------------------------------------------------------------
+// Journal
+// ---------------------------------------------------------------------------
+
+const journalCategory = category('Voyages, compétitions & moments marquants', 'journal', 'a1')
+
+let journalId = 9000
+
+function journalEntry(fields: Partial<Journal> & Pick<Journal, 'title'>): Journal {
+  journalId += 1
+
+  return {
+    id: journalId,
+    slug: `bu-journal-${journalId}`,
+    category: journalCategory,
+    content: paragraphs('Une entrée du journal.'),
+    date: STAMP,
+    shortDescription: 'Trois semaines de marche autour des Annapurnas.',
+    _status: 'published',
+    ...fields,
+    ...stamps,
+  }
+}
+
+const journal: Journal[] = [
+  journalEntry({
+    title: 'Vice-champion de France universitaire de judo par équipes, un an après la blessure',
+    featured: true,
+    coverImage: tallPortrait,
+    location: 'Institut national du judo, Paris, France',
+    content: paragraphs(longDescription.repeat(4)),
+    shortDescription: longDescription.slice(0, 280),
+    tags: ['Compétition', 'Championnats de France universitaires', 'Équipe', 'Retour'].map(
+      (value) => ({ value }),
+    ),
+  }),
+  journalEntry({
+    // No break opportunity at all, a category that isn't resolved, no cover.
+    title: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch',
+    category: 42 as unknown as Category,
+    shortDescription: '   ',
+  }),
+  journalEntry({ title: 'Kō', coverImage: missing('nepal-cover-final.jpg', 1600, 1000) }),
+  journalEntry({ title: 'Une quatrième entrée, jamais affichée' }),
+]
+
+// ---------------------------------------------------------------------------
 // Datasets
 // ---------------------------------------------------------------------------
 
@@ -618,6 +665,7 @@ export const worstCase: HomeData = {
   education,
   experiences,
   hero,
+  journal,
   projects,
   sections: visibleEverywhere,
   sectionsContent,
@@ -633,6 +681,7 @@ export const empty: HomeData = {
   education: [],
   experiences: [],
   hero: null,
+  journal: [],
   projects: [],
   sections: visibleEverywhere,
   sectionsContent: null,
@@ -648,6 +697,7 @@ export const one: HomeData = {
   education: education.slice(1, 2),
   experiences: [{ ...experiences[2], technologies: [techs.ts] }],
   hero: { ...hero, highlights: hero.highlights?.slice(2, 3) ?? [] },
+  journal: journal.slice(2, 3),
   projects: [{ ...projects[5] }],
   sections: visibleEverywhere,
   sectionsContent,

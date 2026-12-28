@@ -39,8 +39,11 @@ test('the journal filters entries by category', async ({ page }) => {
 })
 
 // The cards are filtered in the browser: what the page hands them is in its
-// HTML, so an entry's whole text must not be part of it.
-test('the journal list does not send the body of its entries', async ({ request }) => {
+// HTML, so an entry's whole text must not be part of it. The home page shows
+// the same cards, as a preview.
+test('the journal list and the home page do not send the body of the entries', async ({
+  request,
+}) => {
   const [entry] = journalEntries
 
   // The marker is really in the database: the entry's own page shows it.
@@ -52,11 +55,13 @@ test('the journal list does not send the body of its entries', async ({ request 
     ['fr', entry.fr],
     ['en', entry.en],
   ]) {
-    const response = await request.get(`/${locale}/journal`)
-    expect(response.status(), locale).toBe(200)
+    for (const path of [`/${locale}/journal`, `/${locale}`]) {
+      const response = await request.get(path)
+      expect(response.status(), path).toBe(200)
 
-    const html = await response.text()
-    expect(html, locale).toContain(`${title} — short description.`)
-    expect(html, locale).not.toContain(journalBodyMarker)
+      const html = await response.text()
+      expect(html, path).toContain(`${title} — short description.`)
+      expect(html, path).not.toContain(journalBodyMarker)
+    }
   }
 })

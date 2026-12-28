@@ -43,6 +43,37 @@ test('editing a project updates its page on the next request', async ({ page, re
   }
 })
 
+test('editing a journal entry updates the home page on the next request', async ({
+  page,
+  request,
+}) => {
+  const admin = await loginAsEditor(request)
+  const [entry] = journalEntries
+  const {
+    docs: [doc],
+  } = await admin.find('journal', { slug: { equals: entry.slug } })
+
+  const expectPreviewed = async (locale: 'fr' | 'en', title: string) => {
+    await page.goto(`/${locale}`)
+    await expect(
+      page.locator('#journal').getByRole('heading', { level: 3, name: title, exact: true }),
+    ).toHaveCount(1)
+  }
+
+  const edited = `${entry.fr} (modifié)`
+
+  await expectPreviewed('fr', entry.fr)
+  await admin.update('journal', doc!.id, { title: edited })
+
+  try {
+    await expectPreviewed('fr', edited)
+    await expectPreviewed('en', entry.en)
+  } finally {
+    await admin.update('journal', doc!.id, { title: entry.fr })
+    await expectPreviewed('fr', entry.fr)
+  }
+})
+
 test('turning sections off hides them everywhere at once', async ({ page, request }) => {
   const admin = await loginAsEditor(request)
   const status = async (path: string) => (await request.get(path)).status()
@@ -53,6 +84,8 @@ test('turning sections off hides them everywhere at once', async ({ page, reques
   }
 
   expect(await headerLinks()).toEqual(['Projets', 'Contact', 'Journal'])
+  // The home page previews the journal.
+  await expect(page.locator('#journal')).toHaveCount(1)
 
   // `journal` has its own header link and pages; `contact` is a homepage
   // section reached through a CMS-authored `#contact` link.
@@ -64,10 +97,12 @@ test('turning sections off hides them everywhere at once', async ({ page, reques
     expect(await sitemap()).not.toContain('/journal')
     expect(await headerLinks()).toEqual(['Projets'])
     await expect(page.locator('#contact')).toHaveCount(0)
+    await expect(page.locator('#journal')).toHaveCount(0)
   } finally {
     await admin.updateGlobal('sections-visibility', { contact: true, journal: true })
     expect(await status('/fr/journal')).toBe(200)
     expect(await sitemap()).toContain('/fr/journal')
     expect(await headerLinks()).toEqual(['Projets', 'Contact', 'Journal'])
+    await expect(page.locator('#journal')).toHaveCount(1)
   }
 })
