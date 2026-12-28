@@ -125,6 +125,8 @@ export interface Dictionary {
     copiedLabel: string
     copyFailedLabel: string
     copyEmailAriaLabel: string
+    /** Read before the city by screen readers, in place of the pin. */
+    locationLabel: string
     errors: Record<string, string>
     /** Shown under a field as soon as the visitor leaves it invalid. */
     fieldErrors: {
@@ -318,6 +320,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       copiedLabel: 'Copié',
       copyFailedLabel: 'Copie impossible',
       copyEmailAriaLabel: 'Copier l’adresse email',
+      locationLabel: 'Localisation',
       errors: {
         'missing-fields': 'Merci de renseigner tous les champs.',
         'invalid-email': 'Merci de saisir une adresse email valide.',
@@ -504,6 +507,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       copiedLabel: 'Copied',
       copyFailedLabel: 'Couldn’t copy',
       copyEmailAriaLabel: 'Copy email address',
+      locationLabel: 'Location',
       errors: {
         'missing-fields': 'Please fill in all fields.',
         'invalid-email': 'Please enter a valid email address.',

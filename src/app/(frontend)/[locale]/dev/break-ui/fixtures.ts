@@ -233,6 +233,8 @@ const contact: Contact = {
   eyebrow: 'Contact — réponse sous 48 h ouvrées, en français ou en anglais',
   title: 'Construisons ensemble quelque chose d’utile, de durable et d’agréable à utiliser.',
   description: paragraphs('Un projet, une alternance, un CDI, ou juste une question ?'),
+  // 60 characters, the field's maxLength.
+  location: 'Saint-Germain-en-Laye, mobile en France, Suisse et Belgique.',
   successMessage: 'Merci pour votre message — je vous réponds au plus vite.',
 }
 

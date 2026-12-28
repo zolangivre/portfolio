@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HomeSections, type HomeData } from '@/app/(frontend)/[locale]/HomeSections'
 import { getDictionary } from '@/lib/i18n/dictionary'
-import type { Journal, SectionsContent, SectionsVisibility, Setting } from '@/payload-types'
+import type { Hero, Journal, SectionsContent, SectionsVisibility, Setting } from '@/payload-types'
 
 // The sections are not under test: each is a bare h2, as the real ones render
 // (SectionHeader). Only HeroSection owns the page's h1.
@@ -16,7 +16,13 @@ vi.mock('@/components/ui/Reveal', () => ({
 }))
 vi.mock('@/components/sections/AboutSection', () => ({ AboutSection: () => <h2>AboutSection</h2> }))
 vi.mock('@/components/sections/ContactSection', () => ({
-  ContactSection: () => <h2>ContactSection</h2>,
+  // Shows which hero it is handed.
+  ContactSection: ({ hero }: { hero?: { title: string } | null }) => (
+    <section aria-label="contact">
+      <h2>ContactSection</h2>
+      <p>{hero?.title}</p>
+    </section>
+  ),
 }))
 vi.mock('@/components/sections/EducationSection', () => ({
   EducationSection: () => <h2>EducationSection</h2>,
@@ -196,5 +202,20 @@ describe('HomeSections journal preview', () => {
       'JournalPreviewSection',
       'TestimonialsSection',
     ])
+  })
+})
+
+describe('HomeSections contact card', () => {
+  // The card reads the availability and the CV from the hero, which stays
+  // their only source even while the hero section itself is turned off.
+  it.each([
+    ['shown', null],
+    ['hidden', { hero: false }],
+  ])('hands the hero to the contact section when the hero is %s', (_, sections) => {
+    mount({ ...data(sections), hero: { title: 'Le hero' } as Hero })
+
+    const contact = within(screen.getByRole('region', { name: 'contact' }))
+
+    expect(contact.getByText('Le hero')).toBeDefined()
   })
 })
