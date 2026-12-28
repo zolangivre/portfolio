@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { ViewTransition } from 'react'
 
 import { AdjacentNav } from '@/components/ui/AdjacentNav'
 import { AnimatedTitle } from '@/components/ui/AnimatedTitle'
+import { BackLink } from '@/components/ui/BackLink'
 import { Container } from '@/components/ui/Container'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Divider } from '@/components/ui/Divider'
@@ -12,6 +12,7 @@ import { FadeImage } from '@/components/ui/FadeImage'
 import { MediaGallery } from '@/components/ui/MediaGallery'
 import { Pill } from '@/components/ui/Pill'
 import { ReadingProgress } from '@/components/ui/ReadingProgress'
+import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/Reveal'
 import { RichText } from '@/components/ui/RichText'
 import { getAdjacentBySlug } from '@/lib/adjacent'
@@ -19,6 +20,7 @@ import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
 import { readingTimeLabel } from '@/lib/richText'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 import {
   getGlobalSettings,
   getJournalEntries,
@@ -157,14 +159,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
       : null
 
   return (
-    // Previous/next slide the page in the direction of travel (the
-    // links carry nav-back / nav-forward); any other way in keeps the
-    // usual cross-fade.
-    <ViewTransition
-      default="none"
-      enter={{ 'nav-back': 'nav-back', 'nav-forward': 'nav-forward', default: 'none' }}
-      exit={{ 'nav-back': 'nav-back', 'nav-forward': 'nav-forward', default: 'none' }}
-    >
+    <PageTransition>
       <article className="content-section">
         <JsonLd
           data={journalJsonLd({
@@ -182,13 +177,16 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
         <ReadingProgress />
         <Container>
           <Reveal>
-            <Link
-              className="link-underline text-sm font-medium text-fg-muted transition hover:text-accent"
-              // Back to this entry's own card, which the cover morphs back into.
-              href={`/${locale}/journal#entry-${entry.slug}`}
-            >
-              {dictionary.journal.backLabel}
-            </Link>
+            <BackLink
+              // Back to this one's own card, not the top of the page: the image
+              // morphs back into it, and a card far down isn't left off-screen.
+              cardId={`entry-${entry.slug}`}
+              home={{ href: `/${locale}#journal`, label: dictionary.nav.backHomeLabel }}
+              list={{
+                href: `/${locale}/journal#entry-${entry.slug}`,
+                label: dictionary.journal.backLabel,
+              }}
+            />
           </Reveal>
 
           <Reveal delay={0.08}>
@@ -207,7 +205,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
             JournalCard), and a view transition snapshots it as the page
             commits — mid-fade, it would morph into an empty box. */}
           {imageSrc ? (
-            <ViewTransition default="none" name={`journal-media-${entry.slug}`} share="media-morph">
+            <ViewTransition default="none" name={`journal-media-${entry.slug}`} share={MEDIA_SHARE}>
               <FadeImage
                 {...placeholderProps(coverImage)}
                 alt={imageAlt}
@@ -285,6 +283,6 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
           ) : null}
         </Container>
       </article>
-    </ViewTransition>
+    </PageTransition>
   )
 }

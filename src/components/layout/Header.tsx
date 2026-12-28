@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { Container } from '@/components/ui/Container'
+import { LinkPending } from '@/components/ui/LinkPending'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
 import { resolveNavHref, sectionPageHref, type NavItem } from '@/lib/nav'
@@ -34,11 +35,14 @@ export function Header({ dictionary, items, locale, settings }: HeaderProps) {
     .map((part) => part.charAt(0).toUpperCase())
     .join('')
 
+  // The pages behind the menu, in its order: which way each one slides.
+  const pages = items.flatMap((item) => sectionPageHref(locale, item.href) ?? [])
+
   return (
     <header className="site-header p-2 z-50" data-scrolled="false">
       <HeaderScrollWatcher />
-      <NavScrollSpy />
       <RouteScrollManager />
+      <NavScrollSpy />
       <HashScrollHandler />
       <TransitionClicks />
       <Container className="site-header-inner">
@@ -64,6 +68,7 @@ export function Header({ dictionary, items, locale, settings }: HeaderProps) {
                   homeHref={`/${locale}`}
                   key={key}
                   pageHref={pageHref}
+                  pages={pages}
                   sectionHref={href}
                 >
                   {item.label}
@@ -71,6 +76,7 @@ export function Header({ dictionary, items, locale, settings }: HeaderProps) {
               ) : (
                 <Link href={href} key={key}>
                   {item.label}
+                  <LinkPending />
                 </Link>
               )
             })}
@@ -82,6 +88,7 @@ export function Header({ dictionary, items, locale, settings }: HeaderProps) {
           </div>
         </MobileNavToggle>
       </Container>
+      <div aria-hidden="true" className="route-progress" />
     </header>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 /* Fraction of the viewport height used as the reference line: the active
    section is the last one whose top has crossed it. Sitting slightly above
@@ -30,11 +30,15 @@ type SpyEntry = {
  * server-rendered by Header. Sets `aria-current="location"` on the active
  * link; styling hangs off that attribute in CSS so the highlight stays
  * accessible for free.
+ *
+ * A layout effect, after RouteScrollManager's: the new link is marked in the
+ * commit that opens its page. A plain effect waits for the page's view
+ * transition to end, and the underline would go back to the old link meanwhile.
  */
 export function NavScrollSpy() {
   const pathname = usePathname()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.site-nav a'))
 
     // Links to standalone pages (e.g. the journal) are highlighted by route,

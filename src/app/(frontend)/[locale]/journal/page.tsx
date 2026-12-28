@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { JournalGrid } from '@/components/sections/JournalGrid'
+import { BackLink } from '@/components/ui/BackLink'
 import { Container } from '@/components/ui/Container'
-import { Reveal } from '@/components/ui/Reveal'
+import { PageTransition } from '@/components/ui/PageTransition'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { categoriesInUse } from '@/lib/categories'
 import { getDictionary } from '@/lib/i18n/dictionary'
@@ -74,31 +75,37 @@ export default async function JournalPage({ params }: { params: Promise<PagePara
     dictionary.journal
 
   return (
-    <section aria-labelledby="journal-title" className="content-section">
+    <>
       <ReadingProgress />
-      <Container>
-        <Reveal>
-          <SectionHeader
-            as="h1"
-            description={content.description}
-            eyebrow={content.eyebrow}
-            id="journal-title"
-            title={content.title}
-          />
-          <JournalGrid
-            cards={entries.map((entry) => toJournalCard(entry, locale, dictionary))}
-            categories={categoriesInUse(entries)}
-            labels={{
-              allCategoriesLabel,
-              emptyState,
-              featuredBadge,
-              filterAriaLabel,
-              tagsAriaLabel,
-            }}
-            locale={locale}
-          />
-        </Reveal>
-      </Container>
-    </section>
+      <PageTransition>
+        <section aria-labelledby="journal-title" className="content-section">
+          <Container>
+            <BackLink home={{ href: `/${locale}#journal`, label: dictionary.nav.backHomeLabel }} />
+            <div className="mt-6">
+              <SectionHeader
+                as="h1"
+                description={content.description}
+                eyebrow={content.eyebrow}
+                id="journal-title"
+                reveal={false}
+                title={content.title}
+              />
+            </div>
+            <JournalGrid
+              cards={entries.map((entry) => toJournalCard(entry, locale, dictionary))}
+              categories={categoriesInUse(entries)}
+              labels={{
+                allCategoriesLabel,
+                emptyState,
+                featuredBadge,
+                filterAriaLabel,
+                tagsAriaLabel,
+              }}
+              locale={locale}
+            />
+          </Container>
+        </section>
+      </PageTransition>
+    </>
   )
 }

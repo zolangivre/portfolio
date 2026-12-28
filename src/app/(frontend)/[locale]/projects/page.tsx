@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 
 import { ProjectCard } from '@/components/cards/ProjectCard'
 import { ProjectsGrid } from '@/components/sections/ProjectsGrid'
+import { BackLink } from '@/components/ui/BackLink'
 import { Container } from '@/components/ui/Container'
+import { PageTransition } from '@/components/ui/PageTransition'
 import { ReadingProgress } from '@/components/ui/ReadingProgress'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { categoriesInUse, resolveCategory } from '@/lib/categories'
@@ -64,27 +66,34 @@ export default async function ProjectsPage({ params }: { params: Promise<PagePar
   } = dictionary.projects
 
   return (
-    <section aria-labelledby="projects-title" className="content-section">
+    <>
       <ReadingProgress />
-      <Container>
-        <SectionHeader
-          as="h1"
-          description={textToLexicalParagraphs(pageDescription)}
-          eyebrow={pageEyebrow}
-          id="projects-title"
-          reveal={false}
-          title={pageTitle}
-        />
-        <ProjectsGrid
-          categories={categoriesInUse(projects)}
-          items={featuredFirst(projects).map((project) => ({
-            card: <ProjectCard dictionary={dictionary} locale={locale} project={project} />,
-            categoryId: resolveCategory(project)?.id ?? null,
-            id: project.id,
-          }))}
-          labels={{ allCategoriesLabel, emptyState, filterAriaLabel }}
-        />
-      </Container>
-    </section>
+      <PageTransition>
+        <section aria-labelledby="projects-title" className="content-section">
+          <Container>
+            <BackLink home={{ href: `/${locale}#projects`, label: dictionary.nav.backHomeLabel }} />
+            <div className="mt-6">
+              <SectionHeader
+                as="h1"
+                description={textToLexicalParagraphs(pageDescription)}
+                eyebrow={pageEyebrow}
+                id="projects-title"
+                reveal={false}
+                title={pageTitle}
+              />
+            </div>
+            <ProjectsGrid
+              categories={categoriesInUse(projects)}
+              items={featuredFirst(projects).map((project) => ({
+                card: <ProjectCard dictionary={dictionary} locale={locale} project={project} />,
+                categoryId: resolveCategory(project)?.id ?? null,
+                id: project.id,
+              }))}
+              labels={{ allCategoriesLabel, emptyState, filterAriaLabel }}
+            />
+          </Container>
+        </section>
+      </PageTransition>
+    </>
   )
 }

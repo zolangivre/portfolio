@@ -115,13 +115,14 @@ describe('projects page', () => {
 
   // An entrance starts at `opacity: 0` in the served HTML: the title would stay
   // hidden until hydration.
-  it('shows its title, intro and filter without waiting for an entrance', async () => {
+  it('shows its title, intro, filter and cards without waiting for an entrance', async () => {
     await mount()
 
     const shown = [
       screen.getByRole('heading', { level: 1 }),
       screen.getByText('Tous mes projets, des produits en ligne aux travaux archivés.'),
       screen.getByRole('group', { name: 'Filtrer les projets par catégorie' }),
+      ...screen.getAllByRole('heading', { level: 3 }),
     ]
 
     for (const element of shown) {

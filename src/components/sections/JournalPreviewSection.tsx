@@ -5,11 +5,13 @@ import { Container } from '@/components/ui/Container'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import { toJournalCard } from '@/lib/journalCard'
 import type { Locale } from '@/lib/locale'
+import { SECTION_FORWARD } from '@/lib/motion/pageTransitions'
 import { featuredFirst } from '@/lib/projectOrder'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Journal } from '@/payload-types'
 
 import { JournalCard } from '../cards/JournalCard'
+import { LinkPending } from '../ui/LinkPending'
 import { RevealGroup } from '../ui/RevealGroup'
 import { SectionHeader } from '../ui/SectionHeader'
 import { Shelf } from '../ui/Shelf'
@@ -62,8 +64,13 @@ export function JournalPreviewSection({
           </RevealGroup>
         </Shelf>
 
-        <Link className={buttonClassName('secondary', 'mt-8')} href={`/${locale}/journal`}>
+        <Link
+          className={buttonClassName('secondary', 'mt-8')}
+          href={`/${locale}/journal`}
+          transitionTypes={SECTION_FORWARD}
+        >
           {viewAllLabel}
+          <LinkPending />
         </Link>
       </Container>
     </section>

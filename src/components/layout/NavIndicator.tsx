@@ -12,7 +12,8 @@ import { DURATION_FAST, springPlayful } from '@/lib/motion/tokens'
  * line vanishing while another appears.
  *
  * Follows `aria-current`, which NavScrollSpy sets on the links; it never
- * decides on its own what's current. Desktop header only: in the phone
+ * decides on its own what's current. A link just clicked, whose page is still
+ * loading (LinkPending), comes first: the click is answered at once. Desktop header only: in the phone
  * drawer the links are stacked and keep their own underline (styles.css).
  *
  * It animates `width`, not a scale: `scaleX` would squash its rounded ends.
@@ -38,7 +39,8 @@ export function NavIndicator() {
     let target = { left: Number.NaN, span: Number.NaN }
 
     const place = () => {
-      const link = nav.querySelector<HTMLElement>('a[aria-current]')
+      const link =
+        nav.querySelector('[data-pending]')?.closest('a') ?? nav.querySelector('a[aria-current]')
 
       if (!link || !wide.matches) {
         if (shown) {
@@ -74,7 +76,11 @@ export function NavIndicator() {
     }
 
     const mutations = new MutationObserver(place)
-    mutations.observe(nav, { attributeFilter: ['aria-current'], attributes: true, subtree: true })
+    mutations.observe(nav, {
+      attributeFilter: ['aria-current', 'data-pending'],
+      attributes: true,
+      subtree: true,
+    })
     const resizes = new ResizeObserver(place)
     resizes.observe(nav)
     wide.addEventListener('change', place)

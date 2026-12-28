@@ -1,9 +1,10 @@
 'use client'
 
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { CategoryFilter } from '@/components/ui/CategoryFilter'
 import { RevealGroup } from '@/components/ui/RevealGroup'
+import { useListFilter } from '@/hooks/useListFilter'
 import type { CategoryOption } from '@/lib/categories'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 
@@ -21,7 +22,7 @@ type ProjectsGridProps = {
 
 /** Every project, filtered by category in the browser. */
 export function ProjectsGrid({ categories, items, labels }: ProjectsGridProps) {
-  const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null)
+  const [activeCategoryId, setActiveCategoryId] = useListFilter()
 
   const visibleItems =
     activeCategoryId === null

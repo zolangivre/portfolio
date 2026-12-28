@@ -26,8 +26,12 @@ export function HashScrollHandler() {
   useEffect(() => {
     function handleClick(event: MouseEvent) {
       const target = event.target
+      // Opened in another tab: this page goes nowhere, and a hash left
+      // pending would catch the next link followed.
+      const opensElsewhere =
+        event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
 
-      if (!(target instanceof Element)) {
+      if (opensElsewhere || !(target instanceof Element)) {
         return
       }
 

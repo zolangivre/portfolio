@@ -15,6 +15,8 @@ export interface Dictionary {
     openMenuLabel: string
     closeMenuLabel: string
     sectionIndexLabel: string
+    /** The back link of a page opened from the homepage, and of the lists. */
+    backHomeLabel: string
   }
   hero: {
     /** Shown only while neither the hero title nor the site name is set. */
@@ -225,6 +227,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       openMenuLabel: 'Ouvrir le menu',
       closeMenuLabel: 'Fermer le menu',
       sectionIndexLabel: 'Index des sections',
+      backHomeLabel: '← Retour à l’accueil',
     },
     hero: {
       fallbackTitle: 'Des produits numériques soignés, construits avec calme et rigueur.',
@@ -418,6 +421,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       openMenuLabel: 'Open menu',
       closeMenuLabel: 'Close menu',
       sectionIndexLabel: 'Section index',
+      backHomeLabel: '← Back to home',
     },
     hero: {
       fallbackTitle: 'Building polished digital products with calm, modern engineering.',

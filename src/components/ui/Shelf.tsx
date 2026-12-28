@@ -79,6 +79,12 @@ export function Shelf({ children, className, navLabel, titles }: ShelfProps) {
 
     row.addEventListener('scroll', onScroll, { passive: true })
 
+    // Coming back to the page, RouteScrollManager has already brought the row
+    // to the card the visitor left from.
+    if (row.scrollLeft > 0) {
+      onScroll()
+    }
+
     return () => {
       cancelAnimationFrame(frame)
       row.removeEventListener('scroll', onScroll)
