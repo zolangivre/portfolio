@@ -42,7 +42,7 @@ Le `docker-compose.yml` lance l'application (avec rechargement à chaud) et Post
 docker compose up -d
 ```
 
-La base est exposée sur `127.0.0.1:5432`, le site sur le port 3000. Le `DATABASE_URL` du conteneur est défini dans le fichier compose ; `.env` sert pour tout le reste.
+La base est exposée sur `127.0.0.1:5432` et le site sur `127.0.0.1:3000` : aucun autre appareil ne peut les joindre. Le `DATABASE_URL` du conteneur est défini dans le fichier compose ; `.env` sert pour tout le reste.
 
 > **Sur macOS** : l'observateur de fichiers peut rater des modifications faites à travers le volume Docker. Si un changement de code ne semble pas pris en compte : `docker exec payload-portfolio-payload-1 touch <fichier>`, ou redémarrer le conteneur.
 
