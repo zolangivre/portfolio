@@ -151,6 +151,9 @@ export interface Dictionary {
     tagsAriaLabel: string
     /** "{minutes}" is replaced by the estimate. */
     readingTime: string
+    /** The homepage preview's button to /journal. */
+    viewAllLabel: string
+    shelfNavLabel: string
   }
   lightbox: {
     closeLabel: string
@@ -348,6 +351,8 @@ const dictionaries: Record<Locale, Dictionary> = {
       nextEntryLabel: 'Souvenir suivant',
       tagsAriaLabel: 'Étiquettes',
       readingTime: '{minutes} min de lecture',
+      viewAllLabel: 'Voir tout le journal →',
+      shelfNavLabel: 'Aller à une entrée',
     },
     lightbox: {
       closeLabel: 'Fermer',
@@ -531,6 +536,8 @@ const dictionaries: Record<Locale, Dictionary> = {
       nextEntryLabel: 'Next memory',
       tagsAriaLabel: 'Tags',
       readingTime: '{minutes} min read',
+      viewAllLabel: 'See the whole journal →',
+      shelfNavLabel: 'Go to an entry',
     },
     lightbox: {
       closeLabel: 'Close',

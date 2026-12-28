@@ -3,6 +3,7 @@ import { ContactSection } from '@/components/sections/ContactSection'
 import { EducationSection } from '@/components/sections/EducationSection'
 import { ExperienceSection } from '@/components/sections/ExperienceSection'
 import { HeroSection } from '@/components/sections/HeroSection'
+import { JournalPreviewSection } from '@/components/sections/JournalPreviewSection'
 import { ProjectsSection } from '@/components/sections/ProjectsSection'
 import { SkillsSection } from '@/components/sections/SkillsSection'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
@@ -16,6 +17,7 @@ import type {
   Education,
   Experience,
   Hero,
+  Journal,
   Project,
   SectionsContent,
   SectionsVisibility,
@@ -30,6 +32,7 @@ export type HomeData = {
   education: Education[]
   experiences: Experience[]
   hero: Hero | null
+  journal: Journal[]
   projects: Project[]
   sections: SectionsVisibility | null
   sectionsContent: SectionsContent | null
@@ -56,6 +59,7 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
     education,
     experiences,
     hero,
+    journal,
     projects,
     sections,
     sectionsContent,
@@ -125,6 +129,17 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
       {sections?.about !== false ? (
         <Reveal>
           <AboutSection about={about} dictionary={dictionary} />
+        </Reveal>
+      ) : null}
+      {/* An empty preview would lead nowhere, so no empty state. */}
+      {sections?.journal !== false && journal.length > 0 ? (
+        <Reveal>
+          <JournalPreviewSection
+            content={resolveSectionCopy(sectionsContent?.journal, dictionary.journal)}
+            dictionary={dictionary}
+            entries={journal}
+            locale={locale}
+          />
         </Reveal>
       ) : null}
       {sections?.testimonials !== false ? (

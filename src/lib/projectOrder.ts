@@ -4,7 +4,8 @@
  *
  * The homepage section and a project page's previous / next links both go
  * through this, so moving from one project to the next follows the order a
- * visitor saw on the homepage.
+ * visitor saw on the homepage. The homepage's journal preview picks its entries
+ * with it too.
  */
 export function featuredFirst<T extends { featured?: boolean | null }>(projects: T[]): T[] {
   return [

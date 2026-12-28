@@ -11,6 +11,7 @@ import {
   getExperiences,
   getGlobalSettings,
   getHero,
+  getJournalEntries,
   getSectionsContent,
   getSectionsVisibility,
   getSkills,
@@ -67,6 +68,7 @@ async function loadDemo(locale: Locale): Promise<HomeData> {
     skills,
     education,
     testimonials,
+    journal,
   ] = await Promise.all([
     getHero(locale),
     getAbout(locale),
@@ -79,6 +81,7 @@ async function loadDemo(locale: Locale): Promise<HomeData> {
     getSkills(locale),
     getEducation(locale),
     getTestimonials(locale),
+    getJournalEntries(locale),
   ])
 
   return {
@@ -87,6 +90,7 @@ async function loadDemo(locale: Locale): Promise<HomeData> {
     education,
     experiences,
     hero,
+    journal,
     projects,
     sections,
     sectionsContent,
