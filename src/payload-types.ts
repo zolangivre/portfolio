@@ -2050,7 +2050,7 @@ export interface Setting {
 export interface Hero {
   id: number;
   /**
-   * Badge affiché au-dessus du titre pour signaler aux recruteurs que vous êtes disponible. Décochez-le une fois en poste.
+   * Badge affiché au-dessus du titre et dans la carte de la section contact, pour signaler aux recruteurs que vous êtes disponible. Décochez-le une fois en poste.
    */
   availability?: {
     enabled?: boolean | null;
@@ -2091,7 +2091,7 @@ export interface Hero {
     href?: string | null;
   };
   /**
-   * Ajoutez un fichier par langue. Le bouton n’apparaît que lorsqu’un fichier est défini pour la langue affichée, et pointe directement dessus.
+   * Ajoutez un fichier par langue. Le bouton n’apparaît que lorsqu’un fichier est défini pour la langue affichée, et pointe directement dessus. Il s’affiche aussi dans la carte de la section contact.
    */
   resumeCta?: {
     label?: string | null;
@@ -2203,6 +2203,10 @@ export interface Contact {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Ville et mobilité, affichées dans la carte de contact. Ex. « Montpellier, mobile en France et à l’étranger ».
+   */
+  location?: string | null;
   successMessage?: string | null;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -2550,6 +2554,7 @@ export interface ContactSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;
   description?: T;
+  location?: T;
   successMessage?: T;
   _status?: T;
   updatedAt?: T;

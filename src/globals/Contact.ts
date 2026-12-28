@@ -49,6 +49,17 @@ export const Contact: GlobalConfig = {
       ),
     },
     {
+      name: 'location',
+      type: 'text',
+      maxLength: 60,
+      label: 'Localisation',
+      localized: true,
+      admin: {
+        description:
+          'Ville et mobilité, affichées dans la carte de contact. Ex. « Montpellier, mobile en France et à l’étranger ».',
+      },
+    },
+    {
       name: 'successMessage',
       type: 'text',
       label: 'Message de confirmation',

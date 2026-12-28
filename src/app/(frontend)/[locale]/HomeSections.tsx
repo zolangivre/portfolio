@@ -153,7 +153,12 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
       ) : null}
       {sections?.contact !== false ? (
         <Reveal>
-          <ContactSection contact={contact} dictionary={dictionary} settings={settings} />
+          <ContactSection
+            contact={contact}
+            dictionary={dictionary}
+            hero={hero}
+            settings={settings}
+          />
         </Reveal>
       ) : null}
     </>
