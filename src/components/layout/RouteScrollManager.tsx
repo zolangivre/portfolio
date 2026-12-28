@@ -54,19 +54,15 @@ export function RouteScrollManager() {
   const isFirstRender = useRef(true)
 
   useEffect(() => {
-    let frame = 0
-
     const onPopState = () => noteHistoryMove(window.location.pathname)
-    const onScroll = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => savePosition(window.scrollY))
-    }
+    // Not on the next frame: a link followed first would lose the position.
+    // The browser already sends one scroll event per frame.
+    const onScroll = () => savePosition(window.scrollY)
 
     window.addEventListener('popstate', onPopState)
     window.addEventListener('scroll', onScroll, { passive: true })
 
     return () => {
-      cancelAnimationFrame(frame)
       window.removeEventListener('popstate', onPopState)
       window.removeEventListener('scroll', onScroll)
     }
