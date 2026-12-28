@@ -9,12 +9,16 @@ import type { Breadcrumb, ErrorEvent } from '@sentry/nextjs'
  * query's message with `params: …`, and for a contact message those are the
  * visitor's name, email and text, none of which belongs in a third party. So
  * is a visitor's IP address, which the server SDK attaches to the request.
+ * `userInfo: false` covers the browser: by default its events carry
+ * `infer_ip: "auto"`, which lets Sentry read the IP from the connection, and
+ * `beforeSend` never sees that setting. The other categories keep their default.
  *
  * No `tracesSampleRate`, and it has to stay that way: performance spans skip
  * `beforeSend`, and a server span carries the whole request body and the IP,
  * so a sampled contact form would send its name, email and message as they are.
  */
 export const sentryOptions = {
+  dataCollection: { userInfo: false },
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV,
 }
