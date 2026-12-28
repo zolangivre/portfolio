@@ -173,8 +173,9 @@ describe('ContactForm answers from the server', () => {
     await submit()
     const alert = await screen.findByRole('alert')
 
+    // Motion mounts what starts at opacity 0 at 0.001, which browsers count as painted.
     expect(inserted).toEqual([
-      { opacity: '0', text: errors['server-error'], transform: 'translateY(-4px)' },
+      { opacity: '0.001', text: errors['server-error'], transform: 'translateY(-4px)' },
     ])
     await waitFor(() => expect(alert.style.opacity).toBe('1'))
   })
@@ -198,7 +199,7 @@ describe('ContactForm answers from the server', () => {
     expect(document.querySelectorAll('#contact-form-error')).toHaveLength(1)
     expect(alerts[0]).not.toBe(first)
     expect(inserted.at(-1)).toEqual({
-      opacity: '0',
+      opacity: '0.001',
       text: errors['rate-limited'],
       transform: 'translateY(-4px)',
     })

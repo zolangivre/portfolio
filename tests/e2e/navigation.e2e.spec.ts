@@ -86,12 +86,29 @@ test.describe('the way back', () => {
   const backHome = (page: Page) => page.getByRole('link', { name: '← Retour à l’accueil' })
   const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY))
 
+  /** Whether an element is where it will stay: nothing around it is faded or moved. */
+  const hasSettled = (element: Element) => {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const { opacity, transform } = getComputedStyle(node)
+
+      if (opacity !== '1' || transform !== 'none') {
+        return false
+      }
+    }
+
+    return true
+  }
+
   /**
-   * Follows a home button, and says how far down the page was on the click
-   * itself: until then Playwright may still scroll it, retrying a button that
-   * hasn't finished its entrance.
+   * Follows a home button once its entrance is over, and says how far down the
+   * page was on the click itself. Clicked while the button still rises, WebKit
+   * can move the page with it (scroll anchoring) after that position is read.
    */
   const leaveHome = async (page: Page, name: string) => {
+    const button = page.getByRole('link', { name })
+
+    await button.scrollIntoViewIfNeeded()
+    await expect.poll(() => button.evaluate(hasSettled)).toBe(true)
     await page.evaluate(() => {
       document.addEventListener(
         'click',
@@ -101,7 +118,7 @@ test.describe('the way back', () => {
         { capture: true, once: true },
       )
     })
-    await page.getByRole('link', { name }).click()
+    await button.click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
     return page.evaluate(() => Number(document.documentElement.dataset.leftAt))
