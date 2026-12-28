@@ -123,8 +123,10 @@ test.describe('headers kept', () => {
       expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
       expect(headers['permissions-policy']).toContain('camera=()')
       expect(headers['x-frame-options']).toBe('SAMEORIGIN')
-      // The enforced policy stays the framing rule; the full one only reports.
-      expect(headers['content-security-policy']).toBe("frame-ancestors 'self'")
+      // The enforced policy leaves scripts out; the full one only reports.
+      expect(headers['content-security-policy']).toBe(
+        "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      )
       expect(headers['x-powered-by']).toBeUndefined()
 
       const reportOnly = headers['content-security-policy-report-only']

@@ -199,7 +199,9 @@ test('security headers are sent on pages and the admin', async ({ request }) => 
       expect(headers['content-security-policy-report-only'], path).toBeUndefined()
     } else {
       expect(headers['x-frame-options'], path).toBe('SAMEORIGIN')
-      expect(headers['content-security-policy'], path).toBe("frame-ancestors 'self'")
+      expect(headers['content-security-policy'], path).toBe(
+        "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      )
       expect(headers['content-security-policy-report-only'], path).toContain("object-src 'none'")
     }
     expect(headers['x-powered-by'], path).toBeUndefined()

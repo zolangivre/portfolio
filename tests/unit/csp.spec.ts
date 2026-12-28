@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { reportOnlyPolicy, sentrySecurityEndpoint } from '@/lib/csp'
+import { enforcedPolicy, reportOnlyPolicy, sentrySecurityEndpoint } from '@/lib/csp'
 
 const dsn = 'https://abc123@o42.ingest.de.sentry.io/7'
 const endpoint = 'https://o42.ingest.de.sentry.io/api/7/security/?sentry_key=abc123'
@@ -29,6 +29,14 @@ describe('sentrySecurityEndpoint', () => {
     ['with an empty project', 'https://abc123@o42.ingest.de.sentry.io/'],
   ])('returns null for a DSN that is %s', (_label, value) => {
     expect(sentrySecurityEndpoint(value, 'production')).toBeNull()
+  })
+})
+
+describe('enforcedPolicy', () => {
+  it('locks down framing, plugins, <base> and forms, and leaves scripts alone', () => {
+    expect(enforcedPolicy).toBe(
+      "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    )
   })
 })
 

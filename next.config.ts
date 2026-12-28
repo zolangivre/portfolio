@@ -4,7 +4,7 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import { reportOnlyPolicy, sentrySecurityEndpoint } from './src/lib/csp'
+import { enforcedPolicy, reportOnlyPolicy, sentrySecurityEndpoint } from './src/lib/csp'
 
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
@@ -60,7 +60,8 @@ const nextConfig: NextConfig = {
     // a clickjacking route to authenticated actions. The site's pages and the
     // preview route are framed by one thing only, the admin's Live Preview,
     // on the same origin — so same-origin framing, for both the legacy header
-    // and CSP. Disjoint sources, so no header is sent twice.
+    // and CSP, which also refuses plugins, a foreign <base> and forms posting
+    // elsewhere (src/lib/csp.ts). Disjoint sources, so no header is sent twice.
     {
       source: '/((?!fr(?:/|$)|en(?:/|$)|api/preview$).*)',
       headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
@@ -75,12 +76,13 @@ const nextConfig: NextConfig = {
       source,
       headers: [
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'Content-Security-Policy', value: enforcedPolicy },
       ],
     })),
     // The script policy of the pages (src/lib/csp.ts), in Report-Only for now:
-    // violations go to Sentry and block nothing. Once a week of reports is
-    // clean, it moves into the enforced header above. The admin gets none.
+    // violations go to Sentry and block nothing. Once a week of reports from
+    // production is clean, it moves into the enforced header above. The admin
+    // gets none.
     ...['/:locale(fr|en)', '/:locale(fr|en)/:path*'].map((source) => ({
       source,
       headers: [{ key: 'Content-Security-Policy-Report-Only', value: cspReportOnly }],
