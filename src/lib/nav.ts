@@ -22,6 +22,15 @@ export function resolveNavHref(locale: Locale, href: string): string {
 }
 
 /**
+ * The page listing everything a homepage section only previews, for a header
+ * link that points at that section — `null` for any other link. The journal
+ * isn't here: its header link goes straight to /journal (see Header).
+ */
+export function sectionPageHref(locale: Locale, href: string): string | null {
+  return extractSectionKey(href) === 'projects' ? `/${locale}/projects` : null
+}
+
+/**
  * Keys of `sections-visibility` that a nav href can map to. Kept in sync
  * with the section ids rendered on the homepage.
  */

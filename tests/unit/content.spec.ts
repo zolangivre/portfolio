@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getAdjacentBySlug } from '@/lib/adjacent'
 import { isValidHexColor } from '@/lib/color'
-import { extractSectionKey, resolveNavHref } from '@/lib/nav'
+import { extractSectionKey, resolveNavHref, sectionPageHref } from '@/lib/nav'
 import {
   lexicalToPlainText,
   readingMinutes,
@@ -113,6 +113,28 @@ describe('navigation hrefs', () => {
     ['https://example.com#about', null],
   ])('maps %s to section %s', (href, expected) => {
     expect(extractSectionKey(href)).toBe(expected)
+  })
+})
+
+describe('sectionPageHref', () => {
+  it.each([
+    ['fr', '#projects', '/fr/projects'],
+    ['en', '#projects', '/en/projects'],
+    ['fr', '#Projects', '/fr/projects'],
+  ] as const)('gives the %s page of %s', (locale, href, expected) => {
+    expect(sectionPageHref(locale, href)).toBe(expected)
+  })
+
+  it.each([
+    '#contact',
+    '#journal',
+    '#unknown',
+    'projects',
+    '/fr/projects',
+    'https://example.com#projects',
+    '',
+  ])('has none for %j', (href) => {
+    expect(sectionPageHref('fr', href)).toBeNull()
   })
 })
 

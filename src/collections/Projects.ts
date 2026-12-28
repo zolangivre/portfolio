@@ -181,6 +181,10 @@ export const Projects: CollectionConfig = {
       label: 'Mis en avant',
       defaultValue: false,
       index: true,
+      admin: {
+        description:
+          'Affiché en grand sur l’accueil et en premier sur la page Projets. Si aucun projet n’est coché, l’accueil montre les trois premiers.',
+      },
     },
     {
       name: 'year',

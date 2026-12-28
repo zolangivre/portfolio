@@ -5,18 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 /** More cards than this, and the dots give way to a "3 / 24" counter. */
 const MAX_DOTS = 10
 
-/**
- * The cards of the row, as laid out: a group that dissolves into it
- * (`display: contents`, .shelf-group) gives its own children, and what the
- * row hides (a heading only shown in the grid) isn't one.
- */
+/** The cards of the row. */
 function shelfItems(row: HTMLElement): HTMLElement[] {
-  return Array.from(row.children)
-    .flatMap((child) =>
-      getComputedStyle(child).display === 'contents' ? Array.from(child.children) : [child],
-    )
-    .filter((item): item is HTMLElement => item instanceof HTMLElement)
-    .filter((item) => item.getClientRects().length > 0)
+  return Array.from(row.children).filter((item) => item instanceof HTMLElement)
 }
 
 type ShelfProps = {

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { journalBodyMarker, journalEntries, privateJournalEntry } from './fixtures'
+import { journalBodyMarker, journalEntries, media, privateJournalEntry, projects } from './fixtures'
 
 const expectPressed = async (group: Locator, name: string) => {
   for (const button of await group.getByRole('button').all()) {
@@ -63,5 +63,30 @@ test('the journal list and the home page do not send the body of the entries', a
       expect(html, path).toContain(`${title} — short description.`)
       expect(html, path).not.toContain(journalBodyMarker)
     }
+  }
+})
+
+// Same for the projects: the cards are rendered by the server, so neither a
+// project's full description nor its gallery is part of the list's HTML.
+test('the projects list does not send the descriptions nor the galleries', async ({ request }) => {
+  const [project] = projects
+
+  for (const locale of ['fr', 'en'] as const) {
+    const title = project[locale]
+    const description = `${title} — description.`
+
+    // Both are really there: the project's own page shows them.
+    const own = await (await request.get(`/${locale}/projects/${project.slug}`)).text()
+    expect(own).toContain(description)
+    expect(own).toContain(media.galleryFirst)
+
+    const response = await request.get(`/${locale}/projects`)
+    expect(response.status()).toBe(200)
+
+    const html = await response.text()
+    expect(html).toContain(`${title} — short description.`)
+    expect(html).not.toContain(description)
+    expect(html).not.toContain(media.galleryFirst)
+    expect(html).not.toContain(media.gallerySecond)
   }
 })

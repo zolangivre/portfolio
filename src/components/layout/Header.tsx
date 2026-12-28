@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Container } from '@/components/ui/Container'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { extractSectionKey, resolveNavHref } from '@/lib/nav'
+import { extractSectionKey, resolveNavHref, sectionPageHref } from '@/lib/nav'
 import type { Navigation, SectionsVisibility, Setting } from '@/payload-types'
 
 import { HashScrollHandler } from './HashScrollHandler'
@@ -14,6 +14,7 @@ import { NavIndicator } from './NavIndicator'
 import { NavScrollSpy } from './NavScrollSpy'
 import { MobileNavToggle } from './MobileNavToggle'
 import { RouteScrollManager } from './RouteScrollManager'
+import { SectionPageLink } from './SectionPageLink'
 import { ThemeToggle } from './ThemeToggle'
 import { TransitionClicks } from './TransitionClicks'
 
@@ -60,11 +61,26 @@ export function Header({ dictionary, locale, navigation, sections, settings }: H
           openLabel={dictionary.nav.openMenuLabel}
         >
           <nav aria-label={dictionary.nav.primaryLabel} className="site-nav">
-            {items.map((item) => (
-              <Link href={resolveNavHref(locale, item.href)} key={item.id ?? item.href}>
-                {item.label}
-              </Link>
-            ))}
+            {items.map((item) => {
+              const href = resolveNavHref(locale, item.href)
+              const pageHref = sectionPageHref(locale, item.href)
+              const key = item.id ?? item.href
+
+              return pageHref ? (
+                <SectionPageLink
+                  homeHref={`/${locale}`}
+                  key={key}
+                  pageHref={pageHref}
+                  sectionHref={href}
+                >
+                  {item.label}
+                </SectionPageLink>
+              ) : (
+                <Link href={href} key={key}>
+                  {item.label}
+                </Link>
+              )
+            })}
             {showJournalLink ? (
               <Link href={`/${locale}/journal`}>{dictionary.nav.journalLabel}</Link>
             ) : null}

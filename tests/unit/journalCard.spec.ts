@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { getDictionary } from '@/lib/i18n/dictionary'
-import { journalCategories, toJournalCard } from '@/lib/journalCard'
+import { toJournalCard } from '@/lib/journalCard'
 import { textToLexicalParagraphs } from '@/lib/richText'
 import type { Category, Journal, Media } from '@/payload-types'
 
@@ -158,40 +158,5 @@ describe('toJournalCard', () => {
     ['null', null],
   ])('has a null category when it is %s', (_label, value) => {
     expect(toJournalCard(entry({ category: value }), 'fr', fr).category).toBeNull()
-  })
-})
-
-describe('journalCategories', () => {
-  const inCategory = (value: unknown) => entry({ category: value })
-
-  it('lists each category once, by drag-and-drop order then name', () => {
-    const travel = category(1, 'Voyage', 'a0')
-    const sport = category(2, 'Sport', 'a1')
-    const events = category(3, 'Événements', 'a2')
-    const discoveries = category(4, 'Découvertes', 'a2')
-    // Never ordered: after all the others.
-    const awards = category(5, 'Accomplissements')
-
-    expect(
-      journalCategories(
-        [awards, events, sport, travel, discoveries, sport, travel].map(inCategory),
-      ),
-    ).toStrictEqual([
-      { id: 1, name: 'Voyage' },
-      { id: 2, name: 'Sport' },
-      { id: 4, name: 'Découvertes' },
-      { id: 3, name: 'Événements' },
-      { id: 5, name: 'Accomplissements' },
-    ])
-  })
-
-  it('leaves out categories that were not resolved', () => {
-    expect(
-      journalCategories([inCategory(7), inCategory(null), inCategory(category(2, 'Sport', 'a1'))]),
-    ).toStrictEqual([{ id: 2, name: 'Sport' }])
-  })
-
-  it('is empty without entries', () => {
-    expect(journalCategories([])).toStrictEqual([])
   })
 })

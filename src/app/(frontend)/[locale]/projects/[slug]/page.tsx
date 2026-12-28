@@ -153,7 +153,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
     return doc ? [{ doc, key: `${item.relationTo}-${doc.id}` }] : []
   })
 
-  // Same query and the same order as the projects section (featured first),
+  // Same query and the same order as the projects page (featured first),
   // so "previous" and "next" match the list the visitor came from.
   const { previous, next } = getAdjacentBySlug(
     featuredFirst(await getAllProjects(locale)),
@@ -213,10 +213,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
             <div className="flex items-center justify-between gap-4">
               <Link
                 className="link-underline text-sm font-medium text-fg-muted transition hover:text-accent"
-                // Back to this project's own card, not the top of the section:
+                // Back to this project's own card, not the top of the list (the
+                // homepage only has the featured ones):
                 // the device morphs back into it, and a card far down the grid
                 // isn't left off-screen.
-                href={`/${locale}#project-${project.slug}`}
+                href={`/${locale}/projects#project-${project.slug}`}
               >
                 {dictionary.projects.backLabel}
               </Link>

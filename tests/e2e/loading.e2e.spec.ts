@@ -173,6 +173,7 @@ test.describe('no Content-Security-Policy violation', () => {
 
     const paths = [
       '/fr',
+      '/fr/projects',
       `/fr/projects/${projects[0].slug}`,
       `/fr/journal/${journalEntries[0].slug}`,
       '/en',

@@ -10,6 +10,11 @@ type SectionHeaderProps = {
   id?: string
   title: string
   description?: LexicalContent | null
+  /**
+   * `false` at the top of a page: the entrance is served at `opacity: 0`, so
+   * the title would stay hidden until hydration.
+   */
+  reveal?: boolean
 }
 
 export function SectionHeader({
@@ -17,15 +22,16 @@ export function SectionHeader({
   description,
   eyebrow,
   id,
+  reveal = true,
   title,
 }: SectionHeaderProps) {
-  return (
-    <Reveal>
-      <div className="section-header">
-        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-        <Heading id={id}>{title}</Heading>
-        {description ? <RichText content={description} /> : null}
-      </div>
-    </Reveal>
+  const header = (
+    <div className="section-header">
+      {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
+      <Heading id={id}>{title}</Heading>
+      {description ? <RichText content={description} /> : null}
+    </div>
   )
+
+  return reveal ? <Reveal>{header}</Reveal> : header
 }

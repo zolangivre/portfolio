@@ -18,7 +18,8 @@ type ProjectCardProps = {
   /**
    * A featured project's card: from 720px it spans the section, the device
    * on one side and the text on the other, with the live site as a button.
-   * On phones it is a card like the others, first in the row.
+   * On phones it is a card like the others. No badge: the homepage shows
+   * these cards only together, so it would be on every one.
    */
   featured?: boolean
   locale: Locale
@@ -138,7 +139,7 @@ export function ProjectCard({
             {project.title}
           </h3>
         </div>
-        {project.featured ? (
+        {project.featured && !featured ? (
           <Pill className="shrink-0" tone="accent">
             {dictionary.projects.featuredBadge}
           </Pill>
