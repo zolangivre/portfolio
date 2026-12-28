@@ -3,8 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getRedirectDestination } from '@/lib/queries'
 
 /**
- * Catch-all for URLs that match no route under a locale (`/fr/whatever`,
- * and `/fr/projects` since the archive was removed).
+ * Catch-all for URLs that match no route under a locale (`/fr/whatever`).
  *
  * `[locale]/not-found.tsx` only renders when a page calls `notFound()`. An
  * unmatched URL never reaches a page, and with two root layouts (frontend and

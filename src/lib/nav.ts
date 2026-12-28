@@ -1,3 +1,5 @@
+import type { Navigation, SectionsVisibility } from '@/payload-types'
+
 import type { Locale } from './locale'
 
 /**
@@ -53,4 +55,64 @@ export function extractSectionKey(href: string): SectionKey | null {
   const key = href.slice(1).toLowerCase()
 
   return (SECTION_KEYS as readonly string[]).includes(key) ? (key as SectionKey) : null
+}
+
+/** The sections the homepage only previews, and the page that has everything. */
+const SECTION_PAGES: Partial<Record<SectionKey, string>> = {
+  journal: '/journal',
+  projects: '/projects',
+}
+
+/** The page of the section a nav link points at, or `null` if it has none. */
+export function sectionPageHref(locale: Locale, href: string): string | null {
+  const key = extractSectionKey(href)
+  const page = key ? SECTION_PAGES[key] : undefined
+
+  return page ? `/${locale}${page}` : null
+}
+
+export type NavItem = Pick<NonNullable<Navigation['items']>[number], 'href' | 'id' | 'label'>
+
+type NavItemsOptions = {
+  hasJournalEntries: boolean
+  items: NavItem[] | null | undefined
+  journalLabel: string
+  locale: Locale
+  sections: SectionsVisibility | null
+}
+
+/**
+ * The links of the header and of the section rail: the CMS's, minus the
+ * sections turned off, plus the journal. That one isn't in the CMS list; it
+ * goes before the contact link, where its section is on the homepage. Without
+ * a published entry the homepage has no such section: the link then goes
+ * straight to the journal page.
+ */
+export function navItems({
+  hasJournalEntries,
+  items,
+  journalLabel,
+  locale,
+  sections,
+}: NavItemsOptions): NavItem[] {
+  const visible = (items ?? []).filter(({ href }) => {
+    const key = extractSectionKey(href)
+
+    return key === null || sections?.[key] !== false
+  })
+  const indexOf = (key: SectionKey) =>
+    visible.findIndex(({ href }) => extractSectionKey(href) === key)
+
+  if (sections?.journal === false || indexOf('journal') !== -1) {
+    return visible
+  }
+
+  const contact = indexOf('contact')
+  const at = contact === -1 ? visible.length : contact
+  const journal = {
+    href: hasJournalEntries ? '#journal' : `/${locale}/journal`,
+    label: journalLabel,
+  }
+
+  return [...visible.slice(0, at), journal, ...visible.slice(at)]
 }

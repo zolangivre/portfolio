@@ -21,8 +21,15 @@ import { CursorEffects } from '@/components/ui/CursorEffects'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import { getMediaUrl } from '@/lib/media'
+import { navItems } from '@/lib/nav'
 import { isPreview } from '@/lib/preview'
-import { getFooter, getGlobalSettings, getNavigation, getSectionsVisibility } from '@/lib/queries'
+import {
+  getFooter,
+  getGlobalSettings,
+  getJournalEntries,
+  getNavigation,
+  getSectionsVisibility,
+} from '@/lib/queries'
 import { homeTitle, OG_LOCALES, personJsonLd, websiteJsonLd } from '@/lib/seo'
 import { BROWSER_CHROME_COLORS } from '@/lib/theme/browserChrome'
 import { buildThemeStyle } from '@/lib/theme/palette'
@@ -156,13 +163,21 @@ export default async function LocaleLayout(props: {
   const locale = rawLocale as Locale
   const dictionary = getDictionary(locale)
 
-  const [navigation, footer, settings, sections, preview] = await Promise.all([
+  const [navigation, footer, settings, sections, journal, preview] = await Promise.all([
     getNavigation(locale),
     getFooter(locale),
     getGlobalSettings(locale),
     getSectionsVisibility(locale),
+    getJournalEntries(locale),
     isPreview(),
   ])
+  const items = navItems({
+    hasJournalEntries: journal.length > 0,
+    items: navigation?.items,
+    journalLabel: dictionary.nav.journalLabel,
+    locale,
+    sections,
+  })
 
   const themeStyle = buildThemeStyle(settings?.theme?.primaryColor, settings?.theme?.accentColor)
   const photoUrl = getMediaUrl(settings?.photo)
@@ -217,20 +232,9 @@ export default async function LocaleLayout(props: {
             />
             <CursorEffects effect={settings?.theme?.cursorEffect} />
             <CardTilt />
-            <IndexRail
-              dictionary={dictionary}
-              locale={locale}
-              navigation={navigation}
-              sections={sections}
-            />
+            <IndexRail dictionary={dictionary} items={items} locale={locale} />
             <div className="site-shell">
-              <Header
-                dictionary={dictionary}
-                locale={locale}
-                navigation={navigation}
-                sections={sections}
-                settings={settings}
-              />
+              <Header dictionary={dictionary} items={items} locale={locale} settings={settings} />
               <main id="main-content">
                 <RouteCopyProvider
                   notFound={dictionary.notFound}

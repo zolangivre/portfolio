@@ -64,6 +64,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
 
     if (projectsVisible) {
+      entries.push({
+        url: `${siteUrl}/${locale}/projects`,
+        lastModified: mostRecent(projects.map((project) => project.updatedAt)),
+        changeFrequency: 'weekly',
+        priority: 0.7,
+        alternates: alternates('/projects'),
+      })
+
       for (const project of projects) {
         entries.push({
           url: `${siteUrl}/${locale}/projects/${project.slug}`,

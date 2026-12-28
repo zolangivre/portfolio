@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getAdjacentBySlug } from '@/lib/adjacent'
 import { isValidHexColor } from '@/lib/color'
-import { extractSectionKey, resolveNavHref } from '@/lib/nav'
+import { extractSectionKey, navItems, resolveNavHref, sectionPageHref } from '@/lib/nav'
 import {
   lexicalToPlainText,
   readingMinutes,
@@ -113,6 +113,79 @@ describe('navigation hrefs', () => {
     ['https://example.com#about', null],
   ])('maps %s to section %s', (href, expected) => {
     expect(extractSectionKey(href)).toBe(expected)
+  })
+})
+
+describe('sectionPageHref', () => {
+  it.each([
+    ['fr', '#projects', '/fr/projects'],
+    ['en', '#projects', '/en/projects'],
+    ['fr', '#Projects', '/fr/projects'],
+    ['fr', '#journal', '/fr/journal'],
+    ['en', '#journal', '/en/journal'],
+  ] as const)('gives the %s page of %s', (locale, href, expected) => {
+    expect(sectionPageHref(locale, href)).toBe(expected)
+  })
+
+  it.each(['#contact', '#unknown', 'projects', '/fr/projects', 'https://example.com#projects', ''])(
+    'has none for %j',
+    (href) => {
+      expect(sectionPageHref('fr', href)).toBeNull()
+    },
+  )
+})
+
+describe('navItems', () => {
+  const link = (href: string) => ({ href, id: href, label: href })
+  const base = {
+    hasJournalEntries: true,
+    items: undefined,
+    journalLabel: 'Journal',
+    locale: 'fr',
+    sections: null,
+  } as const
+  const hrefs = (items: string[], sections: object | null = null) =>
+    navItems({ ...base, items: items.map(link), sections: sections as never }).map(
+      (item) => item.href,
+    )
+
+  it('puts the journal right before the contact link, as on the home page', () => {
+    expect(hrefs(['#projects', '#about', '#contact'])).toEqual([
+      '#projects',
+      '#about',
+      '#journal',
+      '#contact',
+    ])
+  })
+
+  it('puts it last without a contact link, or with the contact section off', () => {
+    expect(hrefs(['#projects'])).toEqual(['#projects', '#journal'])
+    expect(hrefs(['#projects', '#contact'], { contact: false })).toEqual(['#projects', '#journal'])
+  })
+
+  it('leaves out the sections turned off, the journal included', () => {
+    expect(hrefs(['#projects', '#contact'], { journal: false, projects: false })).toEqual([
+      '#contact',
+    ])
+  })
+
+  it('keeps a journal link written in the admin where it is, without a second one', () => {
+    expect(hrefs(['#journal', '#projects', '#contact'])).toEqual([
+      '#journal',
+      '#projects',
+      '#contact',
+    ])
+  })
+
+  it('starts from nothing when the navigation failed to load', () => {
+    expect(navItems(base)).toEqual([{ href: '#journal', label: 'Journal' }])
+  })
+
+  it('goes to the page while the home page has no entry to preview', () => {
+    expect(navItems({ ...base, hasJournalEntries: false, items: [link('#contact')] })).toEqual([
+      { href: '/fr/journal', label: 'Journal' },
+      link('#contact'),
+    ])
   })
 })
 

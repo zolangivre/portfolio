@@ -46,8 +46,15 @@ export interface Dictionary {
     nextProjectLabel: string
     /** The dots under the swipeable row of projects on phones. */
     shelfNavLabel: string
-    /** Heads the grid of projects under the featured ones (from 720px). */
-    othersTitle: string
+    /** The homepage section's button to /projects. */
+    viewAllLabel: string
+    /** The /projects page's own heading: the CMS one introduces a selection. */
+    pageEyebrow: string
+    pageTitle: string
+    pageDescription: string
+    allCategoriesLabel: string
+    filterAriaLabel: string
+    countSuffix: string
   }
   experience: {
     eyebrow: string
@@ -232,7 +239,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       title: 'Projets',
       description:
         'Une sélection de projets pensés pour des produits rapides, une expérience utilisateur soignée et une ingénierie fiable.',
-      emptyState: 'Aucun projet mis en avant n’a encore été publié.',
+      emptyState: 'Aucun projet n’a encore été publié.',
       featuredBadge: 'À la une',
       githubLabel: 'GitHub ↗',
       liveLabel: 'Voir le site ↗',
@@ -251,7 +258,13 @@ const dictionaries: Record<Locale, Dictionary> = {
       previousProjectLabel: 'Projet précédent',
       nextProjectLabel: 'Projet suivant',
       shelfNavLabel: 'Aller à un projet',
-      othersTitle: 'Autres projets',
+      viewAllLabel: 'Voir tous les projets →',
+      pageEyebrow: 'Réalisations',
+      pageTitle: 'Tous les projets',
+      pageDescription: 'Tous mes projets, des produits en ligne aux travaux archivés.',
+      allCategoriesLabel: 'Tous',
+      filterAriaLabel: 'Filtrer les projets par catégorie',
+      countSuffix: 'projets',
     },
     experience: {
       eyebrow: 'Parcours',
@@ -419,7 +432,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       title: 'Projects',
       description:
         'Selected work shaped for fast-moving products, thoughtful UX, and reliable engineering.',
-      emptyState: 'No featured projects have been published yet.',
+      emptyState: 'No projects have been published yet.',
       featuredBadge: 'Featured',
       githubLabel: 'GitHub ↗',
       liveLabel: 'Live demo ↗',
@@ -438,7 +451,13 @@ const dictionaries: Record<Locale, Dictionary> = {
       previousProjectLabel: 'Previous project',
       nextProjectLabel: 'Next project',
       shelfNavLabel: 'Jump to a project',
-      othersTitle: 'Other projects',
+      viewAllLabel: 'See all projects →',
+      pageEyebrow: 'Work',
+      pageTitle: 'All projects',
+      pageDescription: 'Everything I’ve built, from live products to archived work.',
+      allCategoriesLabel: 'All',
+      filterAriaLabel: 'Filter projects by category',
+      countSuffix: 'projects',
     },
     experience: {
       eyebrow: 'Background',

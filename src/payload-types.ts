@@ -422,6 +422,9 @@ export interface Project {
   technologies?: (number | Technology)[] | null;
   githubUrl?: string | null;
   liveUrl?: string | null;
+  /**
+   * Affiché en grand sur l’accueil et en premier sur la page Projets. Si aucun projet n’est coché, l’accueil montre les trois premiers.
+   */
   featured?: boolean | null;
   year?: number | null;
   status?: ('live' | 'in-progress' | 'archived') | null;

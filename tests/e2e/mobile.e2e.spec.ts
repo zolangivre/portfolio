@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { longExperience, longTestimonial } from './api'
+import { loginAsEditor, longExperience, longTestimonial } from './api'
 import { journalEntries, media, projects } from './fixtures'
 import { hiddenInHero, primaryNav } from './ui'
 
@@ -85,6 +85,16 @@ test('choosing a link closes the menu and goes there', async ({ page }) => {
   await openButton(page).click()
   await primaryNav(page).getByRole('link', { name: 'Projets' }).click()
 
+  await expect(page).toHaveURL('/fr/projects')
+  await expect(page.getByRole('heading', { level: 1, name: 'Tous les projets' })).toBeVisible()
+  await expect(openButton(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('choosing « Projets » on the home page scrolls to the section', async ({ page }) => {
+  await page.goto('/fr')
+  await openButton(page).click()
+  await primaryNav(page).getByRole('link', { name: 'Projets' }).click()
+
   await expect(page).toHaveURL('/fr#projects')
   await expect(page.locator('#projects')).toBeInViewport()
   await expect(openButton(page)).toHaveAttribute('aria-expanded', 'false')
@@ -93,6 +103,8 @@ test('choosing a link closes the menu and goes there', async ({ page }) => {
 for (const path of [
   '/fr',
   '/en',
+  '/fr/projects',
+  '/en/projects',
   `/fr/projects/${projects[0]!.slug}`,
   '/fr/journal',
   `/fr/journal/${journalEntries[0].slug}`,
@@ -229,6 +241,34 @@ test('the dots of the projects shelf are at least 24px wide', async ({ page }) =
 
     expect(box!.width).toBeGreaterThanOrEqual(24)
     expect(box!.height).toBeGreaterThanOrEqual(24)
+  }
+})
+
+// The seed features none, so the other tests see the three-project fallback;
+// the real site shows this row.
+test('the featured projects swipe as one row', async ({ page, request }) => {
+  const admin = await loginAsEditor(request)
+  const featured = [projects[0]!, projects[2]!]
+  const { docs } = await admin.find('projects', {
+    slug: { in: featured.map((project) => project.slug).join(',') },
+  })
+  expect(docs).toHaveLength(2)
+
+  try {
+    for (const { id } of docs) await admin.update('projects', id, { featured: true })
+    await page.goto('/fr#projects')
+
+    const dots = page
+      .locator('#projects')
+      .getByRole('group', { name: 'Aller à un projet' })
+      .getByRole('button')
+
+    await expect(dots).toHaveCount(2)
+    await dots.nth(1).tap()
+    await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator(`#project-${featured[1]!.slug}`)).toBeInViewport({ ratio: 0.5 })
+  } finally {
+    for (const { id } of docs) await admin.update('projects', id, { featured: false })
   }
 })
 

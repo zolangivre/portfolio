@@ -1,13 +1,10 @@
-import type { Category, Journal } from '@/payload-types'
+import type { Journal } from '@/payload-types'
 
+import { resolveCategory, type CategoryOption } from './categories'
 import type { Dictionary } from './i18n/dictionary'
 import type { Locale } from './locale'
 import { getImageSrc } from './media'
-import { compareOrderKeys } from './order'
 import { readingTimeLabel } from './richText'
-
-/** A journal category as the filters and the cards need it. */
-export type JournalCardCategory = { id: number; name: string }
 
 /**
  * What a journal card shows, and nothing else. The grid filters in the
@@ -15,7 +12,7 @@ export type JournalCardCategory = { id: number; name: string }
  * entries themselves put every full text and gallery in the HTML.
  */
 export type JournalCardModel = {
-  category: JournalCardCategory | null
+  category: CategoryOption | null
   cover: { alt: string; placeholder: string | null; src: string } | null
   /** Already formatted for the locale. */
   date: string
@@ -49,11 +46,6 @@ const dateFormatters: Record<Locale, Intl.DateTimeFormat> = {
   }),
 }
 
-/** The entry's category, or null if the query didn't resolve it. */
-function resolveCategory(entry: Journal): Category | null {
-  return typeof entry.category === 'object' && entry.category ? entry.category : null
-}
-
 function toCover(media: Journal['coverImage']): JournalCardModel['cover'] {
   const src = getImageSrc(media)
 
@@ -82,21 +74,4 @@ export function toJournalCard(
     tags: (entry.tags ?? []).slice(0, MAX_TAGS).map((tag) => tag.value),
     title: entry.title,
   }
-}
-
-/** The categories in use, once each, in their admin order. */
-export function journalCategories(entries: Journal[]): JournalCardCategory[] {
-  const seen = new Map<number, Category>()
-
-  for (const entry of entries) {
-    const category = resolveCategory(entry)
-
-    if (category) {
-      seen.set(category.id, category)
-    }
-  }
-
-  return Array.from(seen.values())
-    .sort((a, b) => compareOrderKeys(a._order, b._order) || a.name.localeCompare(b.name))
-    .map(({ id, name }) => ({ id, name }))
 }

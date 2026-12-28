@@ -5,8 +5,9 @@ import { JournalGrid } from '@/components/sections/JournalGrid'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { SectionHeader } from '@/components/ui/SectionHeader'
+import { categoriesInUse } from '@/lib/categories'
 import { getDictionary } from '@/lib/i18n/dictionary'
-import { journalCategories, toJournalCard } from '@/lib/journalCard'
+import { toJournalCard } from '@/lib/journalCard'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import {
   getGlobalSettings,
@@ -86,7 +87,7 @@ export default async function JournalPage({ params }: { params: Promise<PagePara
           />
           <JournalGrid
             cards={entries.map((entry) => toJournalCard(entry, locale, dictionary))}
-            categories={journalCategories(entries)}
+            categories={categoriesInUse(entries)}
             labels={{
               allCategoriesLabel,
               emptyState,

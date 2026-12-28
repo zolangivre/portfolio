@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { Container } from '@/components/ui/Container'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { extractSectionKey, resolveNavHref } from '@/lib/nav'
-import type { Navigation, SectionsVisibility, Setting } from '@/payload-types'
+import { resolveNavHref, sectionPageHref, type NavItem } from '@/lib/nav'
+import type { Setting } from '@/payload-types'
 
 import { HashScrollHandler } from './HashScrollHandler'
 import { HeaderScrollWatcher } from './HeaderScrollWatcher'
@@ -14,18 +14,18 @@ import { NavIndicator } from './NavIndicator'
 import { NavScrollSpy } from './NavScrollSpy'
 import { MobileNavToggle } from './MobileNavToggle'
 import { RouteScrollManager } from './RouteScrollManager'
+import { SectionPageLink } from './SectionPageLink'
 import { ThemeToggle } from './ThemeToggle'
 import { TransitionClicks } from './TransitionClicks'
 
 type HeaderProps = {
   dictionary: Dictionary
+  items: NavItem[]
   locale: Locale
-  navigation: Navigation | null
-  sections: SectionsVisibility | null
   settings: Setting | null
 }
 
-export function Header({ dictionary, locale, navigation, sections, settings }: HeaderProps) {
+export function Header({ dictionary, items, locale, settings }: HeaderProps) {
   const name = settings?.name || dictionary.meta.fallbackName
   const initials = name
     .split(' ')
@@ -33,12 +33,6 @@ export function Header({ dictionary, locale, navigation, sections, settings }: H
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join('')
-  const items = (navigation?.items ?? []).filter((item) => {
-    const key = extractSectionKey(item.href)
-
-    return key === null || sections?.[key] !== false
-  })
-  const showJournalLink = sections?.journal !== false
 
   return (
     <header className="site-header p-2 z-50" data-scrolled="false">
@@ -60,14 +54,26 @@ export function Header({ dictionary, locale, navigation, sections, settings }: H
           openLabel={dictionary.nav.openMenuLabel}
         >
           <nav aria-label={dictionary.nav.primaryLabel} className="site-nav">
-            {items.map((item) => (
-              <Link href={resolveNavHref(locale, item.href)} key={item.id ?? item.href}>
-                {item.label}
-              </Link>
-            ))}
-            {showJournalLink ? (
-              <Link href={`/${locale}/journal`}>{dictionary.nav.journalLabel}</Link>
-            ) : null}
+            {items.map((item) => {
+              const href = resolveNavHref(locale, item.href)
+              const pageHref = sectionPageHref(locale, item.href)
+              const key = item.id ?? item.href
+
+              return pageHref ? (
+                <SectionPageLink
+                  homeHref={`/${locale}`}
+                  key={key}
+                  pageHref={pageHref}
+                  sectionHref={href}
+                >
+                  {item.label}
+                </SectionPageLink>
+              ) : (
+                <Link href={href} key={key}>
+                  {item.label}
+                </Link>
+              )
+            })}
             <NavIndicator />
           </nav>
           <div className="site-header-controls">
