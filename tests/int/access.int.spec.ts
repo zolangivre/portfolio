@@ -560,13 +560,16 @@ describe('references in rich text', () => {
  * nor the page size.
  */
 describe('anonymous REST queries', () => {
-  const get = async (query: string) => {
+  const get = async (query: string, collection: CollectionSlug = 'projects') => {
     const response = await handleEndpoints({
       config,
-      request: new Request(`http://localhost:3000/api/projects?${query}`, { method: 'GET' }),
+      request: new Request(`http://localhost:3000/api/${collection}?${query}`, { method: 'GET' }),
     })
 
-    return { body: (await response.json()) as { limit?: number }, status: response.status }
+    return {
+      body: (await response.json()) as { docs: Record<string, unknown>[]; limit?: number },
+      status: response.status,
+    }
   }
 
   const conditions = (count: number) =>
@@ -657,6 +660,116 @@ describe('anonymous REST queries', () => {
     await expect(
       payload.find({ collection: 'projects', limit: 0, pagination: false, where }),
     ).resolves.toBeDefined()
+  })
+
+  /**
+   * To fill in a document's references, Payload runs its own `id in [...]`
+   * find on the visitor's `req`. The limits are for what the visitor asked,
+   * not for how many references the documents hold.
+   */
+  describe('with depth', () => {
+    const many = MAX_ANONYMOUS_CONDITIONS + 1
+
+    it('reads an entry with more media than a visitor may list conditions', async () => {
+      const gallery: number[] = []
+
+      for (let i = 0; i < many; i++) {
+        const media = await payload.create({
+          collection: 'media',
+          data: { alt: `Access ${i}` },
+          file: {
+            data: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'),
+            mimetype: 'image/svg+xml',
+            name: `access-${i}.svg`,
+            size: 62,
+          },
+        })
+        gallery.push(track('media', media).id)
+      }
+
+      const {
+        docs: [category],
+      } = await payload.find({
+        collection: 'categories',
+        limit: 1,
+        where: { slug: { equals: 'access-journal' } },
+      })
+
+      track(
+        'journal',
+        await payload.create({
+          collection: 'journal',
+          data: {
+            _status: 'published',
+            category: category!.id,
+            content: textToLexicalParagraphs('Content.'),
+            date: '2026-01-01T00:00:00.000Z',
+            gallery,
+            shortDescription: 'Short description.',
+            slug: 'access-gallery-entry',
+            title: 'Access gallery entry',
+          },
+        }),
+      )
+
+      const { body, status } = await get(
+        'depth=1&where[slug][equals]=access-gallery-entry',
+        'journal',
+      )
+
+      expect(status).toBe(200)
+      expect(body.docs[0]!.category).toMatchObject({ slug: 'access-journal' })
+      // `media` is closed to visitors, so its references stay ids.
+      expect(body.docs[0]!.gallery).toEqual(gallery)
+    })
+
+    // Fewer references than the limit on conditions, more than Payload's default
+    // page of 10: this one answered 200, with only the first 10 filled in.
+    it('fills in every public reference, not the first page of them', async () => {
+      const technologies: number[] = []
+
+      for (let i = 0; i < 15; i++) {
+        const technology = await payload.create({
+          collection: 'technologies',
+          data: { name: `Access ${i}`, slug: `access-tech-${i}` },
+        })
+        technologies.push(track('technologies', technology).id)
+      }
+
+      track(
+        'projects',
+        await payload.create({
+          collection: 'projects',
+          data: {
+            _status: 'published',
+            description: textToLexicalParagraphs('Description.'),
+            shortDescription: 'Short description.',
+            slug: 'access-technologies-project',
+            technologies,
+            title: 'Access technologies project',
+          },
+        }),
+      )
+
+      const { body, status } = await get('depth=1&where[slug][equals]=access-technologies-project')
+
+      expect(status).toBe(200)
+      expect(body.docs[0]!.technologies).toEqual(
+        technologies.map((id) => expect.objectContaining({ id })),
+      )
+    })
+
+    // `currentDepth` is what marks Payload's own finds: a visitor can't set it.
+    it.each(['depth=1', 'currentDepth=2', 'depth=1&currentDepth=2'])(
+      'still bounds what the visitor asks, with %s',
+      async (params) => {
+        const ids = Array.from({ length: many }, (_, i) => i + 1).join(',')
+
+        expect((await get(`${params}&${conditions(many)}`)).status).toBe(400)
+        expect((await get(`${params}&where[id][in]=${ids}`)).status).toBe(400)
+        expect((await get(`${params}&limit=1000000`)).body.limit).toBe(MAX_ANONYMOUS_LIMIT)
+      },
+    )
   })
 })
 

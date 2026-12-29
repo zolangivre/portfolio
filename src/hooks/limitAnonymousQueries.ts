@@ -12,7 +12,8 @@ import { APIError, type CollectionBeforeOperationHook, type Where } from 'payloa
  * `?pagination=false` asked for every row at once.
  *
  * Only anonymous REST requests are bounded: the site's pages read through
- * the Local API, and editors and MCP keys are signed in.
+ * the Local API, and editors and MCP keys are signed in. The finds Payload
+ * runs itself to fill in references are left alone (see `isPopulation`).
  */
 
 /** A visitor never needs more rows than the site shows in one list. */
@@ -31,7 +32,26 @@ export const MAX_ANONYMOUS_SORTS = 5
  */
 export const MAX_ANONYMOUS_PATH_DEPTH = 4
 
-type QueryArgs = { limit?: number; pagination?: boolean; sort?: unknown; where?: Where }
+type QueryArgs = {
+  currentDepth?: number
+  limit?: number
+  pagination?: boolean
+  sort?: unknown
+  where?: Where
+}
+
+/**
+ * Whether Payload is filling in the references of documents already read. With
+ * `depth`, it loads them through one `id in [...]` find per collection, on the
+ * visitor's own `req`: held to the limits, an entry with more than 20 photos
+ * answered 400, and past 10 references the rest stayed bare ids.
+ *
+ * Only that loader passes `currentDepth`. The REST endpoints pick the
+ * parameters they read from the URL by name, and this isn't one of them, so a
+ * visitor can't set it. What the loader asks for is bounded all the same: the
+ * references of one page of documents, by id, with no `sort`.
+ */
+const isPopulation = ({ currentDepth }: QueryArgs) => currentDepth !== undefined
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -115,6 +135,8 @@ export const limitAnonymousQueries: CollectionBeforeOperationHook = ({ args, ope
   if (operation !== 'read' && operation !== 'count') return args
 
   const query = args as QueryArgs
+
+  if (isPopulation(query)) return args
 
   if (countConditions(query.where) > MAX_ANONYMOUS_CONDITIONS) {
     throw new APIError(
