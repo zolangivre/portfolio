@@ -41,7 +41,9 @@ function isCentreOnScreen(element: Element) {
  * its project page has to fly to where the card actually ends up. It's
  * applied once more on the next frame, because next/link runs its own
  * scroll-into-view after this and can nudge the page off by a few dozen
- * pixels.
+ * pixels. In between, the browser's scroll anchoring is off: a section that
+ * takes its height once mounted (TimelineDetails) would scroll the page along,
+ * away from a position that already counts that height.
  *
  * Browser back/forward and the pages' own back links (BackLink) return to
  * where the visitor was on that page (navigationMemory) rather than to the
@@ -125,11 +127,18 @@ export function RouteScrollManager() {
       timeout = window.setTimeout(retry, RETRY_DELAY)
     }
 
+    const { style } = document.documentElement
+
+    style.overflowAnchor = 'none'
     place()
-    const frame = requestAnimationFrame(retry)
+    const frame = requestAnimationFrame(() => {
+      retry()
+      style.overflowAnchor = ''
+    })
 
     return () => {
       cancelAnimationFrame(frame)
+      style.overflowAnchor = ''
       window.clearTimeout(timeout)
     }
   }, [pathname])

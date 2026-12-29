@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { longExperience } from './api'
 import { hero, journalEntries, privateJournalEntry, privateProject, projects } from './fixtures'
 import { openMenuIfCollapsed, primaryNav } from './ui'
 
@@ -149,6 +150,41 @@ test.describe('the way back', () => {
       await expect(page.locator(hash)).toBeInViewport()
     })
   }
+
+  // The page used to scroll along when an experience took its height, measured
+  // once the page was back and already in place: it jumped, then came back.
+  test('home does not jump on the way back, under a folded experience', async ({
+    page,
+    request,
+  }) => {
+    const remove = await longExperience(request)
+
+    try {
+      await page.goto('/fr')
+      await expect(page.getByRole('heading', { name: 'E2E position' }).first()).toBeAttached()
+      const left = await leaveHome(page, 'Voir tout le journal →')
+
+      await expect(page).toHaveURL('/fr/journal')
+      // Every position the home page takes from here on.
+      await page.evaluate(() => {
+        const { dataset } = document.documentElement
+
+        window.addEventListener('scroll', () => {
+          if (window.location.pathname === '/fr') {
+            dataset.positions = `${dataset.positions ?? ''}${Math.round(window.scrollY)} `
+          }
+        })
+      })
+      await backHome(page).click()
+
+      await expect(page).toHaveURL('/fr#journal')
+      await expect(page.locator('html:active-view-transition')).toHaveCount(0, { timeout: 15_000 })
+      const positions = await page.evaluate(() => document.documentElement.dataset.positions ?? '')
+      expect([...new Set(positions.trim().split(' '))]).toEqual([String(left)])
+    } finally {
+      await remove()
+    }
+  })
 
   test('from a project opened in the list, is the list', async ({ page }) => {
     await page.goto('/fr/projects')
