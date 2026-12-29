@@ -1,9 +1,10 @@
 /**
- * The Content-Security-Policy the site's pages send in Report-Only mode, built
- * at build time by next.config.ts. This module imports nothing (next.config.ts
+ * The Content-Security-Policy of the site's pages, built at build time by
+ * next.config.ts: a short policy that is enforced, and the full one, with the
+ * scripts, in Report-Only mode. This module imports nothing (next.config.ts
  * loads it by relative path, before the `@/` alias exists).
  *
- * The policy is static, without a nonce: the pages are prerendered and the
+ * The full policy is static, without a nonce: the pages are prerendered and the
  * proxy doesn't run on them, so there's no request to mint a nonce on. Next's
  * inline bootstrap scripts, the theme script and the JSON-LD therefore need
  * `'unsafe-inline'`. What the policy still buys is the rest: no plugin, no
@@ -39,6 +40,17 @@ export function sentrySecurityEndpoint(
   return `${url.protocol}//${url.host}/api/${project}/security/?${params}`
 }
 
+/** What no page needs, whatever Vercel or Cloudflare add to it: enforced as is. */
+const LOCKED_DOWN = ["object-src 'none'", "base-uri 'self'", "form-action 'self'"]
+
+/**
+ * The policy browsers apply. Framing is for the admin's Live Preview alone, on
+ * the same origin. Scripts stay out until the Report-Only policy has run in
+ * production: a script Cloudflare injects there would be blocked, and neither
+ * staging nor the tests can show it.
+ */
+export const enforcedPolicy = ["frame-ancestors 'self'", ...LOCKED_DOWN].join('; ')
+
 export function reportOnlyPolicy({
   dev,
   preview,
@@ -63,9 +75,8 @@ export function reportOnlyPolicy({
 
   return [
     `script-src ${scriptSrc.join(' ')}`,
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
+    // Repeated here because the enforced policy has no report-uri.
+    ...LOCKED_DOWN,
     // No frame-ancestors: browsers ignore it in a Report-Only policy. The
     // enforced header (next.config.ts) already carries it.
     ...(reportUri ? [`report-uri ${reportUri}`] : []),

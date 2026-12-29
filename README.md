@@ -42,7 +42,7 @@ The `docker-compose.yml` starts the app (with hot reload) and PostgreSQL:
 docker compose up -d
 ```
 
-The database is exposed on `127.0.0.1:5432`, the site on port 3000. The container's `DATABASE_URL` is set in the compose file; `.env` is still used for everything else.
+The database is exposed on `127.0.0.1:5432` and the site on `127.0.0.1:3000`: neither can be reached from another device. The container's `DATABASE_URL` is set in the compose file; `.env` is still used for everything else.
 
 > **macOS note**: the file watcher may miss changes made through the Docker volume. If a code change doesn't seem to apply: `docker exec payload-portfolio-payload-1 touch <file>` or restart the container.
 
