@@ -10,6 +10,7 @@ import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { Container } from '@/components/ui/Container'
 import { DeviceMockup } from '@/components/ui/DeviceMockup'
 import { Divider } from '@/components/ui/Divider'
+import { Entrance } from '@/components/ui/Entrance'
 import { MediaGallery } from '@/components/ui/MediaGallery'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
 import { SafeImage } from '@/components/ui/SafeImage'
@@ -31,6 +32,7 @@ import {
   placeholderProps,
 } from '@/lib/media'
 import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
+import { riseStep } from '@/lib/motion/rise'
 import {
   getAllProjects,
   getGlobalSettings,
@@ -202,10 +204,13 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         />
         <ReadingProgress />
         <Container>
-          <Reveal>
-            {/* On phones the logo can't share the title's line — the column
-              is too narrow — so it takes the free end of this one. */}
-            <div className="flex items-center justify-between gap-4">
+          {/* The top of the page enters in CSS, with the first paint: in a
+            <Reveal> it stays hidden until hydration. The logo only moves, as
+            the largest paint must never start from `opacity: 0` (styles.css).
+            On phones the logo can't share the title's line — the column
+            is too narrow — so it takes the free end of this one. */}
+          <div className="flex items-center justify-between gap-4">
+            <Entrance className="rise flex">
               <BackLink
                 // Back to this one's own card, not the top of the page: the image
                 // morphs back into it, and a card far down isn't left off-screen.
@@ -216,70 +221,72 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                   label: dictionary.projects.backLabel,
                 }}
               />
-              {mockupFrame && mockupUrl ? (
-                <span className="sm:hidden">
-                  <ProjectLogo
-                    className="h-10 max-w-32"
-                    eager
-                    image={project.coverImage}
-                    imageDark={project.coverImageDark}
-                    size={128}
-                  />
-                </span>
-              ) : null}
-            </div>
-          </Reveal>
+            </Entrance>
+            {mockupFrame && mockupUrl ? (
+              <Entrance as="span" className="rise-solid sm:hidden">
+                <ProjectLogo
+                  className="h-10 max-w-32"
+                  eager
+                  image={project.coverImage}
+                  imageDark={project.coverImageDark}
+                  size={128}
+                />
+              </Entrance>
+            ) : null}
+          </div>
 
-          <Reveal delay={0.08}>
-            {/* With a mockup as the opener, the cover — a transparent logo —
+          {/* With a mockup as the opener, the cover — a transparent logo —
               takes the free space to the right of the title instead (above
               the title on phones, see the back link). */}
-            <div className="mt-6 flex items-start justify-between gap-6 sm:gap-10">
-              <div className="min-w-0 flex-1">
-                {categoryLabel || project.year || statusLabel ? (
-                  <p className="eyebrow">
-                    {[categoryLabel, project.year, statusLabel].filter(Boolean).join(' · ')}
-                  </p>
-                ) : null}
-                <AnimatedTitle title={project.title} />
-                {project.shortDescription ? (
-                  <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
-                    {project.shortDescription}
-                  </p>
-                ) : null}
-                {/* The way out to the real thing sits with the title, not
+          <div className="mt-6 flex items-start justify-between gap-6 sm:gap-10">
+            <Entrance className="rise min-w-0 flex-1" style={riseStep(1)}>
+              {categoryLabel || project.year || statusLabel ? (
+                <p className="eyebrow">
+                  {[categoryLabel, project.year, statusLabel].filter(Boolean).join(' · ')}
+                </p>
+              ) : null}
+              <AnimatedTitle title={project.title} />
+              {project.shortDescription ? (
+                <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
+                  {project.shortDescription}
+                </p>
+              ) : null}
+              {/* The way out to the real thing sits with the title, not
                   under the whole write-up: it's the first thing a visitor
                   wants from a project that is online. The first link is the
                   page's one primary action. */}
-                {externalLinks.length > 0 ? (
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    {externalLinks.map((link, index) => (
-                      <a
-                        className={buttonClassName(index === 0 ? 'primary' : 'secondary')}
-                        href={link.href}
-                        key={link.href}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              {mockupFrame && mockupUrl ? (
-                <span className="hidden shrink-0 self-center sm:block">
-                  <ProjectLogo
-                    className="h-24 max-w-56 lg:h-28 lg:max-w-64"
-                    eager
-                    image={project.coverImage}
-                    imageDark={project.coverImageDark}
-                    size={256}
-                  />
-                </span>
+              {externalLinks.length > 0 ? (
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {externalLinks.map((link, index) => (
+                    <a
+                      className={buttonClassName(index === 0 ? 'primary' : 'secondary')}
+                      href={link.href}
+                      key={link.href}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
               ) : null}
-            </div>
-          </Reveal>
+            </Entrance>
+            {mockupFrame && mockupUrl ? (
+              <Entrance
+                as="span"
+                className="rise-solid hidden shrink-0 self-center sm:block"
+                style={riseStep(1)}
+              >
+                <ProjectLogo
+                  className="h-24 max-w-56 lg:h-28 lg:max-w-64"
+                  eager
+                  image={project.coverImage}
+                  imageDark={project.coverImageDark}
+                  size={256}
+                />
+              </Entrance>
+            ) : null}
+          </div>
 
           {/* Not wrapped in <Reveal>: this is where the card's device or
             cover lands (named as in ProjectCard), and the browser snapshots

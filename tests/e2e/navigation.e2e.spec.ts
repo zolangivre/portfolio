@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { longExperience } from './api'
+import { longExperience, projectLogo } from './api'
 import { hero, journalEntries, privateJournalEntry, privateProject, projects } from './fixtures'
 import { openMenuIfCollapsed, primaryNav } from './ui'
 
@@ -259,6 +259,93 @@ test.describe('the way back', () => {
     await expect(page).toHaveURL('/fr/journal')
     expect(await scrollY(page)).toBeLessThan(5)
   })
+})
+
+// Plan 034: nothing enters again on a page come back to, the title included.
+test('a project come back to through history shows its whole title at once', async ({
+  page,
+  request,
+}) => {
+  const remove = await projectLogo(request)
+
+  try {
+    await page.goto('/fr/projects')
+    await page.locator(`#project-${alpha.slug}`).getByRole('link').first().click()
+    await expect(page).toHaveURL(`/fr/projects/${alpha.slug}`)
+    await expect(page.getByRole('heading', { level: 1, name: alpha.fr })).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL('/fr/projects')
+    await expect(page.getByRole('heading', { level: 1, name: 'Tous les projets' })).toBeVisible()
+
+    // Read the header the moment it lands in the page, not once it has had the
+    // time to finish an entrance.
+    await page.evaluate((title) => {
+      const observer = new MutationObserver(() => {
+        const heading = document.querySelector(`article h1[aria-label="${title}"]`)
+
+        if (!heading) {
+          return
+        }
+        observer.disconnect()
+
+        const article = heading.closest('article')!
+        const back = [...article.querySelectorAll('a')].find((link) =>
+          link.textContent!.trim().startsWith('←'),
+        )!
+        const logos = [...article.querySelectorAll('img[alt=""]')].filter(
+          (image) => image.getClientRects().length > 0,
+        )
+        const header = [back, heading, ...heading.querySelectorAll('*'), ...logos]
+        const hidden = header.filter((element) => {
+          for (let node: Element | null = element; node; node = node.parentElement) {
+            if (getComputedStyle(node).opacity !== '1') {
+              return true
+            }
+          }
+
+          // next/image paints its own `color: transparent`, to hide the alt text.
+          return element.tagName !== 'IMG' && getComputedStyle(element).color === 'rgba(0, 0, 0, 0)'
+        })
+        // On the header, around it, or inside it.
+        const animations = document.getAnimations().flatMap(({ effect }) => {
+          const { pseudoElement, target } = effect as KeyframeEffect
+          const inHeader =
+            target &&
+            !pseudoElement?.startsWith('::view-transition') &&
+            header.some(
+              (element) => element.contains(target) || (!pseudoElement && target.contains(element)),
+            )
+
+          return inHeader ? [effect!.getComputedTiming().endTime === Infinity] : []
+        })
+
+        document.documentElement.dataset.landed = JSON.stringify({
+          blinking: animations.filter(Boolean).length,
+          entering: animations.filter((endless) => !endless).length,
+          hidden: hidden.map((element) => element.outerHTML),
+          logos: logos.length,
+        })
+      })
+
+      observer.observe(document.body, { childList: true, subtree: true })
+    }, alpha.fr)
+
+    await page.goForward()
+    await expect(page).toHaveURL(`/fr/projects/${alpha.slug}`)
+
+    const html = page.locator('html')
+
+    await expect(html).toHaveAttribute('data-landed')
+    const landed = JSON.parse((await html.getAttribute('data-landed'))!)
+
+    expect(landed.hidden).toEqual([])
+    expect(landed.logos).toBe(1)
+    expect(landed.entering, 'animations playing an entrance').toBe(0)
+    // The cursor after the last letter.
+    expect(landed.blinking).toBe(1)
+  } finally {
+    await remove()
+  }
 })
 
 /**

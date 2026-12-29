@@ -8,6 +8,7 @@ import { BackLink } from '@/components/ui/BackLink'
 import { Container } from '@/components/ui/Container'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Divider } from '@/components/ui/Divider'
+import { Entrance } from '@/components/ui/Entrance'
 import { FadeImage } from '@/components/ui/FadeImage'
 import { MediaGallery } from '@/components/ui/MediaGallery'
 import { Pill } from '@/components/ui/Pill'
@@ -21,6 +22,7 @@ import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
 import { readingTimeLabel } from '@/lib/richText'
 import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
+import { riseStep } from '@/lib/motion/rise'
 import {
   getGlobalSettings,
   getJournalEntries,
@@ -176,7 +178,9 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
         />
         <ReadingProgress />
         <Container>
-          <Reveal>
+          {/* In CSS, with the first paint: in a <Reveal>, the top of the page
+            stays hidden until hydration. */}
+          <Entrance className="rise">
             <BackLink
               // Back to this one's own card, not the top of the page: the image
               // morphs back into it, and a card far down isn't left off-screen.
@@ -187,19 +191,17 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                 label: dictionary.journal.backLabel,
               }}
             />
-          </Reveal>
+          </Entrance>
 
-          <Reveal delay={0.08}>
-            <div>
-              {categoryLabel ? <p className="eyebrow mt-6">{categoryLabel}</p> : null}
-              <AnimatedTitle title={entry.title} />
-              <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
-                {formattedDate}
-                {entry.location ? ` · ${entry.location}` : null}
-                {readingTime ? ` · ${readingTime}` : null}
-              </p>
-            </div>
-          </Reveal>
+          <Entrance className="rise" style={riseStep(1)}>
+            {categoryLabel ? <p className="eyebrow mt-6">{categoryLabel}</p> : null}
+            <AnimatedTitle title={entry.title} />
+            <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
+              {formattedDate}
+              {entry.location ? ` · ${entry.location}` : null}
+              {readingTime ? ` · ${readingTime}` : null}
+            </p>
+          </Entrance>
 
           {/* Not wrapped in <Reveal>: the card's cover lands here (named as in
             JournalCard), and a view transition snapshots it as the page

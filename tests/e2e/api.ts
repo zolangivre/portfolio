@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext } from '@playwright/test'
 
 import { textToLexicalParagraphs } from '../../src/lib/richText'
-import { editor } from './fixtures'
+import { editor, media, projects } from './fixtures'
 
 /**
  * Edits go through the REST API, as the admin panel's would: that runs the
@@ -90,4 +90,23 @@ export async function longTestimonial(request: APIRequestContext) {
   })
 
   return () => admin.remove('testimonials', testimonial.id)
+}
+
+/**
+ * Gives the first project, which has a mockup, a cover: its page then shows it
+ * as a logo next to the title. No seeded project has both. Resolves to what
+ * takes the cover off again.
+ */
+export async function projectLogo(request: APIRequestContext) {
+  const admin = await loginAsEditor(request)
+  const {
+    docs: [project],
+  } = await admin.find('projects', { slug: { equals: projects[0]!.slug } })
+  const {
+    docs: [cover],
+  } = await admin.find('media', { alt: { equals: media.cover } })
+
+  await admin.update('projects', project!.id, { coverImage: cover!.id })
+
+  return () => admin.update('projects', project!.id, { coverImage: null })
 }

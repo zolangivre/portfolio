@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { projectLogo } from './api'
 import { hero, journalEntries, projects } from './fixtures'
-import { hiddenInHero } from './ui'
+import { hiddenInHeader, hiddenInHero } from './ui'
 
 /**
  * What the first paint of the home page promises (plan 010): the hero is
@@ -80,6 +81,181 @@ test.describe('hero with reduced motion and no JavaScript', () => {
       expect(state.letters).toBe(nonSpaceLength(hero[locale]))
       expect(state.hidden).toBe(0)
       expect(state.animating).toBe(0)
+    })
+  }
+})
+
+/**
+ * The header of a project or journal page (plan 034) makes the same promise as
+ * the hero: complete from server HTML and CSS alone.
+ */
+const detailPages = [
+  { logo: true, path: `projects/${projects[0]!.slug}`, title: projects[0]! },
+  { logo: false, path: `journal/${journalEntries[0].slug}`, title: journalEntries[0] },
+]
+
+// The logo has a place of its own on phones, another from `sm` up.
+const widths = [390, 1280]
+
+/**
+ * Plays the header's CSS animations again, held on their first frame, then
+ * jumps to their end, and reads its parts at both: the same whatever the time
+ * the page took to get here.
+ */
+const headerFrames = (page: Page) =>
+  page.evaluate(() => {
+    const article = document.querySelector('article')!
+    const parts = {
+      back: [...article.querySelectorAll('a')].find((link) =>
+        link.textContent!.trim().startsWith('←'),
+      )!,
+      logo: [...article.querySelectorAll('img[alt=""]')].find(
+        (image) => image.getClientRects().length > 0,
+      ),
+      title: article.querySelector('h1')!,
+    }
+
+    for (const element of article.querySelectorAll<HTMLElement>('*')) {
+      element.style.animation = 'none'
+      void element.offsetWidth
+      element.style.removeProperty('animation')
+    }
+
+    // Not the dividers': they run on the scroll, not on time.
+    const animations = document
+      .getAnimations()
+      .filter(({ timeline }) => timeline === document.timeline)
+
+    for (const animation of animations) {
+      animation.pause()
+      animation.currentTime = 0
+    }
+
+    const read = (element: Element) => {
+      let opacity = 1
+      const animated = new Set<string>()
+
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        opacity *= Number(getComputedStyle(node).opacity)
+        for (const { effect } of animations) {
+          if (effect instanceof KeyframeEffect && effect.target === node && !effect.pseudoElement) {
+            effect.getKeyframes().forEach((frame) => {
+              Object.keys(frame).forEach((property) => animated.add(property))
+            })
+          }
+        }
+      }
+
+      return {
+        fades: animated.has('opacity'),
+        opacity,
+        top: element.getBoundingClientRect().top,
+      }
+    }
+    const readAll = () => ({
+      back: read(parts.back),
+      logo: parts.logo ? read(parts.logo) : null,
+      title: read(parts.title),
+    })
+
+    const first = readAll()
+    const untyped = [...parts.title.querySelectorAll('*')].filter(
+      (letter) => getComputedStyle(letter).color === 'rgba(0, 0, 0, 0)',
+    ).length
+
+    for (const animation of animations) {
+      // The cursor blinks for ever.
+      if (animation.effect!.getComputedTiming().endTime !== Infinity) {
+        animation.finish()
+      }
+    }
+
+    return { first, last: readAll(), untyped }
+  })
+
+test.describe('detail page header without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const locale of locales) {
+    for (const { logo, path, title } of detailPages) {
+      test(`/${locale}/${path}: back link, title and logo end up visible`, async ({
+        page,
+        request,
+      }) => {
+        const remove = logo ? await projectLogo(request) : null
+
+        try {
+          for (const width of widths) {
+            await page.setViewportSize({ height: 844, width })
+            await page.goto(`/${locale}/${path}`)
+
+            await expect.poll(() => hiddenInHeader(page, { logo })).toEqual([])
+            await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+              title[locale],
+            )
+          }
+        } finally {
+          await remove?.()
+        }
+      })
+    }
+
+    test(`/${locale}: the header rises 18px, the logo without ever fading`, async ({
+      page,
+      request,
+    }) => {
+      const remove = await projectLogo(request)
+
+      try {
+        for (const width of widths) {
+          await page.setViewportSize({ height: 844, width })
+          await page.goto(`/${locale}/${detailPages[0]!.path}`)
+
+          const { first, last } = await headerFrames(page)
+
+          expect(first.logo, 'a logo is shown').not.toBeNull()
+          expect(first.logo!.opacity, `logo opacity, first frame, ${width}px`).toBe(1)
+          expect(first.logo!.fades, 'an animation fades the logo').toBe(false)
+          expect(first.back.opacity).toBe(0)
+          expect(first.title.opacity).toBe(0)
+          for (const part of ['back', 'logo', 'title'] as const) {
+            expect(last[part]!.opacity, part).toBe(1)
+            expect(first[part]!.top - last[part]!.top, `${part} rise, ${width}px`).toBeCloseTo(
+              18,
+              0,
+            )
+          }
+        }
+      } finally {
+        await remove()
+      }
+    })
+  }
+})
+
+test.describe('detail page header with reduced motion and no JavaScript', () => {
+  test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' })
+
+  for (const locale of locales) {
+    test(`/${locale}: the title is whole at once and nothing moves`, async ({ page, request }) => {
+      const remove = await projectLogo(request)
+
+      try {
+        await page.goto(`/${locale}/${detailPages[0]!.path}`)
+
+        const { first, last, untyped } = await headerFrames(page)
+
+        expect(untyped, 'letters still transparent').toBe(0)
+        expect(first.logo, 'a logo is shown').not.toBeNull()
+        expect(first.logo!.opacity).toBe(1)
+        for (const part of ['back', 'logo', 'title'] as const) {
+          expect(last[part]!.opacity, part).toBe(1)
+          expect(first[part]!.top, `${part} moves`).toBe(last[part]!.top)
+        }
+        expect(await hiddenInHeader(page, { logo: true })).toEqual([])
+      } finally {
+        await remove()
+      }
     })
   }
 })

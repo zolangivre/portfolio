@@ -1,11 +1,11 @@
-import type { CSSProperties } from 'react'
-
 import { AvailabilityBadge, resolveAvailability } from '@/components/ui/AvailabilityBadge'
 import { buttonClassName } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { RichText } from '@/components/ui/RichText'
 import { SafeImage } from '@/components/ui/SafeImage'
+import { TypedLetters } from '@/components/ui/TypedLetters'
 import { getImageSrc, getMediaUrl, placeholderProps } from '@/lib/media'
+import { riseStep } from '@/lib/motion/rise'
 import type { Hero, Setting } from '@/payload-types'
 
 type HeroSectionProps = {
@@ -14,17 +14,6 @@ type HeroSectionProps = {
   hero: Hero | null
   settings: Setting | null
 }
-
-/** Place in the hero's entrance cascade, read by `.hero-rise` (styles.css). */
-const riseStep = (step: number) => ({ '--hero-step': step }) as CSSProperties
-
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-
-/**
- * The name as characters a reader would count: an accent or an emoji made of
- * several code points is typed in one go.
- */
-const splitLetters = (text: string) => Array.from(graphemes.segment(text), ({ segment }) => segment)
 
 /**
  * The title line wraps on phones, and should never break inside a
@@ -37,8 +26,8 @@ function keepTogether(text: string) {
 }
 
 /**
- * The entrance is CSS only (`.hero-rise`, `.hero-photo` and
- * `.hero-title-letter` in styles.css), so it starts with the first paint: run
+ * The entrance is CSS only (`.rise`, `.hero-photo` and
+ * `.typed-letter` in styles.css), so it starts with the first paint: run
  * from JavaScript, it left the whole hero invisible until hydration, seconds
  * on a phone.
  */
@@ -71,38 +60,28 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
       >
         <div className="hero-copy contents lg:block">
           {availability ? (
-            <div className="hero-rise mb-5 self-center lg:self-auto" style={riseStep(0)}>
+            <div className="rise mb-5 self-center lg:self-auto" style={riseStep(0)}>
               <AvailabilityBadge label={availability} />
             </div>
           ) : null}
           {hero?.eyebrow ? (
-            <p className="hero-rise eyebrow hero-eyebrow" style={riseStep(1)}>
+            <p className="rise eyebrow hero-eyebrow" style={riseStep(1)}>
               {keepTogether(hero.eyebrow)}
             </p>
           ) : null}
           <h1 aria-label={title} className="self-center lg:self-auto" id="hero-title">
-            {/* Every letter is there from the start and holds its place, so
-                the box doesn't shift as they're typed in. Keyed by the title:
-                edited in the live preview, it's typed again. */}
-            <span aria-hidden="true" className="hero-title-letters" key={title}>
-              {splitLetters(title).map((letter, index) => (
-                <span
-                  className="hero-title-letter"
-                  key={index}
-                  style={{ '--hero-letter': index } as CSSProperties}
-                >
-                  {letter}
-                </span>
-              ))}
+            {/* Keyed by the title: edited in the live preview, it's typed again. */}
+            <span aria-hidden="true" className="typed-letters" key={title}>
+              <TypedLetters text={title} />
             </span>
           </h1>
           {hero?.description ? (
-            <div className="hero-rise order-3 lg:order-none" style={riseStep(2)}>
+            <div className="rise order-3 lg:order-none" style={riseStep(2)}>
               <RichText content={hero.description} />
             </div>
           ) : null}
           <div
-            className="hero-rise order-2 mb-8 flex flex-wrap justify-center gap-3 lg:order-none lg:mt-8 lg:mb-0 lg:justify-start"
+            className="rise order-2 mb-8 flex flex-wrap justify-center gap-3 lg:order-none lg:mt-8 lg:mb-0 lg:justify-start"
             style={riseStep(3)}
           >
             {primaryCta?.label && primaryCta?.href ? (
@@ -123,7 +102,7 @@ export function HeroSection({ fallbackTitle, hero, settings }: HeroSectionProps)
           </div>
           {highlights.length > 0 ? (
             <div
-              className="hero-rise hero-highlights dot-list order-3 mt-8 justify-center gap-y-2 text-sm text-fg-muted lg:order-none lg:justify-start"
+              className="rise hero-highlights dot-list order-3 mt-8 justify-center gap-y-2 text-sm text-fg-muted lg:order-none lg:justify-start"
               style={riseStep(4)}
             >
               {highlights.map((item, index) => (
