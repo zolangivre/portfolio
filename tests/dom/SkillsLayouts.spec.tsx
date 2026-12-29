@@ -66,9 +66,12 @@ const project = (id: number, title: string, technologies: string[]) =>
 
 const projects = [project(10, 'Alpha', ['React', 'NodeJS']), project(11, 'Beta', ['React'])]
 
+/** What the observers have yet to say: a browser never answers from within `observe`. */
+const sightings = new Set<() => void>()
+
 type Options = { layout?: SkillsLayout | null; locale?: Locale; skills?: Skill[] }
 
-const mount = ({ layout, locale = 'fr', skills: own = skills }: Options = {}) =>
+const mount = ({ layout, locale = 'fr', skills: own = skills }: Options = {}) => {
   render(
     <SkillsSection
       content={{ description: null, eyebrow: 'Compétences', title: 'Compétences' } as never}
@@ -79,6 +82,8 @@ const mount = ({ layout, locale = 'fr', skills: own = skills }: Options = {}) =>
       skills={own}
     />,
   )
+  act(() => sightings.forEach((tell) => tell()))
+}
 
 const caption = () => document.querySelector('.skill-caption')!
 const names = (selector: string) =>
@@ -86,6 +91,7 @@ const names = (selector: string) =>
 
 beforeEach(() => {
   physics.fails = false
+  sightings.clear()
   // Everything is on screen, and measured once.
   vi.stubGlobal(
     'IntersectionObserver',
@@ -93,7 +99,7 @@ beforeEach(() => {
       constructor(private callback: (entries: object[]) => void) {}
       disconnect() {}
       observe(target: Element) {
-        this.callback([{ isIntersecting: true, target }])
+        sightings.add(() => this.callback([{ isIntersecting: true, target }]))
       }
       unobserve() {}
     },
