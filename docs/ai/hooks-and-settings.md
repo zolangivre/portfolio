@@ -1,183 +1,198 @@
-# Hooks and settings
+# Hooks et réglages
 
-**English** · [Français](hooks-and-settings.fr.md)
-
-What runs around each of Claude's actions, what it may do without asking,
-and the files that tell it about the repo. Back to the [overview](README.md).
+Ce qui tourne autour de chaque action de Claude, ce qu'il peut faire sans
+demander, et les fichiers qui lui décrivent le dépôt. Retour à la
+[vue d'ensemble](README.md).
 
 - [Hooks](#hooks)
 - [Permissions](#permissions)
-- [Instruction files](#instruction-files): `CLAUDE.md`, `AGENTS.md`, Codex
-- [MCP servers and connectors](#mcp-servers-and-connectors)
-- [What lives outside the repo](#what-lives-outside-the-repo)
+- [Fichiers d'instructions](#fichiers-dinstructions) : `CLAUDE.md`, `AGENTS.md`
+- [Serveurs MCP et connecteurs](#serveurs-mcp-et-connecteurs)
+- [Ce qui vit hors du dépôt](#ce-qui-vit-hors-du-dépôt)
 
 ## Hooks
 
-Declared in [`.claude/settings.json`](../../.claude/settings.json), scripts in
-[`.claude/hooks/`](../../.claude/hooks/). Claude Code runs them, not Claude:
-they apply whatever Claude was asked, in every session, bypass mode
-included.
+Déclarés dans [`.claude/settings.json`](../../.claude/settings.json), scripts
+dans [`.claude/hooks/`](../../.claude/hooks/). C'est Claude Code qui les
+lance, pas Claude : ils s'appliquent quoi qu'on ait demandé à Claude, dans
+chaque session, mode bypass compris.
 
-| When                      | Hook                                                          | Does                                                                                      |
-| ------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Before a shell command    | [`guard-git.sh`](../../.claude/hooks/guard-git.sh)            | Refuses the git and `gh` commands that step outside branch → PR → CI → your merge         |
-| Before an edit            | [`protect-files.sh`](../../.claude/hooks/protect-files.sh)    | Refuses edits to secrets, the lockfile, generated files and what release-please owns      |
-| After an edit             | [`format.sh`](../../.claude/hooks/format.sh)                  | `eslint --fix`, then Prettier, on the edited file                                         |
-| After an edit             | [`generate-types.sh`](../../.claude/hooks/generate-types.sh)  | Regenerates `src/payload-types.ts` after a schema edit                                    |
-| After an edit             | [`turn-checks.sh record`](../../.claude/hooks/turn-checks.sh) | Notes the edited file for the end of the turn                                             |
-| When Claude tries to stop | [`turn-checks.sh stop`](../../.claude/hooks/turn-checks.sh)   | Runs the tests related to the edited files, and checks these docs followed a setup change |
+| Quand                       | Hook                                                          | Fait                                                                                            |
+| --------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Avant une commande shell    | [`guard-git.sh`](../../.claude/hooks/guard-git.sh)            | Refuse les commandes git et `gh` qui sortent de branche → PR → CI → ton merge                   |
+| Avant une modification      | [`protect-files.sh`](../../.claude/hooks/protect-files.sh)    | Refuse de modifier les secrets, le lockfile, les fichiers générés et ce que gère release-please |
+| Après une modification      | [`format.sh`](../../.claude/hooks/format.sh)                  | `eslint --fix`, puis Prettier, sur le fichier modifié                                           |
+| Après une modification      | [`generate-types.sh`](../../.claude/hooks/generate-types.sh)  | Régénère `src/payload-types.ts` après une modification du schéma                                |
+| Après une modification      | [`turn-checks.sh record`](../../.claude/hooks/turn-checks.sh) | Note le fichier modifié pour la fin du tour                                                     |
+| Quand Claude veut s'arrêter | [`turn-checks.sh stop`](../../.claude/hooks/turn-checks.sh)   | Lance les tests liés aux fichiers modifiés                                                      |
 
-In GitHub Actions (`GITHUB_ACTIONS=true`), `format`, `generate-types` and
-`turn-checks` exit without doing anything: the agents there hold write
-tokens, and these hooks would run `node_modules` code next to them
-([github-agents.md](github-agents.md#what-protects-these-workflows)). The
-two guards still run.
+Dans GitHub Actions (`GITHUB_ACTIONS=true`), `format`, `generate-types` et
+`turn-checks` s'arrêtent sans rien faire : les agents qui y tournent ont des
+jetons d'écriture, et ces hooks lanceraient du code de `node_modules` à côté
+([Claude sur GitHub](github-agents.md#ce-qui-protège-ces-workflows)).
+Les deux garde-fous tournent toujours.
 
-"Edit" means the `Edit`, `Write` and `MultiEdit` tools. A file changed
-through a shell command (`sed`, a heredoc) goes through `guard-git` only.
+« Modification » désigne les outils `Edit`, `Write` et `MultiEdit`. Un
+fichier changé par une commande shell (`sed`, un heredoc) ne passe que par
+`guard-git`.
 
-How a hook answers: exit 0 lets the action through; a JSON
-`permissionDecision: "deny"` (protect-files) or exit 2 (the others) blocks it
-and sends the message, in French, back to Claude, which reads it and adjusts.
-Every hook needs `jq`; without it, `guard-git` and `protect-files` block
-rather than let everything through.
+Comment un hook répond : la sortie 0 laisse passer l'action ; un JSON
+`permissionDecision: "deny"` (protect-files) ou la sortie 2 (les autres) la
+bloque et renvoie le message, en français, à Claude, qui le lit et s'adapte.
+Chaque hook a besoin de `jq` ; sans lui, `guard-git` et `protect-files`
+bloquent plutôt que de tout laisser passer.
 
 ### `guard-git`
 
-The ruleset on `staging` and `main` requires a PR and green CI, but
-Repository admin is on its bypass list, and Claude's `gh` runs with your
-admin token: `gh pr merge --admin` or a direct push would go through. This
-hook is the barrier for Claude.
+Le ruleset de `staging` et `main` exige une PR et une CI verte, mais
+Repository admin est sur sa liste de contournement, et le `gh` de Claude
+tourne avec ton jeton d'admin : `gh pr merge --admin` ou un push direct
+passeraient. Ce hook est la barrière pour Claude.
 
-| Refused                                                                                                            | Instead                                                    |
-| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `git push` to `main` or `staging`, without a named branch, to `HEAD`, with a wildcard refspec, `--all`, `--mirror` | `git push -u origin feat/<slug>`, then a PR                |
-| `git push --force`, `-f`, `+refspec`                                                                               | `--force-with-lease`, after rebasing your own branch       |
-| `gh pr merge`, the REST and GraphQL merge APIs, `merge-upstream`                                                   | You merge                                                  |
-| A `gh api` write to `git/refs` (moving a branch without a PR)                                                      | A PR                                                       |
-| `git commit --no-verify` / `-n`                                                                                    | A message the [`commit-msg` hook](../git-hooks.md) accepts |
-| `git reset --hard`, `git clean -f`, `git checkout -f` / `-- .`, `git restore .`, `git switch --discard-changes`    | Ask you, or `git stash`                                    |
-| `pnpm version` (and `npm`, `yarn`)                                                                                 | release-please sets the version                            |
+| Refusé                                                                                                              | À la place                                                        |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `git push` vers `main` ou `staging`, sans branche nommée, vers `HEAD`, avec un refspec à joker, `--all`, `--mirror` | `git push -u origin feat/<slug>`, puis une PR                     |
+| `git push --force`, `-f`, `+refspec`                                                                                | `--force-with-lease`, après un rebase de ta propre branche        |
+| `gh pr merge`, les API de merge REST et GraphQL, `merge-upstream`                                                   | Tu merges                                                         |
+| Un `gh api` en écriture sur `git/refs` (déplacer une branche sans PR)                                               | Une PR                                                            |
+| `git commit --no-verify` / `-n`                                                                                     | Un message que le [hook `commit-msg`](../git-hooks.fr.md) accepte |
+| `git reset --hard`, `git clean -f`, `git checkout -f` / `-- .`, `git restore .`, `git switch --discard-changes`     | Te demander, ou `git stash`                                       |
+| `pnpm version` (et `npm`, `yarn`)                                                                                   | release-please fixe la version                                    |
 
-It sees through wrappers (`env`, `sudo -u x`, `timeout -s KILL 30`,
-`xargs -n 1`, `npx`, `pnpm --filter x exec`, `bash -c "…"`), joins lines cut
-by `\`, sets heredoc bodies aside (a commit message that quotes
-`gh pr merge` isn't a merge), and reads each command twice: split
-everywhere, and split with its quoted strings set aside, so a `;` inside a
-quoted argument can't hide the rest. Git accepts abbreviated options
-(`--har`), so options are compared by prefix.
+Il voit à travers les enveloppes (`env`, `sudo -u x`, `timeout -s KILL 30`,
+`xargs -n 1`, `npx`, `pnpm --filter x exec`, `bash -c "…"`), recolle les
+lignes coupées par `\`, met de côté le corps des heredocs (un message de
+commit qui cite `gh pr merge` n'est pas un merge), et lit chaque commande
+deux fois : découpée partout, et découpée avec ses chaînes entre guillemets
+mises de côté, pour qu'un `;` dans un argument entre guillemets ne puisse
+pas cacher la suite. Git accepte les options abrégées (`--har`), donc les
+options sont comparées par préfixe.
 
-It guards against mistakes, not against a deliberate workaround: aliases,
-variables, functions, `git -c core.hooksPath=…` and edits to the script
-itself aren't covered. It was ported from memmi
-(`memmi-front/.claude/hooks/guard-git.sh`): a parsing fix there likely
-applies here too.
+Il protège des erreurs, pas d'un contournement délibéré : les alias, les
+variables, les fonctions, `git -c core.hooksPath=…` et les modifications du
+script lui-même ne sont pas couverts. Il vient de memmi
+(`memmi-front/.claude/hooks/guard-git.sh`) : une correction du découpage
+là-bas vaut sans doute ici aussi.
 
 ### `protect-files`
 
-| File                                                         | Why, and the proper way                                  |
-| ------------------------------------------------------------ | -------------------------------------------------------- |
-| `.env`, `.env.*` (not `.env.example`)                        | Secrets: you edit them yourself                          |
-| `pnpm-lock.yaml`                                             | Generated: `pnpm add`, `pnpm remove`, `pnpm install`     |
-| `src/payload-types.ts`                                       | Generated: change the schema, then `pnpm generate:types` |
-| `src/app/(payload)/admin/importMap.js`                       | Generated: `pnpm generate:importmap`                     |
-| `CHANGELOG.md`, `.release-please-manifest.json`              | release-please writes them from the commit messages      |
-| The `version` field of `package.json` (the rest is editable) | release-please bumps it in its version PR                |
+| Fichier                                                    | Pourquoi, et la bonne façon                              |
+| ---------------------------------------------------------- | -------------------------------------------------------- |
+| `.env`, `.env.*` (pas `.env.example`)                      | Des secrets : tu les modifies toi-même                   |
+| `pnpm-lock.yaml`                                           | Généré : `pnpm add`, `pnpm remove`, `pnpm install`       |
+| `src/payload-types.ts`                                     | Généré : modifier le schéma, puis `pnpm generate:types`  |
+| `src/app/(payload)/admin/importMap.js`                     | Généré : `pnpm generate:importmap`                       |
+| `CHANGELOG.md`, `.release-please-manifest.json`            | release-please les écrit à partir des messages de commit |
+| Le champ `version` de `package.json` (le reste se modifie) | release-please le monte dans sa PR de version            |
 
 ### `format`
 
-On a `.ts`, `.tsx`, `.js`, `.mjs` or `.cjs` file: `eslint --fix`, then, on any
-file, Prettier with the repo's config (`--ignore-unknown` skips types it has
-no parser for, and `.prettierignore` still applies: `src/migrations/index.ts`
-keeps Payload's style). Lint errors left after `--fix` go back to Claude, so
-they never wait for CI; warnings pass. One hook rather than two: Claude Code
-runs a tool's hooks in parallel, and two scripts rewriting the same file
-would race.
+Sur un fichier `.ts`, `.tsx`, `.js`, `.mjs` ou `.cjs` : `eslint --fix`, puis,
+sur tout fichier, Prettier avec la config du dépôt (`--ignore-unknown` saute
+les types qu'il ne sait pas lire, et `.prettierignore` s'applique toujours :
+`src/migrations/index.ts` garde le style de Payload). Les erreurs de lint
+qui restent après `--fix` reviennent à Claude, pour ne jamais attendre la
+CI ; les avertissements passent. Un seul hook plutôt que deux : Claude Code
+lance les hooks d'un outil en parallèle, et deux scripts qui réécrivent le
+même fichier se marcheraient dessus.
 
 ### `generate-types`
 
-Only for files that feed the Payload config: `src/collections/`,
-`src/globals/`, `src/fields/`, `src/payload.config.ts`. It runs
-`pnpm generate:types`, so CI's typecheck never sees stale types. If
-generation fails, the error goes back to Claude so it fixes the config.
+Seulement pour les fichiers qui alimentent la config de Payload :
+`src/collections/`, `src/globals/`, `src/fields/`, `src/payload.config.ts`.
+Il lance `pnpm generate:types`, pour que le typecheck de la CI ne voie jamais
+des types périmés. Si la génération échoue, l'erreur revient à Claude pour
+qu'il corrige la config.
 
 ### `turn-checks`
 
-`record` notes each file Claude edits during a turn. `stop` runs when Claude
-tries to end its turn:
+`record` note chaque fichier que Claude modifie pendant un tour. `stop`
+tourne quand Claude veut terminer son tour : `vitest related` sur les projets
+unit et dom pour les fichiers source et de test modifiés (1 à 2 s, sans base).
+Les suites complètes restent à `/pre-pr` et à la CI.
 
-1. **Related tests**: `vitest related` on the unit and dom projects for the
-   edited source and test files. Fast, no database; the full suites stay
-   with `/pre-pr` and CI.
-2. **These docs**: if the turn changed `.claude/skills/`, `.claude/agents/`,
-   `.claude/hooks/` or `.claude/settings.json` (the `payload` skill
-   excepted) and no file in `docs/ai/` changed in the same turn, Claude is
-   asked to check them, in both languages. If the change doesn't affect what
-   they describe, it says so and stops.
+Il ne vérifie plus que ces docs ont suivi un changement de `.claude/` : ce
+rappel imposait deux pages de doc (fr et en) à chaque changement de
+configuration. Les docs de `docs/ai/` n'existent plus qu'en français ; garde-les
+à jour dans la même PR que le changement qu'elles décrivent.
 
-A failure on the first stop sends Claude back to work. On the second, it's
-only reported: no loop. The state lives in a private directory under
-`$TMPDIR`. To turn it off for your sessions, set `CLAUDE_TURN_CHECKS=off` in
-the `env` of `.claude/settings.local.json`.
+Un échec au premier arrêt renvoie Claude au travail. Au second, il est
+seulement signalé : pas de boucle. L'état vit dans un dossier privé sous
+`$TMPDIR`. Pour le couper dans tes sessions, mets `CLAUDE_TURN_CHECKS=off`
+dans l'`env` de `.claude/settings.local.json`.
 
 ## Permissions
 
-[`.claude/settings.json`](../../.claude/settings.json) is shared and
-committed. It allows, without a prompt, the read-only or local commands every
-workflow uses:
+[`.claude/settings.json`](../../.claude/settings.json) est partagé et
+versionné. Il autorise, sans demander, les commandes en lecture seule ou
+locales que tous les workflows utilisent :
 
 - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm exec prettier`
 - `pnpm generate:types`, `pnpm generate:importmap`
-- `pnpm test:unit`, `pnpm test:int`, `pnpm test:coverage`
-- `pnpm payload migrate:status`
+- `pnpm test:unit`, `pnpm test:dom`, `pnpm test:e2e`, `pnpm test:int`,
+  `pnpm test:coverage`
+- `pnpm knip`, `pnpm payload migrate:status`
 - `gh pr view`, `gh pr checks`, `gh run view`, `gh run list`, `gh run watch`
 
-Everything else asks, unless you allowed it in `.claude/settings.local.json`:
-your own file, ignored by your global gitignore, for personal permissions,
-extra directories, plugins and `env` (like `CLAUDE_TURN_CHECKS`). An allow
-rule never overrides a hook: `guard-git` refuses a push to `staging` even in
-bypass mode.
+Il interdit aussi de lire les fichiers de secrets : `.env`, `.env.local`,
+`.env.*.local` et `.env.production*`. Les fichiers versionnés (`.env.example`,
+`.env.test`, `.env.e2e`) restent lisibles. Une règle `deny` passe avant toute
+autorisation, y compris en mode bypass ; `protect-files` refuse déjà de les
+modifier. La règle vise les outils de lecture de fichiers, pas le shell : un
+`cat .env` dans Bash n'est pas bloqué.
 
-The GitHub workflows don't rely on these lists: each passes its own exact
-`--allowedTools` and `--disallowedTools` (see
-[Claude on GitHub](github-agents.md#what-protects-these-workflows)).
+Tout le reste demande, sauf si tu l'as autorisé dans
+`.claude/settings.local.json` : ton fichier à toi, ignoré par ton gitignore
+global, pour les permissions personnelles, les dossiers en plus, les plugins
+et l'`env` (comme `CLAUDE_TURN_CHECKS`). Une règle d'autorisation ne passe
+jamais au-dessus d'un hook : `guard-git` refuse un push sur `staging` même en
+mode bypass.
 
-## Instruction files
+Les workflows GitHub ne s'appuient pas sur ces listes : chacun passe ses
+propres `--allowedTools` et `--disallowedTools` exacts (voir
+[Claude sur GitHub](github-agents.md#ce-qui-protège-ces-workflows)).
 
-| File                           | Tracked                     | Read by                                   | Says                                                                                                                                                     |
-| ------------------------------ | --------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](../../CLAUDE.md) | yes                         | Claude Code                               | Use the `payload` skill in `.claude/skills/payload/`                                                                                                     |
-| `AGENTS.md`                    | no (gitignored)             | Codex, and the skills that say to read it | The Payload skill for Codex, and the block `next dev` writes: this Next.js version differs from training data, read `node_modules/next/dist/docs/` first |
-| `.codex/config.toml`           | no (gitignored)             | Codex                                     | The chrome-devtools MCP server                                                                                                                           |
-| `.agents/skills/payload/`      | no (gitignored)             | Codex                                     | A copy of `.claude/skills/payload/`                                                                                                                      |
-| `plans/README.md`              | no (`plans/` is gitignored) | `/feature`, `/ship-plan`, the agents      | Binding **Décisions**, the **Backlog**, plans in progress                                                                                                |
+## Fichiers d'instructions
 
-`next dev` rewrites its block into `AGENTS.md` on every start: removing it
-from a diff only brings it back.
+| Fichier                        | Versionné                 | Lu par                               | Dit                                                                                                                                                                                                                             |
+| ------------------------------ | ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`CLAUDE.md`](../../CLAUDE.md) | oui                       | Claude Code, à chaque session        | Les règles valables partout : PR vers `staging` sans jamais merger, Conventional Commits, migrations à la main, fichiers générés, texte en deux langues, pas de WebKit en local, langue des docs, docs Next.js, skill `payload` |
+| `AGENTS.md`                    | oui                       | Les skills qui disent de le lire     | Le bloc qu'écrit `next dev` : cette version de Next.js diffère des données d'entraînement, lire d'abord `node_modules/next/dist/docs/`                                                                                          |
+| `plans/README.md`              | non (`plans/` est ignoré) | `/feature`, `/ship-plan`, les agents | Les **Décisions** contraignantes, le **Backlog**, les plans en cours                                                                                                                                                            |
 
-The GitHub review deletes the PR's copies of every `CLAUDE.md`, `AGENTS.md`
-and `.claude/` and takes them from `staging`, so a PR can't rewrite the
-rules of its own review.
+`next dev` réécrit son bloc dans `AGENTS.md` à chaque démarrage : le retirer
+d'un diff ne fait que le faire revenir.
 
-## MCP servers and connectors
+La revue GitHub supprime les copies de la PR de chaque `CLAUDE.md`,
+`AGENTS.md` et de `.claude/` et les prend sur `staging` : une PR ne peut pas
+réécrire les règles de sa propre revue.
 
-None is configured in the repo (no `.mcp.json`). The skills use, when
-they're connected in your session:
+## Serveurs MCP et connecteurs
 
-| Server                         | Used by                                                    | For                                                           |
-| ------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------- |
-| chrome-devtools                | `/audit`, `/site-health`, `/preview-check`, `/triage-deps` | Pages, emulation, screenshots, Lighthouse, performance traces |
-| The claude.ai Vercel connector | `/release`, `/site-health`, `/preview-check`, `/bug`       | Deployments, build logs, runtime errors and logs, page views  |
-| postgres (read-only, local)    | `/new-migration`                                           | Reading the live local schema instead of guessing             |
-| GitHub, through `gh`           | almost all                                                 | PRs, checks, runs, releases, alerts                           |
+Aucun n'est configuré dans le dépôt (pas de `.mcp.json`) : ils vivent dans
+le scope local du projet (`~/.claude.json`). Les skills utilisent, quand ils
+sont connectés dans ta session :
 
-A skill whose server isn't connected says so and skips that step, rather
-than guessing.
+| Serveur                            | Utilisé par                                           | Pour                                                                                                     |
+| ---------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| chrome-devtools (version épinglée) | `/audit`, `/preview-check`, `/triage-deps`            | Pages, émulation, captures, Lighthouse, traces de performance                                            |
+| Le connecteur Vercel de claude.ai  | `/release`, `/audit health`, `/preview-check`, `/bug` | Déploiements, logs de build, erreurs et logs d'exécution, pages vues                                     |
+| postgres (lecture seule, local)    | `/new-migration`                                      | Lire le schéma local réel au lieu de deviner                                                             |
+| GitHub, via `gh`                   | presque tous                                          | PR, vérifications, passages de CI, releases, alertes                                                     |
+| neon (OAuth)                       | aucun skill, à la demande                             | Branches Neon de staging et de prod ; à limiter au projet `portfolio-database`, en lecture seule         |
+| portfolio-prod / staging           | aucun skill, à la demande                             | Le contenu du CMS par MCP, en brouillons : voir [Claude dans le CMS](mcp.md). Coupé quand il ne sert pas |
 
-## What lives outside the repo
+Un skill dont le serveur n'est pas connecté le dit et saute cette étape,
+plutôt que de deviner.
 
-Not in git, so not documented here in detail: your user-level skills
-(`~/.claude/skills/`, `zolan-profile` among them, which `/content-audit`
-uses), plugins, your memory, and MCP servers configured in `~/.claude.json`.
-A fresh clone gets the hooks, the shared permissions, the skills and the
-agents, and nothing personal.
+## Ce qui vit hors du dépôt
+
+Pas dans git, donc pas détaillé ici : tes skills au niveau utilisateur
+(`~/.claude/skills/`, dont `zolan-profile`, qu'utilise `/content-audit`), les
+plugins, ta mémoire, les serveurs MCP configurés dans `~/.claude.json`, et
+les hooks de `~/.claude/settings.json`. L'un d'eux, `react-review.sh`, bloque
+la fin d'un tour qui a modifié un fichier React pour faire appliquer
+`vercel:react-best-practices` ; `CLAUDE_REVIEW_ROUTER=1` dans l'`env` de
+`.claude/settings.local.json` le coupe pour ce projet. Un
+clone neuf reçoit les hooks, les permissions partagées, les skills et les
+agents, et rien de personnel.

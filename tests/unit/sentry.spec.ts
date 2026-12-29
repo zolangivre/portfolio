@@ -1,7 +1,12 @@
-import type { ErrorEvent } from '@sentry/nextjs'
+import { createTransport, NodeClient, type ErrorEvent } from '@sentry/nextjs'
 import { describe, expect, it } from 'vitest'
 
-import { dropConsoleBreadcrumb, ignoredServerErrors, scrubEvent } from '@/lib/sentry'
+import {
+  dropConsoleBreadcrumb,
+  ignoredServerErrors,
+  scrubEvent,
+  sentryOptions,
+} from '@/lib/sentry'
 
 // How Drizzle words a failed query, with a contact message's values.
 const failedInsert =
@@ -9,6 +14,25 @@ const failedInsert =
   'params: Jeanne,jeanne@example.com,Bonjour, voici mon numéro'
 
 const event = (overrides: Partial<ErrorEvent>) => overrides as ErrorEvent
+
+describe('sentryOptions', () => {
+  // What the SDK makes of the options, its own defaults included.
+  const collectedWith = (options: Partial<typeof sentryOptions>) =>
+    new NodeClient({
+      ...options,
+      integrations: [],
+      stackParser: () => [],
+      transport: (transport) => createTransport(transport, async () => ({})),
+    }).getDataCollectionOptions()
+
+  it('turns off the user info, IP address included, and no other default', () => {
+    const defaults = collectedWith({})
+
+    // The browser SDK sends `infer_ip: "auto"` as long as this is true.
+    expect(defaults.userInfo).toBe(true)
+    expect(collectedWith(sentryOptions)).toEqual({ ...defaults, userInfo: false })
+  })
+})
 
 describe('scrubEvent', () => {
   it('removes the SQL values from every exception, keeping the query', () => {

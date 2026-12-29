@@ -258,6 +258,32 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+  sizes?: {
+    w480?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    w960?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    w1440?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -290,7 +316,7 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
- * Captures vidéo (mockups, démos). Sans limite de taille, contrairement aux médias — mais compressez quand même : le fichier est téléchargé tel quel par les visiteurs.
+ * Captures vidéo (mockups, démos), téléchargées telles quelles par les visiteurs : visez moins de 5 Mo (H.264 en 720p, environ 1,5 Mbit/s, sans piste audio). Ajoutez une affiche, montrée avant la lecture.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "videos".
@@ -301,6 +327,10 @@ export interface Video {
    * Décrit ce que montre la vidéo — lu par les lecteurs d’écran.
    */
   alt: string;
+  /**
+   * Image montrée tant que la vidéo n’est pas lancée, et à sa place si elle ne charge pas. Idéalement, la première image de la vidéo.
+   */
+  poster?: (number | null) | Media;
   prefix?: string | null;
   _objectKey?: string | null;
   folder?: (number | null) | FolderInterface;
@@ -392,6 +422,9 @@ export interface Project {
   technologies?: (number | Technology)[] | null;
   githubUrl?: string | null;
   liveUrl?: string | null;
+  /**
+   * Affiché en grand sur l’accueil et en premier sur la page Projets. Si aucun projet n’est coché, l’accueil montre les trois premiers.
+   */
   featured?: boolean | null;
   year?: number | null;
   status?: ('live' | 'in-progress' | 'archived') | null;
@@ -463,6 +496,20 @@ export interface Experience {
   position: string;
   employmentType?: string | null;
   location?: string | null;
+  /**
+   * Les produits sur lesquels vous avez travaillé, affichés sous l’entreprise, sans avoir à déplier le détail.
+   */
+  products?:
+    | {
+        name: string;
+        logo?: (number | null) | Media;
+        summary: string;
+        appStore?: string | null;
+        googlePlay?: string | null;
+        website?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   description: {
     root: {
       type: string;
@@ -514,6 +561,10 @@ export interface Skill {
   id: number;
   name: string;
   category: number | Category;
+  /**
+   * Mise en avant dans la section, sauf avec l’affichage « Tuiles par catégorie ». Choisissez-en 6 à 8.
+   */
+  featured?: boolean | null;
   /**
    * Lien facultatif vers la documentation ou le site officiel. Rend toute la carte cliquable.
    */
@@ -617,6 +668,7 @@ export interface Message {
   email: string;
   message: string;
   read?: boolean | null;
+  senderKey?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1304,6 +1356,40 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        w480?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        w960?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        w1440?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1311,6 +1397,7 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface VideosSelect<T extends boolean = true> {
   alt?: T;
+  poster?: T;
   prefix?: T;
   _objectKey?: T;
   folder?: T;
@@ -1372,6 +1459,17 @@ export interface ExperiencesSelect<T extends boolean = true> {
   position?: T;
   employmentType?: T;
   location?: T;
+  products?:
+    | T
+    | {
+        name?: T;
+        logo?: T;
+        summary?: T;
+        appStore?: T;
+        googlePlay?: T;
+        website?: T;
+        id?: T;
+      };
   description?: T;
   technologies?: T;
   startDate?: T;
@@ -1389,6 +1487,7 @@ export interface ExperiencesSelect<T extends boolean = true> {
 export interface SkillsSelect<T extends boolean = true> {
   name?: T;
   category?: T;
+  featured?: T;
   url?: T;
   logo?: T;
   invertLogoInDarkMode?: T;
@@ -1497,6 +1596,7 @@ export interface MessagesSelect<T extends boolean = true> {
   email?: T;
   message?: T;
   read?: T;
+  senderKey?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1953,7 +2053,7 @@ export interface Setting {
 export interface Hero {
   id: number;
   /**
-   * Badge affiché au-dessus du titre pour signaler aux recruteurs que vous êtes disponible. Décochez-le une fois en poste.
+   * Badge affiché au-dessus du titre et dans la carte de la section contact, pour signaler aux recruteurs que vous êtes disponible. Décochez-le une fois en poste.
    */
   availability?: {
     enabled?: boolean | null;
@@ -1994,7 +2094,7 @@ export interface Hero {
     href?: string | null;
   };
   /**
-   * Ajoutez un fichier par langue. Le bouton n’apparaît que lorsqu’un fichier est défini pour la langue affichée, et pointe directement dessus.
+   * Ajoutez un fichier par langue. Le bouton n’apparaît que lorsqu’un fichier est défini pour la langue affichée, et pointe directement dessus. Il s’affiche aussi dans la carte de la section contact.
    */
   resumeCta?: {
     label?: string | null;
@@ -2106,6 +2206,10 @@ export interface Contact {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Ville et mobilité, affichées dans la carte de contact. Ex. « Montpellier, mobile en France et à l’étranger ».
+   */
+  location?: string | null;
   successMessage?: string | null;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -2264,6 +2368,10 @@ export interface SectionsContent {
     } | null;
   };
   skills: {
+    /**
+     * Tous sauf le premier mettent en avant les compétences cochées « Compétence principale » : cochez-en 6 à 8. Les animations sont automatiquement réduites pour les personnes qui le demandent.
+     */
+    layout?: ('classic' | 'featured' | 'tatami' | 'constellation' | 'cards') | null;
     eyebrow?: string | null;
     title: string;
     description?: {
@@ -2449,6 +2557,7 @@ export interface ContactSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;
   description?: T;
+  location?: T;
   successMessage?: T;
   _status?: T;
   updatedAt?: T;
@@ -2538,6 +2647,7 @@ export interface SectionsContentSelect<T extends boolean = true> {
   skills?:
     | T
     | {
+        layout?: T;
         eyebrow?: T;
         title?: T;
         description?: T;

@@ -1,9 +1,12 @@
+import path from 'path'
+
 import type { CollectionConfig } from 'payload'
 
 import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
+import { readUploadsOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
 
 /**
@@ -37,15 +40,13 @@ export const Videos: CollectionConfig = {
   admin: {
     group: adminGroups.site,
     description:
-      'Captures vidéo (mockups, démos). Sans limite de taille, contrairement aux médias — mais compressez quand même : le fichier est téléchargé tel quel par les visiteurs.',
+      'Captures vidéo (mockups, démos), téléchargées telles quelles par les visiteurs : visez moins de 5 Mo (H.264 en 720p, environ 1,5 Mbit/s, sans piste audio). Ajoutez une affiche, montrée avant la lecture.',
     useAsTitle: 'alt',
     defaultColumns: ['filename', 'alt', 'updatedAt'],
   },
   access: {
-    // Mirrors Media: the files stay publicly fetchable from the R2 custom
-    // domain, this only closes the collection endpoint that would otherwise
-    // enumerate every upload.
-    read: ({ req }) => Boolean(req.user),
+    // Same rule as Media: closes the list, not the files.
+    read: readUploadsOrAuthenticated,
   },
   hooks: {
     afterChange: [revalidateCollectionAfterChange],
@@ -61,8 +62,24 @@ export const Videos: CollectionConfig = {
         description: 'Décrit ce que montre la vidéo — lu par les lecteurs d’écran.',
       },
     },
+    {
+      // Shown before playback, and in place of the video when its file fails
+      // to load. It also lets the players use `preload="none"`: without it,
+      // the first frame has to come from the video itself.
+      name: 'poster',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Affiche',
+      filterOptions: { mimeType: { contains: 'image' } },
+      admin: {
+        description:
+          'Image montrée tant que la vidéo n’est pas lancée, et à sa place si elle ne charge pas. Idéalement, la première image de la vidéo.',
+      },
+    },
   ],
   upload: {
+    // Same as Media.
+    staticDir: path.join(process.env.UPLOADS_DIR || '', 'videos'),
     // No resizeOptions/formatOptions: see the note above. No `withUniqueSuffix`
     // hook either — it keys off `req.file`, which a client upload never
     // produces. Payload still dedupes via getSafeFileName, so a name in use by

@@ -103,7 +103,10 @@ Three faces, all loaded with `next/font` in `[locale]/layout.tsx`.
   `clamp(1.8rem, 4vw, 2.8rem)`, `h3` `1.25rem`. Tracking tightens as size
   grows (`-0.045em` on `h1`, `-0.015em` on `h3`).
 - Body `line-height: 1.65`; `text-lead` (1.05rem) for intros, in
-  `fg-muted`, at most ~700px wide.
+  `fg-muted`. The hero's stops at 700px; every other text takes the width of
+  its container.
+- Inside a rich text, `h2` is `1.5rem` and `h3` stays `1.25rem`: an
+  article's headings sit below the section titles.
 - The one uppercase style is the micro-label: `text-label uppercase`
   (11px, `0.18em` tracking, weight 500) for pills, badges and meta lines.
   The eyebrow is the section-level version (`.eyebrow`: caption size,
@@ -171,7 +174,7 @@ Bouncy and alive at the moments that matter, quiet everywhere else.
 
 - Tokens only. Durations `--duration-fast` 200ms (colour, opacity),
   `--duration-ui` 250ms (hover, focus, toggles), `--duration-base` 400ms
-  (drawers, lightbox), `--duration-slow` 700ms (entrances). Easings
+  (drawers, lightbox), `--duration-reveal` 600ms (content appearing on scroll), `--duration-slow` 700ms (entrances). Easings
   `ease-out-premium` (default), `ease-bounce` (`0.34, 1.56, 0.64, 1`, for
   playful settles), `ease-in-out-premium`, `ease-spring-move` (view
   transitions). In `motion`: `springMove`, `springPlayful`, `springDrawer`,
@@ -188,7 +191,9 @@ Bouncy and alive at the moments that matter, quiet everywhere else.
 - Reduced motion keeps fades and drops movement. Every CSS animation needs
   its `prefers-reduced-motion` rule; `motion` components are covered by
   `MotionProvider`.
-- For the craft of a new animation, load the `animate` skill.
+- For the craft of a new animation, load the `animate` skill. Where a general
+  motion skill disagrees with this section (a 300ms ceiling, no bounce), this
+  section wins on this site.
 
 ## 9. Backgrounds
 

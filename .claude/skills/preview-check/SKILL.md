@@ -33,8 +33,8 @@ deployment; `local` → the current branch on http://localhost:3100.
   and serves on 3100. The content is test data, so there's nothing to compare
   with production: look for broken layout only.
 
-Staging and production may not share a database: different text or images
-are expected. Compare layout, spacing, colours, states and motion, not copy.
+Staging and production have separate databases: different text or images are
+expected. Compare layout, spacing, colours, states and motion, not copy.
 
 ## 1. The pages
 
@@ -110,6 +110,7 @@ In French: **En bref** in one sentence (ready to ship, or what's wrong), then:
 - **À regarder sur un vrai téléphone**: what emulation can't tell (touch
   feel, Safari), if anything changed there.
 
-## Modèle des sous-agents
+## Subagents
 
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "sonnet"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.
+Work directly by default. Hand a subagent only a large, independent read (many
+changelogs, many CI logs), with `model: "sonnet"`, and don't redo its work.

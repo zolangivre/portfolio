@@ -5,12 +5,18 @@
 
   :root {
     --max-width: 1200px;
+    /* The page's side margins. `viewport-fit: cover` (layout.tsx) lets the
+       background run under a landscape notch; the insets keep the content
+       clear of it. They are 0 on a screen without one. */
+    --gutter-left: calc(1.25rem + env(safe-area-inset-left, 0px));
+    --gutter-right: calc(1.25rem + env(safe-area-inset-right, 0px));
   }
 
   html {
     -webkit-font-smoothing: antialiased;
-    /* Intentional rather than the grey default flash: a faint accent tint. */
-    -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 15%, transparent);
+    /* The browser's flash is a rectangle over rounded shapes, on top of our own
+       press feedback. Without it, everything tappable needs an :active state. */
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* No double-tap-to-zoom delay on anything tappable. */
@@ -24,10 +30,18 @@
     touch-action: manipulation;
   }
 
+  /* A long press on a control must not select its label. Controls only: text a
+     visitor may want to copy (the email, an article) stays selectable. */
+  button,
+  .site-logo,
+  .site-nav a {
+    user-select: none;
+  }
+
   body {
     line-height: 1.65;
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   img {
@@ -56,13 +70,15 @@
     left: 1.25rem;
     padding: 0.6rem 1.1rem;
     position: fixed;
-    top: -4rem;
-    transition: top var(--duration-fast) ease;
+    top: 1.25rem;
+    /* Its own height plus its offset, and a margin for the outline. */
+    transform: translateY(calc(-100% - 2rem));
+    transition: transform var(--duration-fast) ease;
     z-index: var(--z-skip-link);
   }
 
   .skip-link:focus-visible {
-    top: 1.25rem;
+    transform: none;
   }
 
   .ambient-background {
@@ -700,6 +716,12 @@
     }
   }
 
+  /* The photo's file is gone (SafeImage took the img out): the glow goes
+   with it, rather than glowing behind nothing. */
+  .hero-photo:not(:has(img)) {
+    display: none;
+  }
+
   .ambient-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
@@ -897,7 +919,9 @@
   .site-shell {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    /* dvh, not vh: on a phone 100vh is the height without the address bar, so
+       the footer of a short page sat under it. */
+    min-height: 100dvh;
     overflow-x: clip;
   }
 
@@ -910,8 +934,8 @@
   .page-container {
     margin: 0 auto;
     max-width: var(--max-width);
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+    padding-left: var(--gutter-left);
+    padding-right: var(--gutter-right);
     width: 100%;
   }
 
@@ -994,7 +1018,9 @@
     content: '';
     /* Inside the container's side padding, so on a phone the pane clears the
      screen edges; the logo still sits clear of the rounded ends. */
-    inset: 0.6rem 0.25rem -0.6rem;
+    inset: calc(0.6rem + env(safe-area-inset-top, 0px))
+      calc(0.25rem + env(safe-area-inset-right, 0px)) -0.6rem
+      calc(0.25rem + env(safe-area-inset-left, 0px));
     opacity: 0;
     pointer-events: none;
     position: absolute;
@@ -1005,9 +1031,11 @@
     z-index: -1;
   }
 
-  /* Wider screens have margin to spare: the pane reaches past the content so
-   the logo and the switchers get breathing room from its rounded ends. */
-  @media (min-width: 720px) {
+  /* Once the content stops growing (--max-width) there is margin to spare: the
+   pane reaches past it so the logo and the switchers get breathing room from
+   its rounded ends. Any narrower (a phone in landscape, a tablet) and those
+   ends would fall off the screen. */
+  @media (min-width: 1240px) {
     .site-header-inner::before {
       inset: 0.6rem -0.9rem -0.6rem;
     }
@@ -1057,18 +1085,28 @@
   }
 
   .site-header-inner {
-    padding-top: 1.25rem;
+    padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
   }
 
   .site-logo {
     align-items: center;
     display: inline-flex;
     text-decoration: none;
-    transition: transform var(--duration-ui) var(--ease-out-premium);
+    transition:
+      transform var(--duration-ui) var(--ease-out-premium),
+      scale var(--duration-ui) var(--ease-bounce);
   }
 
-  .site-logo:hover {
-    transform: scale(1.05);
+  @media (hover: hover) and (pointer: fine) {
+    .site-logo:hover {
+      transform: scale(1.05);
+    }
+  }
+
+  .site-logo:active {
+    scale: 0.96;
+    transition-duration: 100ms;
+    transition-timing-function: ease-out;
   }
 
   .site-logo-initials {
@@ -1088,14 +1126,6 @@
     letter-spacing: -0.2em;
   }
 
-  .site-logo-cursor {
-    animation: logo-cursor-blink 1.1s step-end infinite;
-    background: var(--accent);
-    display: inline-block;
-    height: 1.1em;
-    width: 0.09em;
-  }
-
   @keyframes logo-cursor-blink {
     0%,
     45% {
@@ -1104,12 +1134,6 @@
     50%,
     100% {
       opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .site-logo-cursor {
-      animation: none;
     }
   }
 
@@ -1161,19 +1185,26 @@
     transition: transform var(--duration-fast) ease;
   }
 
-  .site-nav a:hover,
-  .site-footer a:hover {
-    color: var(--fg);
+  @media (hover: hover) and (pointer: fine) {
+    .site-nav a:hover,
+    .site-footer a:hover {
+      color: var(--fg);
+    }
   }
 
   .site-nav a[aria-current] {
     color: var(--accent);
   }
 
-  .site-nav a[aria-current]::after,
-  .site-nav a:hover::after,
-  .site-footer a:hover::after {
+  .site-nav a[aria-current]::after {
     transform: scaleX(1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-nav a:hover::after,
+    .site-footer a:hover::after {
+      transform: scaleX(1);
+    }
   }
 
   /* The gliding underline of the desktop header (NavIndicator.tsx) stands in
@@ -1205,6 +1236,61 @@
     }
   }
 
+  /* A page that takes its time (LinkPending inside the link that was
+   followed): a small bar runs along the top of the window. Only past 150ms,
+   or it would flash on every click. */
+  .link-pending {
+    display: none;
+  }
+
+  .route-progress {
+    height: 3px;
+    inset: 0 0 auto;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    position: fixed;
+    transition: opacity var(--duration-fast) ease;
+    z-index: var(--z-progress);
+  }
+
+  .route-progress::before {
+    background: var(--accent);
+    border-radius: 999px;
+    content: '';
+    inset: 0;
+    position: absolute;
+    transform: translateX(-100%);
+    width: 40%;
+  }
+
+  body:has(.link-pending[data-pending]) .route-progress {
+    opacity: 1;
+    transition-delay: 150ms;
+  }
+
+  body:has(.link-pending[data-pending]) .route-progress::before {
+    animation: route-progress 1.2s var(--ease-in-out-premium) infinite;
+  }
+
+  @keyframes route-progress {
+    to {
+      transform: translateX(250%);
+    }
+  }
+
+  /* Still says it's loading, without the travel. */
+  @media (prefers-reduced-motion: reduce) {
+    .route-progress::before {
+      transform: none;
+      width: 100%;
+    }
+
+    body:has(.link-pending[data-pending]) .route-progress::before {
+      animation: none;
+    }
+  }
+
   .link-underline {
     position: relative;
     transition: color var(--duration-fast) ease;
@@ -1224,8 +1310,18 @@
     transition: transform var(--duration-fast) ease;
   }
 
-  .link-underline:hover::after {
-    transform: scaleX(1);
+  @media (hover: hover) and (pointer: fine) {
+    .link-underline:hover::after {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Text links have no surface to dip: they fade under the finger. */
+  .site-nav a:active,
+  .site-footer a:active,
+  .link-underline:active,
+  .rich-text a:active {
+    opacity: 0.6;
   }
 
   .language-switcher,
@@ -1280,9 +1376,11 @@
     position: absolute;
   }
 
-  .language-switcher-item:hover,
-  .theme-toggle-item:hover {
-    color: var(--fg);
+  @media (hover: hover) and (pointer: fine) {
+    .language-switcher-item:hover,
+    .theme-toggle-item:hover {
+      color: var(--fg);
+    }
   }
 
   .language-switcher-item[data-active='true'],
@@ -1359,6 +1457,9 @@
         -20px 0 60px rgb(var(--shadow-color) / 0.25);
       display: flex;
       flex-direction: column;
+      /* Too short for its content (a phone in landscape), the drawer scrolls:
+       wrapping sent the switchers to a second column, off the screen. */
+      flex-wrap: nowrap;
       gap: 1.75rem;
       height: 100dvh;
       overflow-y: auto;
@@ -1366,7 +1467,7 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
       /* Clear of the home indicator and a landscape notch. */
-      padding: 6rem calc(1.75rem + env(safe-area-inset-right))
+      padding: calc(6rem + env(safe-area-inset-top)) calc(1.75rem + env(safe-area-inset-right))
         calc(2rem + env(safe-area-inset-bottom)) 1.75rem;
       position: fixed;
       right: 0;
@@ -1386,6 +1487,14 @@
       visibility: hidden;
     }
 
+    /* Reduced motion fades the drawer out in place instead of sliding it
+     away: what it covers can be tapped as soon as it's closed. */
+    @media (prefers-reduced-motion: reduce) {
+      .site-header-nav[data-open='false'] {
+        pointer-events: none;
+      }
+    }
+
     /* A mouse swipe across a link would otherwise start a native link drag. */
     .site-header-nav a {
       -webkit-user-drag: none;
@@ -1394,6 +1503,7 @@
     .site-nav {
       align-items: flex-start;
       flex-direction: column;
+      flex-wrap: nowrap;
       gap: 1.1rem;
       justify-content: flex-start;
       width: 100%;
@@ -1425,11 +1535,48 @@
     .nav-scrim[data-open='true'] {
       pointer-events: auto;
     }
+  }
 
+  /* A finger needs a 44px target wherever the pointer is coarse (an iPad in
+   landscape too), not only on a narrow screen; a mouse keeps the compact
+   sizes at any width. */
+  @media (pointer: coarse), (pointer: none) {
     .language-switcher-item,
     .theme-toggle-item {
       min-height: 44px;
       min-width: 44px;
+    }
+
+    .category-filter-item {
+      min-height: 44px;
+    }
+
+    /* Padding up to a 44px box rather than a min-height: the hover underline
+     then sits at a fixed distance from the last line, 0.3rem under it, even
+     when a long address wraps. */
+    .site-footer a {
+      --tap-pad: max(0px, calc((44px - 1lh) / 2));
+
+      padding-block: var(--tap-pad);
+    }
+
+    .site-footer a::after {
+      bottom: calc(var(--tap-pad) - 0.3rem);
+    }
+
+    /* One line of text, grown to about 44px for the finger only: the layout
+     doesn't move. ::after is taken by the underline. */
+    .link-underline::before {
+      content: '';
+      inset: -0.75rem 0;
+      position: absolute;
+    }
+
+    /* The dot row keeps its 24px height; only the hit area grows to 44px. */
+    .shelf-dot::after {
+      content: '';
+      inset: -10px 0;
+      position: absolute;
     }
   }
 
@@ -1662,20 +1809,120 @@
     max-width: 900px;
   }
 
-  /* The typed name over an invisible copy of the whole name (HeroSection):
-   both in one grid cell, so the box is always the finished width. */
-  .hero-title-stack {
-    display: inline-grid;
+  /*
+ * The hero's entrance, in CSS so that it starts with the first paint instead
+ * of waiting for hydration.
+ *
+ * The photo is the page's largest paint on phones and must never start from
+ * `opacity: 0`: Chrome then leaves it out of LCP altogether, whatever it fades
+ * in to. It only moves.
+ */
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
   }
 
-  .hero-title-stack > * {
-    grid-area: 1 / 1;
+  @keyframes hero-fade {
+    from {
+      opacity: 0;
+    }
   }
 
-  .hero-title-ghost {
-    /* Room for the cursor that follows the typed copy. */
+  @keyframes hero-photo-settle {
+    from {
+      transform: scale(0.94) rotate(-2deg);
+    }
+  }
+
+  .hero-rise {
+    animation: hero-rise var(--duration-slow) var(--ease-out-premium)
+      calc(var(--hero-step, 0) * 80ms) backwards;
+  }
+
+  .hero-photo {
+    animation: hero-photo-settle var(--duration-slow) var(--ease-out-premium);
+  }
+
+  /*
+ * The name typing itself in. Each letter is transparent for as long as its
+ * animation runs, then simply there; it keeps its place meanwhile, so nothing
+ * moves. The cursor is the background of the next letter to come, then a
+ * pseudo-element after the last one. Not a pseudo-element on every letter:
+ * between two of them, it stops the browser from kerning the pair.
+ */
+  @keyframes hero-letter-untyped {
+    from,
+    to {
+      color: transparent;
+    }
+  }
+
+  @keyframes hero-letter-next {
+    from,
+    to {
+      background-size: 0.06em 0.8em;
+    }
+  }
+
+  .hero-title-letters {
+    --hero-type-delay: 300ms;
+    --hero-type-speed: 55ms;
+    /* Room for the cursor after the last letter. */
     padding-right: 0.14em;
-    visibility: hidden;
+  }
+
+  .hero-title-letter {
+    --hero-typed-at: calc(var(--hero-type-delay) + var(--hero-letter) * var(--hero-type-speed));
+    animation:
+      hero-letter-untyped var(--hero-typed-at),
+      hero-letter-next var(--hero-type-speed) calc(var(--hero-typed-at) - var(--hero-type-speed));
+    /* 0.28em is Bagel Fat One's descent: the cursor stands on the baseline. */
+    background: linear-gradient(var(--accent), var(--accent)) left 0.08em bottom 0.28em / 0 0
+      no-repeat;
+  }
+
+  /* Nothing typed yet: the cursor waits before the first letter. */
+  .hero-title-letter:first-child {
+    animation:
+      hero-letter-untyped var(--hero-typed-at),
+      hero-letter-next var(--hero-typed-at);
+  }
+
+  .hero-title-letter:last-child {
+    position: relative;
+  }
+
+  .hero-title-letter:last-child::after {
+    animation: logo-cursor-blink 1.1s step-end var(--hero-typed-at) infinite;
+    background: var(--accent);
+    bottom: 0.28em;
+    content: '';
+    height: 0.8em;
+    left: calc(100% + 0.08em);
+    opacity: 0;
+    position: absolute;
+    width: 0.06em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rise {
+      /* Over the 0.01ms safety net of globals.css: a fade isn't movement. */
+      animation-duration: var(--duration-slow) !important;
+      animation-name: hero-fade;
+    }
+
+    .hero-photo,
+    .hero-title-letter,
+    .hero-title-letter:first-child,
+    .hero-title-letter:last-child::after {
+      animation: none;
+    }
+
+    .hero-title-letter:last-child::after {
+      opacity: 1;
+    }
   }
 
   /* Phones and tablets: the title line above the name is centred with the
@@ -1691,17 +1938,46 @@
     }
   }
 
-  .hero-title-cursor {
+  /* The typed titles of the project and journal pages (AnimatedTitle). The
+   whole title is always laid out, the part not typed yet invisible, so the
+   h1 has its final height from the first paint. */
+  .animated-title-untyped {
+    color: transparent;
+  }
+
+  /* High contrast would repaint it in the forced text colour: the whole
+   title would show at once, the cursor in the middle of it. */
+  @media (forced-colors: active) {
+    .animated-title-untyped {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* The cursor stands before the next letter to type, or after the last
+   one once typed. The letter's own inline carries it, so it takes no width
+   and changes no line break; the bar is its ::after, out of the flow. */
+  .animated-title-caret {
+    position: relative;
+  }
+
+  .animated-title-caret::after {
     animation: logo-cursor-blink 1.1s step-end infinite;
     background: var(--accent);
-    display: inline-block;
+    content: '';
     height: 0.8em;
-    margin-left: 0.08em;
+    left: 0;
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
     width: 0.06em;
   }
 
+  .animated-title-caret.is-end::after {
+    left: calc(100% + 0.08em);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .hero-title-cursor {
+    .animated-title-caret::after {
       animation: none;
     }
   }
@@ -2055,6 +2331,459 @@
     }
   }
 
+  /* The featured skills, as larger tiles (SkillTiles.tsx). As tall as its row,
+   a one-line name stays centred beside a longer one. */
+  .skill-tiles .skill-card {
+    justify-content: center;
+  }
+
+  /* A narrow tile (two to a row on a phone, four on a tablet) keeps its room
+   for the name. Measured on the tile's own container. */
+  @container (max-width: 13rem) {
+    .skill-tiles .skill-card {
+      font-size: 0.875rem;
+      padding: 0.65rem 0.75rem;
+    }
+  }
+
+  /* The other skills, by category (SkillChips.tsx): one panel with a row per
+   category (its name, then its chips), or on phones a shelf where each
+   category is a card of its own. */
+  .skill-row {
+    padding: 1.25rem;
+  }
+
+  .skill-row h3 {
+    margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 719px) {
+    .skill-row {
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-group);
+      box-shadow: var(--glass-edge), var(--shadow-rest);
+    }
+  }
+
+  @media (min-width: 720px) {
+    .skill-rows {
+      background: var(--glass-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-group);
+      box-shadow: var(--glass-edge), var(--shadow-rest);
+    }
+
+    .skill-row {
+      align-items: center;
+      display: grid;
+      gap: 1.25rem;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      padding: 1rem 1.5rem;
+    }
+
+    .skill-row + .skill-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .skill-row h3 {
+      margin-bottom: 0;
+      overflow-wrap: break-word;
+    }
+  }
+
+  /*
+ * The moving layouts of the skills (SkillTatami, SkillConstellation and
+ * SkillDeck), one of which can be picked in the CMS. Where they move comes
+ * from JS; here are the pieces, and the still tiles that replace the tatami
+ * and the deck under reduced motion or if the physics fail to load.
+ */
+  .skills-still,
+  .skills-moving[data-failed] {
+    display: none;
+  }
+
+  .skills-moving[data-failed] + .skills-still {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skills-moving {
+      display: none;
+    }
+
+    .skills-still {
+      display: block;
+    }
+  }
+
+  .skills-moving .category-filter {
+    margin-bottom: 1rem;
+  }
+
+  /* Nine categories would take four rows on a phone: one row to swipe. */
+  @media (max-width: 719px) {
+    .skills-moving .category-filter {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      padding: 0.25rem var(--gutter-right) 0.25rem var(--gutter-left);
+      scrollbar-width: none;
+    }
+
+    .skills-moving .category-filter-item {
+      flex: none;
+    }
+  }
+
+  .skill-stage {
+    background: var(--glass-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-edge), var(--shadow-rest);
+    position: relative;
+  }
+
+  .skill-caption {
+    color: var(--fg-muted);
+    margin: 0.75rem 0 0;
+    min-height: 3.3em;
+  }
+
+  /* Pieces shared by the tatami and the constellation: the featured skills are
+   tinted with the accent, the others neutral. */
+  .skill-pebble-skin,
+  .skill-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+  }
+
+  .skill-pebble[data-featured='true'] .skill-pebble-skin,
+  .skill-bubble[data-featured='true'] {
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg-elevated));
+    border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+
+  .skill-tatami {
+    container-type: inline-size;
+    cursor: default;
+    height: clamp(430px, 42vw, 500px);
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .skill-tatami[data-grabbing] {
+    cursor: grabbing;
+  }
+
+  .skill-pebble {
+    --pebble: 60px;
+
+    cursor: grab;
+    display: grid;
+    height: var(--pebble);
+    left: 0;
+    place-items: center;
+    position: absolute;
+    top: 0;
+    /* Above the panel until the first frame places it. */
+    transform: translateY(-100vh);
+    transition: opacity var(--duration-ui) ease;
+    width: var(--pebble);
+    -webkit-touch-callout: none;
+  }
+
+  .skill-pebble[data-featured='true'] {
+    --pebble: 124px;
+  }
+
+  @container (max-width: 600px) {
+    .skill-pebble {
+      --pebble: 40px;
+    }
+
+    .skill-pebble[data-featured='true'] {
+      --pebble: 82px;
+    }
+  }
+
+  .skill-tatami[data-grabbing] .skill-pebble {
+    cursor: grabbing;
+  }
+
+  .skill-pebble[data-picked='false'] {
+    opacity: 0.28;
+  }
+
+  .skill-pebble-skin {
+    inset: 0;
+    position: absolute;
+    transition: background-color var(--duration-ui) ease;
+  }
+
+  .skill-pebble[data-picked='true'] .skill-pebble-skin {
+    background: color-mix(in srgb, var(--accent) 28%, var(--bg-elevated));
+  }
+
+  .skill-pebble-face {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    font-size: calc(var(--pebble) * 0.11);
+    font-weight: 600;
+    gap: 0.2em;
+    line-height: 1.1;
+    position: relative;
+    text-align: center;
+  }
+
+  /* A pebble without a logo shows its name, in the smallest size that fits. */
+  .skill-pebble:not([data-featured='true']) .skill-pebble-face {
+    font-size: calc(var(--pebble) * 0.18);
+    padding: 0.4em;
+  }
+
+  .skill-pebble-logo {
+    height: calc(var(--pebble) * 0.52);
+    width: calc(var(--pebble) * 0.52);
+  }
+
+  .skill-pebble[data-featured='true'] .skill-pebble-logo {
+    height: calc(var(--pebble) * 0.36);
+    width: calc(var(--pebble) * 0.36);
+  }
+
+  .skill-sky {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.25rem 0.75rem;
+  }
+
+  .skill-sky-field {
+    min-height: var(--sky-phone);
+    position: relative;
+  }
+
+  .skill-sky-label {
+    color: var(--fg-muted);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .skill-bubble {
+    align-content: center;
+    border-radius: 50%;
+    color: var(--fg);
+    cursor: pointer;
+    display: grid;
+    /* From the bubble's size, set inline: ten letters fit on a line. */
+    font-size: calc(var(--bubble) * 0.13);
+    font-weight: 600;
+    gap: 0.15rem;
+    height: var(--bubble);
+    justify-items: center;
+    line-height: 1.1;
+    overflow: hidden;
+    padding: 0 0.5em;
+    position: absolute;
+    touch-action: manipulation;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      opacity var(--duration-ui) ease;
+    width: var(--bubble);
+  }
+
+  /* A small one only shows its name when it has no logo. */
+  .skill-bubble:not([data-featured='true']) {
+    font-size: calc(var(--bubble) * 0.2);
+    padding: 0 0.2em;
+  }
+
+  .skill-bubble-logo {
+    height: calc(var(--bubble) * 0.53);
+    width: calc(var(--bubble) * 0.53);
+  }
+
+  .skill-bubble[data-featured='true'] .skill-bubble-logo {
+    height: calc(var(--bubble) * 0.42);
+    width: calc(var(--bubble) * 0.42);
+  }
+
+  .skill-sky[data-active='true'] :is(.skill-bubble, .skill-sky-project)[data-lit='false'] {
+    opacity: 0.3;
+  }
+
+  .skill-sky :is(.skill-bubble, .skill-sky-project)[data-lit='true'] {
+    background: color-mix(in srgb, var(--accent) 22%, var(--bg-elevated));
+    border-color: var(--accent);
+    z-index: 2;
+  }
+
+  .skill-sky-projects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .skill-sky-project {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--fg);
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    text-align: left;
+    transition:
+      background-color var(--duration-fast) ease,
+      border-color var(--duration-fast) ease,
+      opacity var(--duration-ui) ease,
+      scale var(--duration-ui) var(--ease-bounce);
+  }
+
+  .skill-sky-project:active {
+    scale: 0.96;
+    transition-duration: 100ms;
+  }
+
+  /* From the bubbles to the projects beside them: on phones the projects are
+   underneath, and the caption names them. */
+  .skill-sky-links {
+    display: none;
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+    z-index: 1;
+  }
+
+  .skill-sky-links path {
+    animation: skill-link-draw var(--duration-base) var(--ease-out-premium) both;
+    fill: none;
+    stroke: var(--accent);
+    stroke-dasharray: 1;
+    stroke-linecap: round;
+    stroke-width: 2.5;
+  }
+
+  @keyframes skill-link-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skill-sky-links path {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 719px) {
+    /* Stays in sight while the bubbles it speaks of are on screen. */
+    .skill-sky + .skill-caption[data-picked='true'] {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inset);
+      bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+      box-shadow: var(--shadow-raised);
+      min-height: 0;
+      padding: 0.75rem 1rem;
+      position: sticky;
+      z-index: 3;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .skill-sky {
+      padding: 1.6rem 1.4rem;
+    }
+
+    .skill-sky:has(.skill-sky-projects) {
+      grid-template-columns: minmax(0, 1fr) 14rem;
+    }
+
+    .skill-sky-field {
+      min-height: var(--sky-desktop);
+    }
+
+    .skill-sky-links {
+      display: block;
+    }
+
+    .skill-sky-projects {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: center;
+    }
+  }
+
+  .skill-deck {
+    height: 430px;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .skill-playing-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-rest);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    height: 310px;
+    left: 50%;
+    margin: -163px 0 0 -115px;
+    padding: 1.35rem;
+    position: absolute;
+    top: 50%;
+    /* Out of sight until they are dealt. */
+    visibility: hidden;
+    width: 230px;
+  }
+
+  .skill-deck[data-dealt] .skill-playing-card {
+    visibility: visible;
+  }
+
+  .skill-playing-card[data-top='true'] {
+    cursor: grab;
+  }
+
+  .skill-playing-card[data-top='true']:active {
+    cursor: grabbing;
+  }
+
+  .skill-playing-card-art {
+    background: var(--accent-soft);
+    border-radius: var(--radius-inset);
+    display: grid;
+    flex: 1;
+    margin-bottom: 1rem;
+    place-items: center;
+  }
+
   /*
  * Timeline (Experience/Education): a single left-aligned rail at every
  * width, with `.timeline-row` entries stacked full-width beside it — no
@@ -2088,6 +2817,52 @@
     position: relative;
   }
 
+  /*
+ * Lines that draw themselves, tied to the scroll: the rail's tip stays at 80%
+ * of the screen's height as the timeline goes by, and a divider (Divider.tsx)
+ * spreads over its first 12rem of scroll: a fixed length, shorter than what
+ * follows the last one, so that a tall screen can still finish it at the end of
+ * the page. Whole by default, for reduced motion and browsers without view
+ * timelines.
+ */
+  @keyframes timeline-rail-draw {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes divider-draw {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      /* Longhands throughout: the `animation` shorthand would reset the
+       timeline and range set here. */
+      .timeline-rail,
+      .divider {
+        animation-fill-mode: both;
+        animation-timing-function: linear;
+      }
+
+      .timeline-rail {
+        animation-name: timeline-rail-draw;
+        animation-range: entry-crossing 0% entry-crossing 100%;
+        animation-timeline: view(block 0% 20%);
+        transform-origin: top;
+      }
+
+      .divider {
+        animation-name: divider-draw;
+        animation-range: cover 0% cover 12rem;
+        animation-timeline: view();
+        transform-origin: left;
+      }
+    }
+  }
+
   .timeline-row::before {
     background: var(--bg-elevated);
     border: 2px solid var(--accent);
@@ -2113,10 +2888,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .timeline-rail {
-      transform: scaleY(1) !important;
-    }
-
     .timeline-row::before {
       transition: none;
     }
@@ -2210,7 +2981,7 @@
   }
 
   .site-footer-inner {
-    padding-bottom: 1.5rem;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
     padding-top: 1.5rem;
   }
 
@@ -2271,13 +3042,13 @@
     .shelf {
       display: flex;
       gap: 0.9rem;
-      margin-inline: -1.25rem;
+      margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
       overflow-x: auto;
       /* Reaching the last card must not turn into the browser's swipe-back. */
       overscroll-behavior-x: contain;
       /* Room for the cards' shadows, which the scroller would otherwise clip. */
-      padding: 0.5rem 1.25rem 1.75rem;
-      scroll-padding-inline: 1.25rem;
+      padding: 0.5rem var(--gutter-right) 1.75rem var(--gutter-left);
+      scroll-padding-inline: var(--gutter-left) var(--gutter-right);
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
     }
@@ -2286,19 +3057,7 @@
       display: none;
     }
 
-    /* A group of cards inside the row (the featured projects, then the
-     others) dissolves into it: its cards are the row's own items, and a
-     heading between groups has no place in a row you swipe. */
-    .shelf .shelf-group {
-      display: contents;
-    }
-
-    .shelf .project-others-title {
-      display: none;
-    }
-
-    .shelf > *,
-    .shelf > .shelf-group > * {
+    .shelf > * {
       /* Sized off the screen rather than a percentage of the scroller: the
        gutter on the left, then ~2rem of the next card showing on the right. */
       flex: 0 0 calc(100vw - 4.25rem);
@@ -2320,6 +3079,10 @@
       align-items: flex-start;
     }
 
+    .skill-rows.shelf {
+      align-items: flex-start;
+    }
+
     /* Two compact tiles to a row inside a category card. */
     .shelf .skill-card {
       font-size: 0.875rem;
@@ -2336,8 +3099,9 @@
   }
 
   /* Copy button beside the contact email (CopyButton.tsx). */
-  /* Just the icon: no fill, no outline. The box around it stays a full
-     2.5rem so it's still an easy target for a thumb. */
+  /* Just the icon: no fill, no outline. The box around it is a full 44px
+     so it's an easy target for a thumb; the negative margin keeps it taking
+     the 2.5rem it always did in the row. */
   .copy-button {
     align-items: center;
     background: none;
@@ -2346,17 +3110,20 @@
     color: var(--fg-muted);
     cursor: pointer;
     display: inline-flex;
-    height: 2.5rem;
+    height: 2.75rem;
     justify-content: center;
+    margin: -0.125rem;
     padding: 0;
     transition:
       color var(--duration-fast) ease,
       scale var(--duration-ui) var(--ease-bounce);
-    width: 2.5rem;
+    width: 2.75rem;
   }
 
-  .copy-button:hover {
-    color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    .copy-button:hover {
+      color: var(--accent);
+    }
   }
 
   .copy-button:active {
@@ -2374,31 +3141,20 @@
 
   /*
  * Timeline details (TimelineDetails.tsx): an entry's description is folded
- * under its opening paragraph, fading out, with a button to open the rest.
- * The height animation itself is driven from JS (a spring); this is only
- * the resting fold. Short descriptions aren't folded at all (data-foldable).
+ * under its opening paragraph, with a button to open the rest. Only a
+ * paragraph too long for the fold, cut through (data-cut), fades out.
+ * The height is animated from JS (a spring); here are the resting fold and
+ * the transition of its fade. Short descriptions aren't folded at all
+ * (data-foldable).
  */
+  /* Shown only while the text folds (the data-foldable rules below). */
   .timeline-details-toggle {
-    display: none;
-  }
-
-  .timeline-details-body {
-    overflow: hidden;
-    position: relative;
-  }
-
-  .timeline-details[data-foldable='true'] .timeline-details-body[data-folded='true'] {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-    max-height: var(--fold-height, 7rem);
-  }
-
-  .timeline-details[data-foldable='true'] .timeline-details-toggle {
     align-items: center;
     background: none;
     border: none;
     color: var(--accent);
     cursor: pointer;
-    display: inline-flex;
+    display: none;
     font-size: var(--text-caption);
     font-weight: 600;
     gap: 0.35rem;
@@ -2406,6 +3162,48 @@
     min-height: 44px;
     padding: 0;
     transition: scale var(--duration-ui) var(--ease-bounce);
+  }
+
+  .timeline-details-body {
+    overflow: hidden;
+    position: relative;
+    transition: --fold-fade var(--duration-fast) var(--ease-out-premium);
+  }
+
+  /* Keyed to the button's state, not to data-folded, which only comes back once
+   the text has arrived closed: the fade leaves and returns on the click. */
+  .timeline-details[data-expanded='false'][data-cut='true'] .timeline-details-body {
+    --fold-fade: 2.5rem;
+  }
+
+  /* Folded once measured ('true'), or until then by the server's guess from
+   the text's length (timelineFoldHint): 'all' at every width, 'narrow' only
+   below 720px, where the measurement uses the small slack. */
+  .timeline-details:is([data-foldable='true'], [data-foldable='all']) .timeline-details-body {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fold-fade)), transparent);
+  }
+
+  .timeline-details:is([data-foldable='true'], [data-foldable='all'])
+    .timeline-details-body[data-folded='true'] {
+    max-height: var(--fold-height, 7rem);
+  }
+
+  @media (max-width: 719.98px) {
+    .timeline-details[data-foldable='narrow'] .timeline-details-body {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fold-fade)), transparent);
+    }
+
+    .timeline-details[data-foldable='narrow'] .timeline-details-body[data-folded='true'] {
+      max-height: var(--fold-height, 7rem);
+    }
+
+    .timeline-details[data-foldable='narrow'] .timeline-details-toggle {
+      display: inline-flex;
+    }
+  }
+
+  .timeline-details:is([data-foldable='true'], [data-foldable='all']) .timeline-details-toggle {
+    display: inline-flex;
   }
 
   .timeline-details-toggle:active {
@@ -2440,8 +3238,8 @@
     }
   }
 
-  /* Each dot is a 24px target around a 6px mark; the current one stretches
-   into a short bar, as on iOS. */
+  /* Each dot is a 24px target around a 6px mark (WCAG 2.5.8); the current
+   one stretches into a short bar, as on iOS. */
   .shelf-dot {
     align-items: center;
     background: none;
@@ -2450,8 +3248,9 @@
     display: inline-flex;
     height: 1.5rem;
     justify-content: center;
-    min-width: 1.25rem;
+    min-width: 1.5rem;
     padding: 0;
+    position: relative;
   }
 
   .shelf-dot::before {
@@ -2531,36 +3330,20 @@
     }
   }
 
-  /* The projects section (ProjectsSection.tsx): the featured projects one
-   under the other, each across the section, then a heading and the grid
-   of the others. On phones the list is the shelf instead (below). */
+  /* The homepage's projects (ProjectsSection.tsx): the featured ones one
+   under the other, each across the section. On phones the list is the shelf
+   instead (above). */
   @media (min-width: 720px) {
-    .project-list {
-      display: flex;
-      flex-direction: column;
+    .project-featured {
+      display: grid;
       gap: 1.1rem;
     }
-  }
-
-  .project-featured {
-    display: grid;
-    gap: 1.1rem;
-  }
-
-  .project-others-title {
-    color: var(--fg);
-    font-size: 1.25rem;
-    margin: 1.9rem 0 0.3rem;
   }
 
   @media (max-width: 639px) {
     .site-footer-inner {
       align-items: flex-start;
       flex-direction: column;
-    }
-
-    .category-filter-item {
-      min-height: 44px;
     }
 
     h1 {
@@ -2598,9 +3381,11 @@
       scale var(--duration-ui) var(--ease-bounce);
   }
 
-  .category-filter-item:hover {
-    color: var(--fg);
-    border-color: var(--accent-soft-border);
+  @media (hover: hover) and (pointer: fine) {
+    .category-filter-item:hover {
+      color: var(--fg);
+      border-color: var(--accent-soft-border);
+    }
   }
 
   .category-filter-item[data-active='true'] {
@@ -2609,7 +3394,7 @@
   }
 
   /* The one moving pill, shared by every filter button (layoutId in
-   JournalGrid): it covers the button's border so the edge doesn't show. */
+   CategoryFilter): it covers the button's border so the edge doesn't show. */
   .category-filter-active {
     background: var(--accent);
     border-radius: 999px;
@@ -2639,6 +3424,34 @@
     margin-top: 1.6em;
   }
 
+  /* Headings inside a text: smaller than a section's title, and closer to what
+     they introduce than to what comes before. */
+  .rich-text h2 {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin-bottom: 0;
+    margin-top: 2em;
+  }
+
+  .rich-text h3 {
+    margin-bottom: 0;
+  }
+
+  .rich-text > :is(h2, h3) + * {
+    margin-top: 0.6em;
+  }
+
+  .rich-text > :is(h1, h2, h3):first-child {
+    margin-top: 0;
+  }
+
+  /* A heading made from a bold paragraph keeps the editor's bold: it must not
+     come out heavier than the others. */
+  .rich-text :is(h2, h3) strong {
+    font-weight: inherit;
+  }
+
   .rich-text a {
     color: var(--accent);
     text-decoration: underline;
@@ -2646,8 +3459,10 @@
     transition: color var(--duration-fast) ease;
   }
 
-  .rich-text a:hover {
-    color: var(--accent-strong);
+  @media (hover: hover) and (pointer: fine) {
+    .rich-text a:hover {
+      color: var(--accent-strong);
+    }
   }
 
   /* "Inline code" in the editor (a package name, a command): set apart by
@@ -2721,18 +3536,28 @@
     width: 100%;
   }
 
-  .media-gallery-item:hover,
   .media-gallery-item:focus-visible {
     transform: scale(1.03);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-gallery-item:hover {
+      transform: scale(1.03);
+    }
   }
 
   .media-gallery-play-badge {
     transition: transform var(--duration-ui) var(--ease-out-premium);
   }
 
-  .media-gallery-item:hover .media-gallery-play-badge,
   .media-gallery-item:focus-visible .media-gallery-play-badge {
     transform: scale(1.08);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-gallery-item:hover .media-gallery-play-badge {
+      transform: scale(1.08);
+    }
   }
 
   .media-gallery-overlay {
@@ -2746,9 +3571,14 @@
     transition: opacity var(--duration-ui) var(--ease-out-premium);
   }
 
-  .media-gallery-item:hover .media-gallery-overlay,
   .media-gallery-item:focus-visible .media-gallery-overlay {
     opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .media-gallery-item:hover .media-gallery-overlay {
+      opacity: 1;
+    }
   }
 
   /*
@@ -2782,6 +3612,15 @@
     transform: translateZ(0);
   }
 
+  /* Opened again before its fade-out was over (MediaGallery): the new
+     lightbox takes the backdrop up from there, not from nothing. */
+  .yarl__portal:not(.yarl__portal_open) {
+    /* !important, both: the library's stylesheet is outside our layers. */
+    opacity: var(--lightbox-from, 0) !important;
+    /* On its way out it's no longer in the way: the page behind answers. */
+    pointer-events: none !important;
+  }
+
   .yarl__slide {
     transform: scale(0.94);
     transition: transform var(--duration-base) var(--ease-out-premium);
@@ -2810,6 +3649,16 @@
     /* Le fond laisse passer la page floutée, qui peut être claire par endroits :
      une ombre douce garde les boutons blancs lisibles partout. */
     --yarl__button_filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+    /* Its default paddings, clear of the notch: the lightbox covers the whole
+     screen, close button included. */
+    --yarl__toolbar_padding: calc(8px + env(safe-area-inset-top, 0px))
+      calc(8px + env(safe-area-inset-right, 0px)) 8px 8px;
+    --yarl__navigation_button_padding: 24px calc(16px + env(safe-area-inset-right, 0px)) 24px
+      calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  .yarl__button:active {
+    opacity: 0.6;
   }
 
   @media (prefers-reduced-motion: reduce) {

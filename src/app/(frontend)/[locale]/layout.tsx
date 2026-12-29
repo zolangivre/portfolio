@@ -5,6 +5,7 @@ import React from 'react'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
+import { BrowserChromeColor } from '@/components/layout/BrowserChromeColor'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { IndexRail } from '@/components/layout/IndexRail'
@@ -12,6 +13,7 @@ import { LivePreviewRefresh } from '@/components/preview/LivePreviewRefresh'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { MotionProvider } from '@/components/providers/MotionProvider'
+import { RouteCopyProvider } from '@/components/providers/RouteCopyProvider'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { AmbientBackground } from '@/components/ui/AmbientBackground'
 import { CardTilt } from '@/components/ui/CardTilt'
@@ -19,12 +21,21 @@ import { CursorEffects } from '@/components/ui/CursorEffects'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import { getMediaUrl } from '@/lib/media'
+import { navItems } from '@/lib/nav'
 import { isPreview } from '@/lib/preview'
-import { getFooter, getGlobalSettings, getNavigation, getSectionsVisibility } from '@/lib/queries'
+import {
+  getFooter,
+  getGlobalSettings,
+  getJournalEntries,
+  getNavigation,
+  getSectionsVisibility,
+} from '@/lib/queries'
 import { homeTitle, OG_LOCALES, personJsonLd, websiteJsonLd } from '@/lib/seo'
+import { BROWSER_CHROME_COLORS } from '@/lib/theme/browserChrome'
 import { buildThemeStyle } from '@/lib/theme/palette'
 
 import '../../globals.css'
+import './font-fallbacks.css'
 import './styles.css'
 
 // Payload's afterChange hooks revalidate by tag the moment content is saved,
@@ -35,20 +46,28 @@ export const revalidate = 86400
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
+// The faces shown until these arrive are in font-fallbacks.css, one per weight
+// and letter case, closer than the single one next/font would generate.
 const baloo2 = Baloo_2({
+  adjustFontFallback: false,
   display: 'swap',
+  fallback: ['Baloo Metrics'],
   subsets: ['latin'],
   variable: '--font-baloo-2',
 })
 
 const inter = Inter({
+  adjustFontFallback: false,
   display: 'swap',
+  fallback: ['Inter Metrics'],
   subsets: ['latin'],
   variable: '--font-inter',
 })
 
 const bagelFatOne = Bagel_Fat_One({
+  adjustFontFallback: false,
   display: 'swap',
+  fallback: ['Bagel Metrics'],
   subsets: ['latin'],
   variable: '--font-bagel-fat-one',
   weight: '400',
@@ -56,14 +75,16 @@ const bagelFatOne = Bagel_Fat_One({
 
 type LayoutParams = { locale: string }
 
-// Tints the mobile browser chrome to the page. Mirrors --bg in globals.css;
-// it follows the system scheme, since a meta tag can't see the class the
-// theme toggle sets.
+// Tints the mobile browser chrome to the page. These two follow the system
+// scheme; BrowserChromeColor takes over once the theme toggle disagrees.
+// `cover` runs the background under the notch, and is what makes the
+// env(safe-area-inset-*) paddings in styles.css anything but 0.
 export const viewport: Viewport = {
   themeColor: [
-    { color: '#f4f5f2', media: '(prefers-color-scheme: light)' },
-    { color: '#0a0d11', media: '(prefers-color-scheme: dark)' },
+    { color: BROWSER_CHROME_COLORS.light, media: '(prefers-color-scheme: light)' },
+    { color: BROWSER_CHROME_COLORS.dark, media: '(prefers-color-scheme: dark)' },
   ],
+  viewportFit: 'cover',
 }
 
 export function generateStaticParams() {
@@ -82,15 +103,14 @@ export async function generateMetadata({
   const { locale: rawLocale } = await params
   const locale = resolveLocale(rawLocale)
   const settings = await getGlobalSettings(locale)
-  const title = settings?.seo?.defaultTitle ?? 'Developer Portfolio'
+  const dictionary = getDictionary(locale)
+  const title = settings?.seo?.defaultTitle ?? dictionary.meta.defaultTitle
   const home = homeTitle({
     fallback: title,
     name: settings?.name,
     profession: settings?.profession,
   })
-  const description =
-    settings?.seo?.defaultDescription ??
-    'Professional developer portfolio powered by Payload CMS and Next.js.'
+  const description = settings?.seo?.defaultDescription ?? dictionary.meta.defaultDescription
   const imageUrl = getMediaUrl(settings?.seo?.defaultImage)
   const images = imageUrl ? [{ url: imageUrl }] : undefined
 
@@ -143,13 +163,21 @@ export default async function LocaleLayout(props: {
   const locale = rawLocale as Locale
   const dictionary = getDictionary(locale)
 
-  const [navigation, footer, settings, sections, preview] = await Promise.all([
+  const [navigation, footer, settings, sections, journal, preview] = await Promise.all([
     getNavigation(locale),
     getFooter(locale),
     getGlobalSettings(locale),
     getSectionsVisibility(locale),
+    getJournalEntries(locale),
     isPreview(),
   ])
+  const items = navItems({
+    hasJournalEntries: journal.length > 0,
+    items: navigation?.items,
+    journalLabel: dictionary.nav.journalLabel,
+    locale,
+    sections,
+  })
 
   const themeStyle = buildThemeStyle(settings?.theme?.primaryColor, settings?.theme?.accentColor)
   const photoUrl = getMediaUrl(settings?.photo)
@@ -196,6 +224,7 @@ export default async function LocaleLayout(props: {
           disableTransitionOnChange
           enableSystem
         >
+          <BrowserChromeColor />
           <MotionProvider>
             <AmbientBackground
               photos={backgroundPhotos}
@@ -203,21 +232,17 @@ export default async function LocaleLayout(props: {
             />
             <CursorEffects effect={settings?.theme?.cursorEffect} />
             <CardTilt />
-            <IndexRail
-              dictionary={dictionary}
-              locale={locale}
-              navigation={navigation}
-              sections={sections}
-            />
+            <IndexRail dictionary={dictionary} items={items} locale={locale} />
             <div className="site-shell">
-              <Header
-                dictionary={dictionary}
-                locale={locale}
-                navigation={navigation}
-                sections={sections}
-                settings={settings}
-              />
-              <main id="main-content">{children}</main>
+              <Header dictionary={dictionary} items={items} locale={locale} settings={settings} />
+              <main id="main-content">
+                <RouteCopyProvider
+                  notFound={dictionary.notFound}
+                  routeError={dictionary.routeError}
+                >
+                  {children}
+                </RouteCopyProvider>
+              </main>
               <Footer dictionary={dictionary} footer={footer} locale={locale} settings={settings} />
             </div>
           </MotionProvider>

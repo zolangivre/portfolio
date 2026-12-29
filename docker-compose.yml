@@ -1,8 +1,10 @@
 services:
   payload:
-    image: node:24-alpine
+    image: node:26-alpine
+    # This machine only: a bare '3000:3000' listens on every network interface,
+    # so on a shared Wi-Fi anyone could open the site and its admin.
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     volumes:
       - .:/home/node/app
       - node_modules:/home/node/app/node_modules
@@ -19,19 +21,23 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/payload-portfolio
 
+  # Same major version as production (Neon) and CI: 17. The data lives in
+  # pgdata17: Postgres 17 can't read the files of the old pgdata (16), see
+  # docs/github/ci.md for moving a local database across.
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: payload-portfolio
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
+    # Loopback too: the password above is public.
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata17:/var/lib/postgresql/data
 
 volumes:
-  pgdata:
+  pgdata17:
   node_modules:
   next_cache:

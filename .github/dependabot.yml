@@ -23,16 +23,19 @@ updates:
     commit-message:
       prefix: chore
       include: scope
-    # @types/node follows the Node version the site runs on (24.x on Vercel
+    # @types/node follows the Node version the site runs on (26.x on Vercel
     # and in CI): types for a newer major would accept APIs that crash in
     # production. Its major is bumped by hand along with the runtime.
     ignore:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-    # A package goes into the first group it matches. Scoped packages are
-    # matched with `@scope*`, as in GitHub's own examples: the `@scope/*` form
-    # matched nothing here (#51 bumped tailwindcss without @tailwindcss/postcss,
-    # #77 vitest without @vitest/coverage-v8, #76 payload without @payloadcms).
+    # Scoped packages are matched with `@scope*`, as in GitHub's own examples:
+    # the `@scope/*` form matched nothing here (#51 bumped tailwindcss without
+    # @tailwindcss/postcss, #77 vitest without @vitest/coverage-v8, #76 payload
+    # without @payloadcms). A package can match several groups, and the first
+    # group is not guaranteed to win: #184 and #186 put payload, @payloadcms,
+    # next and react in minor-and-patch, which superseded the payload-next-react
+    # PR. minor-and-patch therefore excludes every package of the other groups.
     groups:
       # Every @payloadcms/* package must match payload's exact version, and
       # payload only accepts some next/react versions: one PR for all of them.
@@ -53,6 +56,20 @@ updates:
         patterns: ['tailwindcss', '@tailwindcss*']
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns:
+          - 'payload'
+          - '@payloadcms*'
+          - 'next'
+          - '@next*'
+          - 'eslint-config-next'
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+          - 'vitest'
+          - '@vitest*'
+          - 'tailwindcss'
+          - '@tailwindcss*'
 
   # Keeps the SHA-pinned release-please action (and the other actions) up to
   # date. "ci: …" commits: Conventional Commits format, like the others (see

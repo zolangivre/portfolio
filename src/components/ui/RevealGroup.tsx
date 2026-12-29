@@ -1,9 +1,16 @@
 'use client'
 
 import { AnimatePresence, motion } from 'motion/react'
-import { Children, type ReactNode } from 'react'
+import { Children, isValidElement, useRef, useState, type ReactNode } from 'react'
 
-import { DURATION_FAST, EASE_IN_OUT_PREMIUM, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import {
+  DURATION_FAST,
+  DURATION_REVEAL,
+  DURATION_UI,
+  EASE_IN_OUT_PREMIUM,
+  EASE_OUT_PREMIUM,
+} from '@/lib/motion/tokens'
+import { isReturning } from '@/lib/navigationMemory'
 
 type RevealGroupProps = {
   /** Fraction of a card that must be visible before it reveals (0–1). */
@@ -13,6 +20,8 @@ type RevealGroupProps = {
   /**
    * For grids whose items change at runtime (filters): remaining items slide
    * to their new slot and removed ones fade out, instead of teleporting.
+   * These grids are a page of their own: the cards it opens with are there at
+   * once, or it would slide in empty.
    */
   layout?: boolean
   once?: boolean
@@ -46,31 +55,50 @@ export function RevealGroup({
   staggerCap = 4,
   y = 18,
 }: RevealGroupProps) {
-  const items = Children.map(children, (child, index) => (
-    <motion.div
-      exit={
-        layout
-          ? {
-              opacity: 0,
-              scale: 0.96,
-              transition: { duration: DURATION_FAST, ease: EASE_OUT_PREMIUM },
-            }
-          : undefined
-      }
-      initial={{ opacity: 0, y, scale }}
-      layout={layout ? 'position' : undefined}
-      transition={{
-        delay: Math.min(index, staggerCap) * staggerChildren,
-        duration: 0.6,
-        ease: EASE_OUT_PREMIUM,
-        layout: { delay: 0, duration: 0.3, ease: EASE_IN_OUT_PREMIUM },
-      }}
-      viewport={{ amount, once }}
-      whileInView={{ opacity: 1, y: 0, scale: scale !== undefined ? 1 : undefined }}
-    >
-      {child}
-    </motion.div>
-  ))
+  // Cards already shown once: one that a filter brings back starts at once,
+  // from the opacity it has, instead of holding still through the stagger.
+  const shownRef = useRef(new Set<string>())
+  // As in Reveal: no entrance on a page the visitor comes back to.
+  const [returning] = useState(isReturning)
+
+  const items = Children.map(children, (child, index) => {
+    const id = isValidElement(child) && child.key !== null ? child.key : String(index)
+
+    return (
+      <motion.div
+        exit={
+          layout
+            ? {
+                opacity: 0,
+                scale: 0.96,
+                transition: { duration: DURATION_FAST, ease: EASE_OUT_PREMIUM },
+              }
+            : undefined
+        }
+        initial={returning && !layout ? false : { opacity: 0, y, scale }}
+        layout={layout ? 'position' : undefined}
+        onViewportEnter={() => shownRef.current.add(id)}
+        transition={{ layout: { delay: 0, duration: DURATION_UI, ease: EASE_IN_OUT_PREMIUM } }}
+        variants={{
+          // Resolved as the animation starts, so it knows what has been shown.
+          visible: () => ({
+            opacity: 1,
+            y: 0,
+            scale: scale !== undefined ? 1 : undefined,
+            transition: {
+              delay: shownRef.current.has(id) ? 0 : Math.min(index, staggerCap) * staggerChildren,
+              duration: DURATION_REVEAL,
+              ease: EASE_OUT_PREMIUM,
+            },
+          }),
+        }}
+        viewport={{ amount, once }}
+        whileInView="visible"
+      >
+        {child}
+      </motion.div>
+    )
+  })
 
   if (!layout) {
     return <div className={className}>{items}</div>
@@ -80,7 +108,9 @@ export function RevealGroup({
   // measured against this wrapper — hence `relative`.
   return (
     <div className={['relative', className].filter(Boolean).join(' ')}>
-      <AnimatePresence mode="popLayout">{items}</AnimatePresence>
+      <AnimatePresence initial={false} mode="popLayout">
+        {items}
+      </AnimatePresence>
     </div>
   )
 }

@@ -13,16 +13,16 @@ Portfolio de développeur bilingue (FR/EN), entièrement piloté par un CMS : co
 - **Sections modulables** : chaque section de l'accueil (hero, projets, expérience, formation, compétences, à propos, témoignages, contact) s'affiche ou se masque, et ses textes se modifient depuis l'admin
 - **Ordre d'affichage manuel** : un champ `order` sur les projets, expériences, formations et entrées du journal. `1` s'affiche en premier, et les entrées sans valeur suivent, triées par date
 - **Journal** : entrées personnelles (voyages, sport, événements…) avec catégories filtrables et visibilité publique ou privée
-- **SEO** : métadonnées générées par `@payloadcms/plugin-seo` pour les projets, le journal et le hero ; robots.txt, et un sitemap qui couvre toutes les pages dans les deux langues (accueil, archive des projets, journal et chaque page détail), avec les alternatives `hreflang`
+- **SEO** : métadonnées générées par `@payloadcms/plugin-seo` pour les projets, le journal et le hero ; robots.txt, et un sitemap qui couvre toutes les pages dans les deux langues (accueil, page des projets, journal et chaque page détail), avec les alternatives `hreflang`
 - **Aperçus de partage** : chaque page génère sa propre image Open Graph de 1200×630 (`opengraph-image.tsx`) avec la couleur d'accent du site, le titre de la page et ses métadonnées. Une image choisie dans l'onglet SEO d'un document la remplace
-- **Archive des projets** : `/projects` liste tous les projets publiés, avec un filtre par technologie, en plus de la section de l'accueil
+- **Page des projets** : `/projects` liste tous les projets publiés, avec un filtre par catégorie ; l'accueil ne montre que ceux mis en avant, ou les trois premiers si aucun ne l'est
 - **Notification de contact** : un e-mail facultatif (via Resend) dès qu'un message arrive par le formulaire, pour ne pas le découvrir seulement dans l'admin
 - **Revalidation automatique** : un enregistrement dans l'admin invalide exactement les pages qui affichent ce contenu, par tag de cache, dans les deux langues (avec une revalidation toutes les 24 h comme filet de sécurité)
 - **Fichiers** : sur le disque local en développement, sur [Cloudflare R2](https://developers.cloudflare.com/r2/) en production via `@payloadcms/storage-s3` (activé par `R2_ACCESS_KEY_ID`). Les fichiers sont servis directement depuis le domaine public du bucket, sans passer par une fonction Vercel. Les images sont redimensionnées à 1920 px maximum et converties en WebP à l'envoi. Les vidéos partent du navigateur directement vers R2 avec une URL pré-signée, ce qui contourne la limite de 4,5 Mo des requêtes Vercel
 
 ## Démarrage rapide
 
-Prérequis : Node 24+, pnpm, PostgreSQL (ou Docker).
+Prérequis : Node 26, pnpm, PostgreSQL (ou Docker).
 
 ```bash
 git clone <repo>
@@ -42,7 +42,7 @@ Le `docker-compose.yml` lance l'application (avec rechargement à chaud) et Post
 docker compose up -d
 ```
 
-La base est exposée sur `127.0.0.1:5432`, le site sur le port 3000. Le `DATABASE_URL` du conteneur est défini dans le fichier compose ; `.env` sert pour tout le reste.
+La base est exposée sur `127.0.0.1:5432` et le site sur `127.0.0.1:3000` : aucun autre appareil ne peut les joindre. Le `DATABASE_URL` du conteneur est défini dans le fichier compose ; `.env` sert pour tout le reste.
 
 > **Sur macOS** : l'observateur de fichiers peut rater des modifications faites à travers le volume Docker. Si un changement de code ne semble pas pris en compte : `docker exec payload-portfolio-payload-1 touch <fichier>`, ou redémarrer le conteneur.
 
@@ -52,7 +52,7 @@ La base est exposée sur `127.0.0.1:5432`, le site sur le port 3000. Le `DATABAS
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`              | Chaîne de connexion PostgreSQL                                                                                        |
 | `PAYLOAD_SECRET`            | Clé secrète de Payload (sessions, jetons)                                                                             |
-| `NEXT_PUBLIC_SITE_URL`      | URL publique du site (SEO, sitemap)                                                                                   |
+| `NEXT_PUBLIC_SITE_URL`      | URL publique du site (SEO, sitemap, lien de réinitialisation du mot de passe)                                         |
 | `R2_ACCESS_KEY_ID`          | _Facultatif en local._ Clé du jeton d'API R2 : envoie les fichiers sur Cloudflare R2. Sans elle, ils restent en local |
 | `R2_SECRET_ACCESS_KEY`      | Secret de ce jeton d'API R2                                                                                           |
 | `R2_ACCOUNT_ID`             | Identifiant du compte Cloudflare (sert à construire l'adresse de R2)                                                  |
@@ -88,7 +88,7 @@ La base est exposée sur `127.0.0.1:5432`, le site sur le port 3000. Le `DATABAS
 | Collection              | Rôle                                                                                                                                                             |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Projects**            | Projets du portfolio : description riche, image de couverture (+ variante sombre), galerie, technologies, liens GitHub et en ligne, statut, année, mise en avant |
-| **Experiences**         | Parcours professionnel : poste, entreprise, technologies, dates                                                                                                  |
+| **Experiences**         | Parcours professionnel : poste, entreprise, produits, technologies, dates                                                                                        |
 | **Education**           | Parcours de formation : diplôme, école, dates                                                                                                                    |
 | **Skills**              | Compétences regroupées par catégorie                                                                                                                             |
 | **Journal**             | Entrées personnelles avec catégorie, galerie et visibilité                                                                                                       |
@@ -141,14 +141,14 @@ Un test e2e en échec garde une vidéo, une capture d'écran et une trace compl�
 
 ## CI/CD
 
-- **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) tourne à chaque push sur `main` ou `staging` et sur les pull requests, en quatre jobs parallèles, plus un job Lighthouse qui avertit sur les budgets de performance sans bloquer : lint et typecheck ; tests unitaires avec les seuils de couverture ; tests d'intégration sur un service PostgreSQL qui part vide et se construit à partir des seules migrations (`PAYLOAD_DB_PUSH=false`), de sorte qu'une migration qui ne s'applique plus sur une base neuve fait échouer la CI ; tests e2e sur un build de production avec du contenu de test (le rapport Playwright est joint au passage). Chaque job est sauté quand le code a déjà été testé : le passage `pull_request` de la PR `staging` → `main` (le passage `push` sur `staging` teste le même commit), ainsi que la PR de version de release-please et son merge dans `staging` (voir [Versions](#versions)). Sur une pull request qui ne modifie que de la doc, du Markdown, `.claude/` ou la config GitHub hors `ci.yml`, les jobs d'intégration et e2e sont aussi sautés ([`.github/ci-site-changed.sh`](.github/ci-site-changed.sh) liste ce qui peut être sauté sans risque, tout le reste les lance) ; le push sur `staging` après le merge relance tout.
+- **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) tourne à chaque push sur `main` ou `staging` et sur les pull requests, en quatre jobs parallèles : lint et typecheck ; tests unitaires avec les seuils de couverture ; tests d'intégration sur un service PostgreSQL qui part vide et se construit à partir des seules migrations (`PAYLOAD_DB_PUSH=false`), de sorte qu'une migration qui ne s'applique plus sur une base neuve fait échouer la CI ; tests e2e sur un build de production avec du contenu de test (le rapport Playwright est joint au passage). Chaque job est sauté quand le code a déjà été testé : le passage `pull_request` de la PR `staging` → `main` (le passage `push` sur `staging` teste le même commit), ainsi que la PR de version de release-please et son merge dans `staging` (voir [Versions](#versions)). Sur une pull request qui ne modifie que de la doc, du Markdown, `.claude/` ou la config GitHub hors `ci.yml`, les jobs d'intégration et e2e sont aussi sautés ([`.github/ci-site-changed.sh`](.github/ci-site-changed.sh) liste ce qui peut être sauté sans risque, tout le reste les lance) ; le push sur `staging` après le merge relance tout.
 - **Release** ([`.github/workflows/release.yml`](.github/workflows/release.yml)) : voir [Versions](#versions).
 - **Contrôle de la production** ([`.github/workflows/production-check.yml`](.github/workflows/production-check.yml)) lit le site en ligne deux fois par jour : les pages répondent, et l’API renvoie toujours des projets et des entrées de journal publiés ([`.github/production-check.sh`](.github/production-check.sh)). Les pages seules ne suffisent pas : les requêtes attrapent les erreurs de base et affichent une page vide avec un 200. Un contrôle qui échoue ouvre une issue assignée au propriétaire, ce qui envoie l’e-mail, et le prochain contrôle réussi la ferme. Il se lance aussi à la main depuis l’onglet Actions.
 - **Vercel** build avec `pnpm run ci` ([`vercel.json`](vercel.json)), qui applique les migrations en attente à la base de production avant `next build` : le schéma ne peut jamais être en retard sur le code déployé. Seules `main` (production) et `staging` (préproduction) sont déployées : `git.deploymentEnabled`, dans le même fichier, bloque toutes les autres branches (`feature/…`, Dependabot, la PR de version de release-please), qui ne déclenchent donc ni build ni migration.
 
 ## Workflows d'agents
 
-Des commandes Claude Code, des sous-agents de revue et deux workflows GitHub (un balayage de sécurité quotidien, une revue des pull requests) aident à livrer les changements, les mises à jour et les correctifs. Ils proposent, et ne mergent ni ne déploient jamais rien. Comment chacun fonctionne, quand l'utiliser et comment l'installer : [docs/ai/](docs/ai/README.fr.md). Tout le reste de ce qui tourne tout seul (CI, Dependabot, releases, le hook git) est dans [docs/](docs/README.fr.md).
+Des commandes Claude Code, des sous-agents de revue et deux workflows GitHub (un balayage de sécurité quotidien, une revue des pull requests) aident à livrer les changements, les mises à jour et les correctifs. Ils proposent, et ne mergent ni ne déploient jamais rien. Comment chacun fonctionne, quand l'utiliser et comment l'installer : [docs/ai/](docs/ai/README.md). Tout le reste de ce qui tourne tout seul (CI, Dependabot, releases, le hook git) est dans [docs/](docs/README.fr.md).
 
 ## Versions
 

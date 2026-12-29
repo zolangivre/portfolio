@@ -8,7 +8,7 @@
 
 ## To check by eye
 
-<!-- What no test covers: animation feel, mobile on a real phone, dark mode, both locales, Safari. Screenshots go here. "Nothing" if nothing. -->
+<!-- What no test covers: animation feel, mobile on a real phone, dark mode, both locales, Safari. "Nothing" if nothing. -->
 
 ## Notes for the merge
 

@@ -1,25 +1,36 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { ViewTransition } from 'react'
 
 import { AdjacentNav } from '@/components/ui/AdjacentNav'
 import { AnimatedTitle } from '@/components/ui/AnimatedTitle'
+import { BackLink } from '@/components/ui/BackLink'
 import { buttonClassName } from '@/components/ui/Button'
 import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { Container } from '@/components/ui/Container'
 import { DeviceMockup } from '@/components/ui/DeviceMockup'
 import { Divider } from '@/components/ui/Divider'
-import Image from 'next/image'
 import { MediaGallery } from '@/components/ui/MediaGallery'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
+import { SafeImage } from '@/components/ui/SafeImage'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/Reveal'
 import { RichText } from '@/components/ui/RichText'
 import { getAdjacentBySlug } from '@/lib/adjacent'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
-import { asMediaDoc, getMediaUrl, getRelationUrl } from '@/lib/media'
+import {
+  asMediaDoc,
+  getImageSrc,
+  getMediaUrl,
+  getPosterSize,
+  getPosterUrl,
+  getRelationUrl,
+  isVideo,
+  placeholderProps,
+} from '@/lib/media'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 import {
   getAllProjects,
   getGlobalSettings,
@@ -108,6 +119,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
 
   const imageUrl = getMediaUrl(project.coverImage)
   const darkImageUrl = getMediaUrl(project.coverImageDark)
+  // The same covers for <SafeImage>, with the copies its srcSet can pick from.
+  const imageSrc = getImageSrc(project.coverImage)
+  const darkImageSrc = getImageSrc(project.coverImageDark)
   const imageAlt =
     typeof project.coverImage === 'object' && project.coverImage
       ? project.coverImage.alt
@@ -141,7 +155,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
     return doc ? [{ doc, key: `${item.relationTo}-${doc.id}` }] : []
   })
 
-  // Same query and the same order as the projects section (featured first),
+  // Same query and the same order as the projects page (featured first),
   // so "previous" and "next" match the list the visitor came from.
   const { previous, next } = getAdjacentBySlug(
     featuredFirst(await getAllProjects(locale)),
@@ -161,22 +175,15 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         typeof adjacent.coverImage === 'object' && adjacent.coverImage
           ? adjacent.coverImage.alt
           : adjacent.title,
-      imageUrl: getMediaUrl(adjacent.coverImage) ?? null,
-      darkImageUrl: getMediaUrl(adjacent.coverImageDark) ?? null,
+      imageUrl: getImageSrc(adjacent.coverImage),
+      darkImageUrl: getImageSrc(adjacent.coverImageDark),
       meta: [adjacentCategory, adjacent.year].filter(Boolean).join(' · ') || null,
       title: adjacent.title,
     }
   }
 
   return (
-    // Previous/next slide the page in the direction of travel (the
-    // links carry nav-back / nav-forward); any other way in keeps the
-    // usual cross-fade.
-    <ViewTransition
-      default="none"
-      enter={{ 'nav-back': 'nav-back', 'nav-forward': 'nav-forward', default: 'none' }}
-      exit={{ 'nav-back': 'nav-back', 'nav-forward': 'nav-forward', default: 'none' }}
-    >
+    <PageTransition>
       <article className="content-section">
         <JsonLd
           data={projectJsonLd({
@@ -199,19 +206,21 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
             {/* On phones the logo can't share the title's line — the column
               is too narrow — so it takes the free end of this one. */}
             <div className="flex items-center justify-between gap-4">
-              <Link
-                className="link-underline text-sm font-medium text-fg-muted transition hover:text-accent"
-                // Back to this project's own card, not the top of the section:
-                // the device morphs back into it, and a card far down the grid
-                // isn't left off-screen.
-                href={`/${locale}#project-${project.slug}`}
-              >
-                {dictionary.projects.backLabel}
-              </Link>
+              <BackLink
+                // Back to this one's own card, not the top of the page: the image
+                // morphs back into it, and a card far down isn't left off-screen.
+                cardId={`project-${project.slug}`}
+                home={{ href: `/${locale}#projects`, label: dictionary.nav.backHomeLabel }}
+                list={{
+                  href: `/${locale}/projects#project-${project.slug}`,
+                  label: dictionary.projects.backLabel,
+                }}
+              />
               {mockupFrame && mockupUrl ? (
                 <span className="sm:hidden">
                   <ProjectLogo
                     className="h-10 max-w-32"
+                    eager
                     image={project.coverImage}
                     imageDark={project.coverImageDark}
                     size={128}
@@ -262,6 +271,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                 <span className="hidden shrink-0 self-center sm:block">
                   <ProjectLogo
                     className="h-24 max-w-56 lg:h-28 lg:max-w-64"
+                    eager
                     image={project.coverImage}
                     imageDark={project.coverImageDark}
                     size={256}
@@ -274,14 +284,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
           {/* Not wrapped in <Reveal>: this is where the card's device or
             cover lands (named as in ProjectCard), and the browser snapshots
             it the moment the page commits — mid-fade, it would morph into an
-            empty box. Plain <Image> for the cover for the same reason. */}
+            empty box. SafeImage for the cover, with no fade, for the same reason. */}
           {mockupFrame && mockupUrl ? (
             <DeviceMockup
+              eager
               fallbackAlt={project.title}
               frame={mockupFrame}
               image={project.mockupImage}
               imageDark={project.mockupImageDark}
-              priority
               transitionName={`project-media-${project.slug}`}
               videoLabels={{
                 pause: dictionary.video.pauseLabel,
@@ -292,27 +302,32 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
             <ViewTransition
               default="none"
               name={`project-media-${project.slug}`}
-              share="media-morph"
+              share={MEDIA_SHARE}
             >
               <div className="relative mt-8 aspect-video overflow-hidden rounded-card bg-surface">
-                {imageUrl ? (
-                  <Image
+                {/* The card's cover morphs into this one, from a smaller copy:
+                    the blurred preview fills the box until this copy lands. */}
+                {imageSrc ? (
+                  <SafeImage
+                    {...placeholderProps(project.coverImage)}
                     alt={imageAlt}
                     className={`h-full w-full object-contain${darkImageUrl ? ' dark:hidden' : ''}`}
+                    fetchPriority="high"
                     height={900}
-                    priority
+                    loading="eager"
                     sizes="(min-width: 1200px) 1160px, 100vw"
-                    src={imageUrl}
+                    src={imageSrc}
                     width={1600}
                   />
                 ) : null}
-                {darkImageUrl ? (
-                  <Image
+                {darkImageSrc ? (
+                  <SafeImage
+                    {...placeholderProps(project.coverImageDark)}
                     alt={imageAlt}
                     className="hidden h-full w-full object-contain dark:block"
                     height={900}
                     sizes="(min-width: 1200px) 1160px, 100vw"
-                    src={darkImageUrl}
+                    src={darkImageSrc}
                     width={1600}
                   />
                 ) : null}
@@ -349,18 +364,18 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
               <Reveal>
                 <MediaGallery
                   ariaLabel={`${project.title} ${dictionary.projects.galleryAriaLabelSuffix}`}
-                  closeLabel={dictionary.lightbox.closeLabel}
                   images={gallery.map(({ doc, key }) => ({
                     id: key,
-                    src: getMediaUrl(doc) ?? '',
+                    src: (isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)) ?? '',
+                    poster: 'poster' in doc ? getPosterUrl(doc, 960) : null,
+                    posterSize: getPosterSize(doc),
                     alt: doc.alt,
                     mimeType: doc.mimeType,
                     placeholder: 'placeholder' in doc ? doc.placeholder : null,
                     width: doc.width ?? undefined,
                     height: doc.height ?? undefined,
                   }))}
-                  nextLabel={dictionary.lightbox.nextLabel}
-                  previousLabel={dictionary.lightbox.previousLabel}
+                  labels={dictionary.lightbox}
                 />
               </Reveal>
             </>
@@ -383,6 +398,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
           ) : null}
         </Container>
       </article>
-    </ViewTransition>
+    </PageTransition>
   )
 }

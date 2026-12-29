@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'motion/react'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import { buttonClassName } from '@/components/ui/Button'
@@ -11,16 +11,24 @@ import {
   type ContactField,
   type ContactFieldProblem,
 } from '@/lib/contactValidation'
-import { DURATION_BASE, DURATION_FAST, DURATION_UI, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import {
+  DURATION_BASE,
+  DURATION_FAST,
+  DURATION_UI,
+  EASE_OUT_PREMIUM,
+  springPop,
+} from '@/lib/motion/tokens'
 
 /*
  * Fields keep the global :focus-visible ring (2px accent outline, which
  * every browser shows on a focused text input) instead of `outline-none` —
  * the border change alone was ~1.4:1 against the field and failed WCAG's
  * 3:1 for focus indicators. The border still turns accent as a second cue.
+ * 16px wherever the pointer is a finger, whatever the width (a phone in
+ * landscape, an iPad): iOS Safari zooms the page into any smaller field.
  */
 const FIELD_CLASSNAME =
-  'w-full border border-border bg-surface px-4 py-3 text-sm text-fg transition focus:border-accent aria-invalid:border-danger'
+  'w-full border border-border bg-surface px-4 py-3 text-base text-fg transition sm:pointer-fine:text-sm focus:border-accent aria-invalid:border-danger'
 
 const FIELDS: ContactField[] = ['name', 'email', 'message']
 
@@ -105,11 +113,15 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
+  // Before the paint: the leaving form is out of the flow already, so for a
+  // frame the card would have only the message's own height.
+  useLayoutEffect(() => {
     if (state.success && formHeightRef.current > 0) {
       setLockedHeight(formHeightRef.current)
     }
+  }, [state.success])
 
+  useEffect(() => {
     // A short tap under the finger as the check appears — Android only (iOS
     // has no web vibration), and only for this one moment that matters.
     if (state.success) {
@@ -208,13 +220,15 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
   }
 
   return (
-    <>
+    <div className="relative">
       {/* Mounted from the start: a live region inserted together with its
           text is often skipped by screen readers. */}
       <p className="sr-only" role="status">
         {state.success ? successMessage : ''}
       </p>
-      <AnimatePresence mode="wait">
+      {/* The confirmation arrives while the form leaves, instead of waiting for
+          it; popLayout takes the form out of the flow, against this wrapper. */}
+      <AnimatePresence mode="popLayout">
         {state.success ? (
           <motion.div
             animate={{ opacity: 1 }}
@@ -230,7 +244,7 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               aria-hidden="true"
               className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent"
               initial={{ opacity: 0, scale: 0.6 }}
-              transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
+              transition={springPop}
             >
               <svg fill="none" height="26" viewBox="0 0 24 24" width="26">
                 <motion.path
@@ -241,7 +255,7 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth="2.2"
-                  transition={{ delay: 0.15, duration: 0.4, ease: EASE_OUT_PREMIUM }}
+                  transition={{ delay: 0.15, duration: DURATION_BASE, ease: EASE_OUT_PREMIUM }}
                 />
               </svg>
             </motion.span>
@@ -258,8 +272,10 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
           <motion.form
             action={formAction}
             animate="visible"
-            className="space-y-1"
-            exit={{ opacity: 0, y: -8 }}
+            // flow-root: the last margin stays inside, in the height that the
+            // confirmation takes over.
+            className="flow-root space-y-1"
+            exit={{ opacity: 0, pointerEvents: 'none', y: -8, transition: fadeTransition }}
             initial="hidden"
             key="form"
             // Our own inline messages replace the browser's bubbles.
@@ -334,31 +350,64 @@ export function ContactForm({ dictionary, successMessage }: ContactFormProps) {
               <FieldError id="contact-message-error" message={problemMessage('message')} />
             </motion.div>
 
-            <motion.div className="min-h-5" variants={fieldVariants}>
+            {/* The entrance is the wrapper's: on the button itself it left an inline
+                opacity behind, which kept it from dimming while disabled. */}
+            <motion.div variants={fieldVariants}>
+              <button
+                className={buttonClassName('primary', 'mt-6')}
+                disabled={pending}
+                type="submit"
+              >
+                {/* Both labels share one cell, so the button is always as wide as
+                    the longer one and doesn't stretch as the message leaves. */}
+                <span className="inline-grid justify-items-center">
+                  {[
+                    {
+                      away: 'opacity-0 motion-safe:-translate-y-1',
+                      label: dictionary.contact.submitLabel,
+                      shown: !pending,
+                    },
+                    {
+                      away: 'opacity-0 motion-safe:translate-y-1',
+                      label: dictionary.contact.sendingLabel,
+                      shown: pending,
+                    },
+                  ].map(({ away, label, shown }) => (
+                    <span
+                      aria-hidden={!shown}
+                      className={`col-start-1 row-start-1 transition-[opacity,translate] duration-(--duration-fast) ease-out-premium${shown ? '' : ` ${away}`}`}
+                      key={label}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            </motion.div>
+
+            {/* Under the button: the answer comes back a moment after the
+                click, and a message of several lines above the button would push
+                it away just as the visitor taps it again. */}
+            <motion.div variants={fieldVariants}>
               {errorMessage ? (
                 // A field error is announced through the focused field's
                 // aria-describedby; only a form-level one needs to interrupt.
-                <p
-                  className="text-sm font-medium text-danger"
+                <motion.p
+                  animate={{ opacity: 1, y: 0 }}
+                  className="pt-3 text-sm font-medium text-danger"
                   id="contact-form-error"
+                  initial={{ opacity: 0, y: -4 }}
+                  key={errorMessage}
                   role={state.field ? undefined : 'alert'}
+                  transition={{ duration: DURATION_UI, ease: EASE_OUT_PREMIUM }}
                 >
                   {errorMessage}
-                </p>
+                </motion.p>
               ) : null}
             </motion.div>
-
-            <motion.button
-              className={buttonClassName()}
-              disabled={pending}
-              type="submit"
-              variants={fieldVariants}
-            >
-              {pending ? dictionary.contact.sendingLabel : dictionary.contact.submitLabel}
-            </motion.button>
           </motion.form>
         )}
       </AnimatePresence>
-    </>
+    </div>
   )
 }

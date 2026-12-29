@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { invertLogoInDarkModeField } from '@/fields/shared'
+import { invertLogoInDarkModeField, validateOptionalUrl } from '@/fields/shared'
 import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
@@ -20,7 +20,7 @@ export const Skills: CollectionConfig = {
     groupBy: true,
     group: adminGroups.taxonomy,
     description: 'Compétences regroupées par catégorie, affichées dans la section compétences.',
-    defaultColumns: ['logo', 'name', 'category', 'url'],
+    defaultColumns: ['logo', 'name', 'category', 'featured', 'url'],
     useAsTitle: 'name',
   },
   access: {
@@ -50,6 +50,16 @@ export const Skills: CollectionConfig = {
       },
     },
     {
+      name: 'featured',
+      type: 'checkbox',
+      label: 'Compétence principale',
+      defaultValue: false,
+      admin: {
+        description:
+          'Mise en avant dans la section, sauf avec l’affichage « Tuiles par catégorie ». Choisissez-en 6 à 8.',
+      },
+    },
+    {
       name: 'url',
       type: 'text',
       label: 'Lien',
@@ -57,15 +67,7 @@ export const Skills: CollectionConfig = {
         description:
           'Lien facultatif vers la documentation ou le site officiel. Rend toute la carte cliquable.',
       },
-      validate: (value: string | null | undefined) => {
-        if (value == null || value === '') return true
-        try {
-          new URL(value)
-          return true
-        } catch {
-          return 'Saisissez une URL valide, protocole inclus (par exemple https://exemple.com).'
-        }
-      },
+      validate: validateOptionalUrl,
     },
     {
       name: 'logo',

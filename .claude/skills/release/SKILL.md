@@ -118,7 +118,8 @@ Release of everything merged into `staging` since v<previous>.
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
-Title: `chore: release v<version> (<the two or three things that matter>)`.
+Title: `Release v<version>: <the two or three things that matter>`, with no
+Conventional prefix, like every PR title here.
 "What ships" is built from `git log origin/main..origin/staging` and the PRs
 merged since the last release, not from memory. Group commits by what they
 change for a visitor, not by PR.
@@ -160,9 +161,10 @@ In the build log, find `payload migrate`'s output. For each new migration,
 one of:
 
 - `Migrated: <name>`: applied ✅;
-- "no migrations to run", or the name missing while the build succeeded: it
-  was applied earlier. That happens when another environment shares the
-  database. Say so, it's not an error;
+- "no migrations to run", or the name missing while the build succeeded: a
+  staging deploy can't explain it, production has its own database. Look for
+  the name in the log of an earlier production deployment of this release. If
+  it's there, the migration is applied; if not, report it as a problem;
 - an error: the build failed in step 1 already; quote it.
 
 ### 3. Errors and pages
@@ -201,6 +203,7 @@ Don't trigger it.
 - Don't print environment variables or anything that looks like a secret from
   build logs.
 
-## Modèle des sous-agents
+## Subagents
 
-Pour les étapes de lecture, de collecte et de vérification de ce skill, lance les sous-agents avec `model: "sonnet"` (paramètre `model` de l'outil Agent). Garde le modèle principal pour les décisions, les choix à faire avec l'utilisateur et la rédaction finale.
+Work directly by default. Hand a subagent only a large, independent read (many
+changelogs, many CI logs), with `model: "sonnet"`, and don't redo its work.

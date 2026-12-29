@@ -29,7 +29,7 @@ export const Hero: GlobalConfig = {
       label: 'Disponibilité',
       admin: {
         description:
-          'Badge affiché au-dessus du titre pour signaler aux recruteurs que vous êtes disponible. Décochez-le une fois en poste.',
+          'Badge affiché au-dessus du titre et dans la carte de la section contact, pour signaler aux recruteurs que vous êtes disponible. Décochez-le une fois en poste.',
       },
       fields: [
         {
@@ -141,7 +141,7 @@ export const Hero: GlobalConfig = {
       label: 'Bouton CV',
       admin: {
         description:
-          'Ajoutez un fichier par langue. Le bouton n’apparaît que lorsqu’un fichier est défini pour la langue affichée, et pointe directement dessus.',
+          'Ajoutez un fichier par langue. Le bouton n’apparaît que lorsqu’un fichier est défini pour la langue affichée, et pointe directement dessus. Il s’affiche aussi dans la carte de la section contact.',
       },
       fields: [
         {

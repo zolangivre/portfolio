@@ -37,9 +37,43 @@ test('editing a project updates its page on the next request', async ({ page, re
     await expectTitle('fr', edited)
     // Tags aren't locale-scoped, but the English title didn't change.
     await expectTitle('en', alpha.en)
+    // The list of every project shows the same title.
+    await page.goto('/fr/projects')
+    await expect(page.getByRole('heading', { level: 3, name: edited, exact: true })).toBeVisible()
   } finally {
     await admin.update('projects', project!.id, { title: alpha.fr })
     await expectTitle('fr', alpha.fr)
+  }
+})
+
+test('editing a journal entry updates the home page on the next request', async ({
+  page,
+  request,
+}) => {
+  const admin = await loginAsEditor(request)
+  const [entry] = journalEntries
+  const {
+    docs: [doc],
+  } = await admin.find('journal', { slug: { equals: entry.slug } })
+
+  const expectPreviewed = async (locale: 'fr' | 'en', title: string) => {
+    await page.goto(`/${locale}`)
+    await expect(
+      page.locator('#journal').getByRole('heading', { level: 3, name: title, exact: true }),
+    ).toHaveCount(1)
+  }
+
+  const edited = `${entry.fr} (modifié)`
+
+  await expectPreviewed('fr', entry.fr)
+  await admin.update('journal', doc!.id, { title: edited })
+
+  try {
+    await expectPreviewed('fr', edited)
+    await expectPreviewed('en', entry.en)
+  } finally {
+    await admin.update('journal', doc!.id, { title: entry.fr })
+    await expectPreviewed('fr', entry.fr)
   }
 })
 
@@ -52,7 +86,9 @@ test('turning sections off hides them everywhere at once', async ({ page, reques
     return primaryNav(page).getByRole('link').allTextContents()
   }
 
-  expect(await headerLinks()).toEqual(['Projets', 'Contact', 'Journal'])
+  expect(await headerLinks()).toEqual(['Projets', 'Journal', 'Contact'])
+  // The home page previews the journal.
+  await expect(page.locator('#journal')).toHaveCount(1)
 
   // `journal` has its own header link and pages; `contact` is a homepage
   // section reached through a CMS-authored `#contact` link.
@@ -64,10 +100,37 @@ test('turning sections off hides them everywhere at once', async ({ page, reques
     expect(await sitemap()).not.toContain('/journal')
     expect(await headerLinks()).toEqual(['Projets'])
     await expect(page.locator('#contact')).toHaveCount(0)
+    await expect(page.locator('#journal')).toHaveCount(0)
   } finally {
     await admin.updateGlobal('sections-visibility', { contact: true, journal: true })
     expect(await status('/fr/journal')).toBe(200)
     expect(await sitemap()).toContain('/fr/journal')
-    expect(await headerLinks()).toEqual(['Projets', 'Contact', 'Journal'])
+    expect(await headerLinks()).toEqual(['Projets', 'Journal', 'Contact'])
+    await expect(page.locator('#journal')).toHaveCount(1)
+  }
+})
+
+test('turning the projects off removes their page and their link', async ({ page, request }) => {
+  const admin = await loginAsEditor(request)
+  const status = async (path: string) => (await request.get(path)).status()
+  const sitemap = async () => (await request.get('/sitemap.xml')).text()
+
+  expect(await status('/fr/projects')).toBe(200)
+
+  await admin.updateGlobal('sections-visibility', { projects: false })
+
+  try {
+    expect(await status('/fr/projects')).toBe(404)
+    expect(await status('/en/projects')).toBe(404)
+    expect(await sitemap()).not.toContain('/projects')
+
+    await page.goto('/fr/journal')
+    expect(await primaryNav(page).getByRole('link').allTextContents()).toEqual([
+      'Journal',
+      'Contact',
+    ])
+  } finally {
+    await admin.updateGlobal('sections-visibility', { projects: true })
+    expect(await status('/fr/projects')).toBe(200)
   }
 })

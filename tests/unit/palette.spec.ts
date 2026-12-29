@@ -42,6 +42,65 @@ const contrast = (a: string, b: string) => {
 
 const AA = 4.5
 
+const BACKGROUND_TOKENS = ['--bg', '--surface', '--bg-elevated'] as const
+
+const tokenHex = (block: string, token: string) =>
+  block.match(new RegExp(`^\\s*${token}:\\s*(#[0-9a-f]{6})`, 'im'))?.[1]
+
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+const toHex = (rgb: number[]) =>
+  `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`
+
+/** color-mix(in srgb, <hex> pct%, <black|white>) */
+const mixWith = (hex: string, pct: number, other: 'black' | 'white') =>
+  toHex(
+    channels(hex).map((c) => (c * pct) / 100 + ((other === 'white' ? 255 : 0) * (100 - pct)) / 100),
+  )
+
+/** <hex> at pct% opacity over an opaque background. */
+const over = (hex: string, pct: number, background: string) => {
+  const bg = channels(background)
+
+  return toHex(channels(hex).map((c, i) => (c * pct) / 100 + (bg[i]! * (100 - pct)) / 100))
+}
+
+const modes = [
+  { block: lightBlock!, mode: 'light' },
+  { block: darkBlock!, mode: 'dark' },
+] as const
+
+/**
+ * The text color of accent-tinted surfaces (pills, the secondary button on
+ * hover), read from the real --accent-ink declaration of each mode.
+ */
+const accentInk = (block: string, accent: string) => {
+  const declared = block.match(/^\s*--accent-ink:\s*var\((--[a-z-]+)\)/m)?.[1]
+
+  expect(declared, '--accent-ink must be declared').toBeDefined()
+
+  if (declared === '--accent') return accent
+
+  const strong = block.match(
+    /^\s*--accent-strong:\s*color-mix\(in srgb,\s*var\(--accent\)\s+(\d+)%,\s*(black|white)\)/m,
+  )
+
+  expect(declared).toBe('--accent-strong')
+  expect(strong, '--accent-strong must be a color-mix of the accent').not.toBeNull()
+
+  return mixWith(accent, Number(strong![1]), strong![2] as 'black' | 'white')
+}
+
+const softPercent = (block: string) => {
+  const match = block.match(
+    /^\s*--accent-soft:\s*color-mix\(in srgb,\s*var\(--accent\)\s+(\d+)%,\s*transparent\)/m,
+  )
+
+  expect(match, '--accent-soft must be a color-mix of the accent').not.toBeNull()
+
+  return Number(match![1])
+}
+
 describe('palette', () => {
   it('has unique keys and valid hex values', () => {
     expect(new Set(palette.map((color) => color.key)).size).toBe(palette.length)
@@ -67,6 +126,41 @@ describe('palette', () => {
       expect(contrast(color.dark, pageBackground.dark)).toBeGreaterThanOrEqual(AA)
     },
   )
+
+  it('declares --accent-ink in the light and the dark theme', () => {
+    expect(lightBlock).toMatch(/^\s*--accent-ink:\s*var\(--accent-strong\)/m)
+    expect(darkBlock).toMatch(/^\s*--accent-ink:\s*var\(--accent\)/m)
+    expect(css).toMatch(/--color-accent-ink:\s*var\(--accent-ink\)/)
+  })
+
+  describe.each(modes)('accent ink in $mode mode', ({ block, mode }) => {
+    it.each(palette.map((color) => [color.key, color] as const))(
+      '%s: ink on accent-soft over every background meets AA',
+      (_key, color) => {
+        const accent = color[mode]
+        const ink = accentInk(block, accent)
+
+        for (const token of BACKGROUND_TOKENS) {
+          const background = tokenHex(block, token)
+
+          expect(background, token).toBeDefined()
+
+          const tinted = over(accent, softPercent(block), background!)
+
+          expect(contrast(ink, tinted), `${token} + accent-soft`).toBeGreaterThanOrEqual(AA)
+        }
+      },
+    )
+
+    it.each(palette.map((color) => [color.key, color] as const))(
+      '%s: ink on --surface alone (secondary button hover) meets AA',
+      (_key, color) => {
+        const ink = accentInk(block, color[mode])
+
+        expect(contrast(ink, tokenHex(block, '--surface')!)).toBeGreaterThanOrEqual(AA)
+      },
+    )
+  })
 
   it('falls back to the default color for an unknown or empty key', () => {
     expect(getPaletteColor('not-a-color').key).toBe(DEFAULT_PALETTE_KEY)

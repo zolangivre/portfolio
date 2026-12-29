@@ -1,6 +1,6 @@
 import { FadeImage } from '@/components/ui/FadeImage'
 import { Container } from '@/components/ui/Container'
-import { getMediaUrl, placeholderProps } from '@/lib/media'
+import { getImageSrc, placeholderProps } from '@/lib/media'
 import { Shelf } from '../ui/Shelf'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { About } from '@/payload-types'
@@ -19,7 +19,7 @@ export function AboutSection({ about, dictionary }: AboutSectionProps) {
   const title = about?.title || dictionary.about.fallbackTitle
   const pointGroups = about?.pointGroups ?? []
   const portrait = about?.portrait
-  const portraitUrl = getMediaUrl(portrait)
+  const portraitUrl = getImageSrc(portrait)
 
   return (
     <section aria-labelledby="about-title" className="content-section" id="about">

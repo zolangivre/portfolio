@@ -31,7 +31,7 @@ describes the change, e.g. `add_project_tagline`).
   - arrays become `<table>_<field>` tables with `_order`, `_parent_id`, `id` (varchar)
   - `select` fields create an enum `enum_<table>_<field>`
   - new collections also need a `<slug>_id` column + FK + index on `payload_locked_documents_rels` (and `payload_preferences_rels` if relevant)
-- If the read-only `postgres` MCP server is connected, inspect the live local schema with it instead of guessing.
+- If the read-only `postgres` MCP server is connected, inspect the live local schema with it instead of guessing. First check there is one: `select count(*) from pg_tables where schemaname = 'public'`. At 0, the local database was just recreated: run `pnpm payload migrate`, then read it. If the server times out, Postgres is down: `docker compose up -d postgres`.
 
 ## 2. Write the file
 

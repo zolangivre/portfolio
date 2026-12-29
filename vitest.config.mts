@@ -61,6 +61,8 @@ export default defineConfig({
           name: 'dom',
           environment: 'jsdom',
           include: ['tests/dom/**/*.spec.tsx'],
+          // next/image with the site's custom loader and device sizes.
+          setupFiles: ['./tests/setup/dom.ts'],
         },
       },
     ],

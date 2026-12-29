@@ -32,6 +32,7 @@ describe('sitemap', () => {
     expect(await urls()).toEqual(
       ['fr', 'en'].flatMap((locale) => [
         `https://site.test/${locale}`,
+        `https://site.test/${locale}/projects`,
         `https://site.test/${locale}/projects/alpha`,
         `https://site.test/${locale}/projects/beta`,
         `https://site.test/${locale}/journal`,
@@ -71,16 +72,32 @@ describe('sitemap', () => {
   it('keeps every section when the visibility settings failed to load', async () => {
     vi.mocked(getSectionsVisibility).mockResolvedValue(null)
 
-    expect(await urls()).toHaveLength(10)
+    expect(await urls()).toHaveLength(12)
   })
 
   it('dates each index page by its most recent entry', async () => {
     expect((await byUrl('https://site.test/fr'))?.lastModified).toEqual(
       new Date('2026-05-01T00:00:00.000Z'),
     )
+    expect((await byUrl('https://site.test/fr/projects'))?.lastModified).toEqual(
+      new Date('2026-05-01T00:00:00.000Z'),
+    )
     expect((await byUrl('https://site.test/fr/journal'))?.lastModified).toEqual(
       new Date('2026-04-01T00:00:00.000Z'),
     )
+  })
+
+  it('announces the projects page as a weekly page, in both languages', async () => {
+    expect(await byUrl('https://site.test/en/projects')).toMatchObject({
+      alternates: {
+        languages: {
+          en: 'https://site.test/en/projects',
+          fr: 'https://site.test/fr/projects',
+        },
+      },
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    })
   })
 
   it('omits dates it cannot parse', async () => {
@@ -89,5 +106,7 @@ describe('sitemap', () => {
 
     expect((await byUrl('https://site.test/fr/projects/alpha'))?.lastModified).toBeUndefined()
     expect((await byUrl('https://site.test/fr'))?.lastModified).toBeUndefined()
+    expect(await urls()).toContain('https://site.test/fr/projects')
+    expect((await byUrl('https://site.test/fr/projects'))?.lastModified).toBeUndefined()
   })
 })

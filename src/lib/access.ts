@@ -49,6 +49,25 @@ export const readUntrashedOrAuthenticated: Access = ({ req }) => {
 }
 
 /**
+ * Read access for the uploads (`media`, `videos`): editors only, which closes
+ * `/api/media` and `/api/videos`. They would otherwise list every upload to
+ * anyone, images of unpublished projects included. The site reads uploads
+ * through the Local API, so pages are unaffected.
+ *
+ * The files are another matter. In production R2 serves them, publicly, and
+ * Payload never does. Without R2 (local development, the e2e suite) they come
+ * from `/api/<collection>/file/<name>`, which asks this same rule: a visitor
+ * may read a file there, or the pages would show no image at all. The test on
+ * R2_ACCESS_KEY_ID is the one that turns the storage plugin on in
+ * payload.config.ts.
+ */
+export const readUploadsOrAuthenticated: Access = ({ isReadingStaticFile, req }) => {
+  if (req.user) return true
+
+  return Boolean(isReadingStaticFile) && !process.env.R2_ACCESS_KEY_ID
+}
+
+/**
  * Who may run the job queue through `/api/payload-jobs/run`, which is what
  * publishes the documents scheduled in the admin.
  *

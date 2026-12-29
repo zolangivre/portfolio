@@ -6,6 +6,7 @@ init({
   ...sentryOptions,
   beforeBreadcrumb: dropConsoleBreadcrumb,
   beforeSend: scrubEvent,
-  // Session tracking asks Sentry to read the visitor's IP from the connection.
+  // By default, session tracking asks Sentry for the visitor's IP as well:
+  // left out on top of `userInfo: false` (src/lib/sentry.ts).
   integrations: (defaults) => defaults.filter(({ name }) => name !== 'BrowserSession'),
 })

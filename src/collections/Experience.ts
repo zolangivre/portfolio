@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { validateOptionalUrl } from '@/fields/shared'
 import { mcpWritesAreDrafts } from '@/hooks/mcpWritesAreDrafts'
 import { prependToOrder, syncDraftOrder } from '@/hooks/prependToOrder'
 import {
@@ -72,6 +73,60 @@ export const Experiences: CollectionConfig = {
       type: 'text',
       label: 'Lieu',
       localized: true,
+    },
+    {
+      name: 'products',
+      type: 'array',
+      label: 'Produits',
+      labels: {
+        singular: 'Produit',
+        plural: 'Produits',
+      },
+      admin: {
+        description:
+          'Les produits sur lesquels vous avez travaillé, affichés sous l’entreprise, sans avoir à déplier le détail.',
+      },
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          maxLength: 40,
+          label: 'Nom',
+          required: true,
+        },
+        {
+          name: 'logo',
+          type: 'upload',
+          label: 'Logo',
+          relationTo: 'media',
+        },
+        {
+          name: 'summary',
+          type: 'text',
+          maxLength: 90,
+          label: 'Résumé',
+          required: true,
+          localized: true,
+        },
+        {
+          name: 'appStore',
+          type: 'text',
+          label: 'Lien App Store',
+          validate: validateOptionalUrl,
+        },
+        {
+          name: 'googlePlay',
+          type: 'text',
+          label: 'Lien Google Play',
+          validate: validateOptionalUrl,
+        },
+        {
+          name: 'website',
+          type: 'text',
+          label: 'Site web',
+          validate: validateOptionalUrl,
+        },
+      ],
     },
     {
       name: 'description',

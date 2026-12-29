@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react'
 
+import { moveWithin, RESTITUTION } from '@/lib/motion/edges'
 import { rubberband } from '@/lib/motion/tokens'
 
 type ShapeSpec = {
@@ -93,8 +94,6 @@ const TEXT_CLEARANCE_PX = 8
 
 /** Apple's scroll deceleration, per millisecond: a throw coasts, then settles. */
 const DECELERATION = 0.998
-/** Share of speed kept when bouncing off a screen edge or another shape. */
-const RESTITUTION = 0.6
 /** Below this speed (px/s) a shape is at rest, and the loop can stop. */
 const REST_SPEED = 6
 /** How much of the recent pointer path a release's velocity is read from. */
@@ -117,8 +116,8 @@ type Sample = { t: number; x: number; y: number }
  * grab, drag and throw. They follow the pointer from the exact spot you
  * grabbed them, leave your hand at its speed, coast to a stop like a flicked
  * scroll view, bounce off the screen edges and off each other, and resist
- * — rubber-band — when dragged past an edge. On a phone a tap on one gives
- * it a nudge (a drag there has to stay a scroll).
+ * — rubber-band — when dragged past an edge, easing back once let go. On a
+ * phone a tap on one gives it a nudge (a drag there has to stay a scroll).
  *
  * The layer sits behind the content, so it can't be hit-tested: presses are
  * matched to shapes by geometry, and ignored on links, buttons and fields.
@@ -286,28 +285,22 @@ export function PlaygroundBackground({ local, positions }: PlaygroundBackgroundP
 
         body.vx *= decay
         body.vy *= decay
-        body.x += body.vx * dt
-        body.y += body.vy * dt
         // Rolling a little in the direction of travel.
         body.angle += body.vx * dt * 0.12
 
-        if (body.x < body.r) {
-          body.x = body.r
-          body.vx = Math.abs(body.vx) * RESTITUTION
-        } else if (body.x > width - body.r) {
-          body.x = width - body.r
-          body.vx = -Math.abs(body.vx) * RESTITUTION
-        }
+        const { r, vx, vy, x, y } = body
+        const across = moveWithin({ dt, max: width - r, min: r, position: x, velocity: vx })
+        const down = moveWithin({ dt, max: height - r, min: r, position: y, velocity: vy })
 
-        if (body.y < body.r) {
-          body.y = body.r
-          body.vy = Math.abs(body.vy) * RESTITUTION
-        } else if (body.y > height - body.r) {
-          body.y = height - body.r
-          body.vy = -Math.abs(body.vy) * RESTITUTION
-        }
+        body.x = across.position
+        body.vx = across.velocity
+        body.y = down.position
+        body.vy = down.velocity
 
-        if (Math.hypot(body.vx, body.vy) > REST_SPEED) {
+        // Eased back from past an edge, it moves without any speed of its own.
+        const eased = Math.hypot(body.x - x, body.y - y) / dt
+
+        if (Math.max(eased, Math.hypot(body.vx, body.vy)) > REST_SPEED) {
           moving = true
         }
       }

@@ -1,10 +1,14 @@
+import path from 'path'
+
 import type { CollectionConfig } from 'payload'
 
 import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
+import { readUploadsOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
+import { MEDIA_VARIANT_WIDTHS, variantFilename, variantSizeName } from '@/lib/mediaVariants'
 import { canHavePlaceholder, makePlaceholder } from '@/lib/placeholder'
 import { withUniqueSuffix } from '@/lib/uploadFilename'
 
@@ -26,12 +30,9 @@ export const Media: CollectionConfig = {
     defaultColumns: ['filename', 'alt', 'updatedAt'],
   },
   access: {
-    // The files themselves are served straight from the R2 custom domain and
-    // stay publicly fetchable — this only closes `/api/media`, which otherwise
-    // enumerates every upload (including the images attached to private
-    // projects) to anyone who asks. The site reads media through the Local
-    // API, which bypasses access control, so pages are unaffected.
-    read: ({ req }) => Boolean(req.user),
+    // Closes the list, `/api/media`. The files stay publicly fetchable from
+    // the R2 custom domain, or from Payload itself when R2 is off.
+    read: readUploadsOrAuthenticated,
   },
   hooks: {
     // Runs before Payload reads/resizes the incoming file, so the renamed
@@ -77,6 +78,9 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    // Without R2, where files land: `media/`, Payload's default, unless the
+    // e2e suite moves its own out of the way (.env.e2e).
+    staticDir: path.join(process.env.UPLOADS_DIR || '', 'media'),
     focalPoint: true,
     // Applies to the main uploaded file (not just the named sizes below).
     // Payload only runs this for raster formats it can resize (jpeg/png/gif/
@@ -102,10 +106,24 @@ export const Media: CollectionConfig = {
       format: 'webp',
       options: { quality: 80 },
     },
-    // No named imageSizes: getMediaUrl() (src/lib/media.ts) only ever reads
-    // the main file's url, so thumbnail/card/hero derivatives were generated
-    // and stored in R2 on every upload without a single component reading
-    // them back.
+    // Smaller copies for the srcSet, generated here at upload time so that
+    // nothing transforms images at request time (no Vercel optimizer, see
+    // `images` in next.config.ts). Width only, no `height`: each copy keeps
+    // the photo's proportions. `withoutEnlargement` left unset on purpose:
+    // Payload then skips a size wider than the original instead of storing
+    // an upscaled copy. Named after the nominal width alone, so the next/image
+    // loader can find a copy from the main file's URL (lib/mediaVariants.ts).
+    // Uploads from before these sizes are filled in by
+    // scripts/backfill-media-variants.ts.
+    imageSizes: MEDIA_VARIANT_WIDTHS.map((width) => ({
+      name: variantSizeName(width),
+      width,
+      formatOptions: { format: 'webp' as const, options: { quality: 80 } },
+      generateImageName: ({ originalName }: { originalName: string }) =>
+        variantFilename(originalName, width),
+    })),
+    // The admin's list and pickers show the smallest copy, not the 1920px file.
+    adminThumbnail: variantSizeName(MEDIA_VARIANT_WIDTHS[0]),
     // Videos deliberately excluded: they belong in the `videos` collection,
     // whose storage instance bypasses the 4.5MB Vercel body limit that a
     // server-side upload here cannot clear. Leaving 'video/*' accepted would

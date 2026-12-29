@@ -1,9 +1,10 @@
 'use client'
 
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
-import { EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import { DURATION_REVEAL, EASE_OUT_PREMIUM } from '@/lib/motion/tokens'
+import { isReturning } from '@/lib/navigationMemory'
 
 type RevealProps = {
   children: ReactNode
@@ -16,6 +17,9 @@ type RevealProps = {
 
 // Opacity and transform only: an animated `filter: blur()` re-rasterizes the
 // whole element on every frame, and this wraps large images.
+//
+// No entrance on a page the visitor comes back to: they have seen it, and the
+// place they left would open empty.
 export function Reveal({
   children,
   className,
@@ -24,11 +28,13 @@ export function Reveal({
   scale,
   y = 18,
 }: RevealProps) {
+  const [returning] = useState(isReturning)
+
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y, scale }}
-      transition={{ delay, duration: 0.6, ease: EASE_OUT_PREMIUM }}
+      initial={returning ? false : { opacity: 0, y, scale }}
+      transition={{ delay, duration: DURATION_REVEAL, ease: EASE_OUT_PREMIUM }}
       viewport={{ margin: '-80px', once }}
       whileInView={{ opacity: 1, y: 0, scale: scale !== undefined ? 1 : undefined }}
     >

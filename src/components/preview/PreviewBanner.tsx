@@ -36,7 +36,7 @@ export function PreviewBanner({ exitLabel, label }: { exitLabel: string; label: 
       <form
         action="/api/exit-preview"
         aria-label={label}
-        className="glass-surface fixed bottom-4 left-1/2 z-(--z-preview) flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-border py-2 pr-2 pl-5 text-sm shadow-raised"
+        className="glass-surface fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 z-(--z-preview) flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-border py-2 pr-2 pl-5 text-sm shadow-raised"
         method="post"
       >
         <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />

@@ -17,6 +17,7 @@ import type {
   Education,
   Experience,
   Hero,
+  Journal,
   Media,
   Project,
   School,
@@ -232,6 +233,8 @@ const contact: Contact = {
   eyebrow: 'Contact — réponse sous 48 h ouvrées, en français ou en anglais',
   title: 'Construisons ensemble quelque chose d’utile, de durable et d’agréable à utiliser.',
   description: paragraphs('Un projet, une alternance, un CDI, ou juste une question ?'),
+  // 60 characters, the field's maxLength.
+  location: 'Saint-Germain-en-Laye, mobile en France, Suisse et Belgique.',
   successMessage: 'Merci pour votre message — je vous réponds au plus vite.',
 }
 
@@ -363,6 +366,33 @@ const experiences: Experience[] = [
       description:
         'Éditeur de logiciels B2B pour la logistique portuaire, 1 284 salariés répartis sur 14 pays, coté à Euronext Amsterdam depuis 2011.',
     }),
+    products: [
+      {
+        id: 'pr1',
+        // Both at their maxLength: 40 and 90 characters.
+        name: 'Northwind Harbour Logistics Control Room',
+        logo: panoramaLogo,
+        summary:
+          'Supervision en temps réel des conteneurs, des quais et des équipes, sur 14 ports européens',
+        appStore: 'https://apps.example.com/northwind-harbour',
+        googlePlay: 'https://play.example.com/northwind-harbour',
+        website: 'https://northwind-harbour.example.com',
+      },
+      {
+        id: 'pr2',
+        name: 'Praatje',
+        logo: missing('praatje-app-icon.png'),
+        summary: 'App mobile de quartier.',
+        googlePlay: 'https://play.example.com/praatje',
+      },
+      // No break opportunity at all, and no logo.
+      {
+        id: 'pr3',
+        name: 'NorthwindSupplierOnboardingPortal',
+        summary: 'Portail fournisseurs.',
+      },
+      { id: 'pr4', name: 'é', logo: squareLogo, summary: 'B2B', website: 'https://e.example.com' },
+    ],
     description: paragraphs(
       'Refonte du tunnel de paiement (Stripe, 3-D Secure) et migration de 40 microservices vers Kubernetes.',
       'Mise en place des tests end-to-end Playwright sur la CI, réduction du temps de build de 18 à 6 minutes.',
@@ -392,7 +422,14 @@ const experiences: Experience[] = [
     employmentType: 'Stage',
     // Saved through an import at Paris midnight, not the admin's noon.
     company: company('Lizard Global', { logo: missing('lizard-global-logo.png', 64, 64) }),
-    description: paragraphs('Application React Native pour un client du secteur bancaire.'),
+    products: [{ id: 'pr5', name: 'Mesh', summary: 'Plateforme B2B', logo: null }],
+    // A one-line opener: the fold lands right under it, with nothing to fade.
+    description: paragraphs(
+      'Application React Native pour un client du secteur bancaire.',
+      'Virements, plafonds et opposition de carte, avec une synchronisation hors ligne et une reprise automatique dès le retour du réseau.',
+      'Tests de bout en bout sur iOS et Android, publication sur les deux stores et suivi des plantages après chaque mise en production.',
+      'Revue de code quotidienne avec l’équipe de Kuala Lumpur, démonstrations au client toutes les deux semaines.',
+    ),
     startDate: '2023-08-31T22:00:00.000Z',
     endDate: '2024-01-31T23:00:00.000Z',
     ...stamps,
@@ -470,6 +507,7 @@ function skill(name: string, cat: Skill['category'], extra: Partial<Skill> = {})
 
 const skills: Skill[] = [
   skill('GitHub Actions', skillCategories.long, {
+    featured: true,
     url: 'https://github.example.com/features/actions',
     logo: squareLogo,
   }),
@@ -477,9 +515,14 @@ const skills: Skill[] = [
     logo: squareLogo,
     url: 'https://elastic.example.com',
   }),
-  skill('Kubernetes', skillCategories.long),
+  skill('Kubernetes', skillCategories.long, { featured: true }),
   skill('Docker Compose', skillCategories.long, { logo: missing('docker-compose.svg', 64, 64) }),
-  skill('Claude', skillCategories.one, { url: 'https://claude.example.com', logo: darkOnlyLogo }),
+  // The only skill of its category: featured, it leaves no group behind.
+  skill('Claude', skillCategories.one, {
+    featured: true,
+    url: 'https://claude.example.com',
+    logo: darkOnlyLogo,
+  }),
   ...[
     'React',
     'React Native',
@@ -495,8 +538,17 @@ const skills: Skill[] = [
     'Vite',
     'Figma',
     'Accessibilité (WCAG 2.2)',
-  ].map((name) => skill(name, skillCategories.many, { logo: squareLogo })),
+  ].map((name) =>
+    skill(name, skillCategories.many, { featured: name === 'React Native', logo: squareLogo }),
+  ),
+  // About as long as the field allows (32 characters), as a tile then as a chip.
+  skill('Amazon Elastic Kubernetes (EKS)', skillCategories.long, { featured: true }),
+  skill('InfrastructureAsCodeTerraformCDK', skillCategories.long, {
+    logo: panoramaLogo,
+    url: 'https://terraform.example.com',
+  }),
   skill('MongoDB / Mongoose', skillCategories.noOrder, {
+    featured: true,
     logo: squareLogo,
     url: 'https://mongo.example.com',
   }),
@@ -547,6 +599,52 @@ const testimonials: Testimonial[] = [
 ]
 
 // ---------------------------------------------------------------------------
+// Journal
+// ---------------------------------------------------------------------------
+
+const journalCategory = category('Voyages, compétitions & moments marquants', 'journal', 'a1')
+
+let journalId = 9000
+
+function journalEntry(fields: Partial<Journal> & Pick<Journal, 'title'>): Journal {
+  journalId += 1
+
+  return {
+    id: journalId,
+    slug: `bu-journal-${journalId}`,
+    category: journalCategory,
+    content: paragraphs('Une entrée du journal.'),
+    date: STAMP,
+    shortDescription: 'Trois semaines de marche autour des Annapurnas.',
+    _status: 'published',
+    ...fields,
+    ...stamps,
+  }
+}
+
+const journal: Journal[] = [
+  journalEntry({
+    title: 'Vice-champion de France universitaire de judo par équipes, un an après la blessure',
+    featured: true,
+    coverImage: tallPortrait,
+    location: 'Institut national du judo, Paris, France',
+    content: paragraphs(longDescription.repeat(4)),
+    shortDescription: longDescription.slice(0, 280),
+    tags: ['Compétition', 'Championnats de France universitaires', 'Équipe', 'Retour'].map(
+      (value) => ({ value }),
+    ),
+  }),
+  journalEntry({
+    // No break opportunity at all, a category that isn't resolved, no cover.
+    title: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch',
+    category: 42 as unknown as Category,
+    shortDescription: '   ',
+  }),
+  journalEntry({ title: 'Kō', coverImage: missing('nepal-cover-final.jpg', 1600, 1000) }),
+  journalEntry({ title: 'Une quatrième entrée, jamais affichée' }),
+]
+
+// ---------------------------------------------------------------------------
 // Datasets
 // ---------------------------------------------------------------------------
 
@@ -569,6 +667,7 @@ export const worstCase: HomeData = {
   education,
   experiences,
   hero,
+  journal,
   projects,
   sections: visibleEverywhere,
   sectionsContent,
@@ -584,6 +683,7 @@ export const empty: HomeData = {
   education: [],
   experiences: [],
   hero: null,
+  journal: [],
   projects: [],
   sections: visibleEverywhere,
   sectionsContent: null,
@@ -599,6 +699,7 @@ export const one: HomeData = {
   education: education.slice(1, 2),
   experiences: [{ ...experiences[2], technologies: [techs.ts] }],
   hero: { ...hero, highlights: hero.highlights?.slice(2, 3) ?? [] },
+  journal: journal.slice(2, 3),
   projects: [{ ...projects[5] }],
   sections: visibleEverywhere,
   sectionsContent,

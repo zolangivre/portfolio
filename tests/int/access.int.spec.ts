@@ -11,7 +11,11 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { MAX_ANONYMOUS_CONDITIONS, MAX_ANONYMOUS_LIMIT } from '@/hooks/limitAnonymousQueries'
+import {
+  MAX_ANONYMOUS_CONDITIONS,
+  MAX_ANONYMOUS_LIMIT,
+  MAX_ANONYMOUS_SORTS,
+} from '@/hooks/limitAnonymousQueries'
 import { textToLexicalParagraphs } from '@/lib/richText'
 import configPromise from '@/payload.config'
 
@@ -584,6 +588,51 @@ describe('anonymous REST queries', () => {
     const upper = conditions(MAX_ANONYMOUS_CONDITIONS + 1).replaceAll('where[or]', 'where[OR]')
 
     expect((await get(upper)).status).toBe(400)
+  })
+
+  // A path to a field that doesn't exist still adds its join, so it counts.
+  it.each(['category.slug', 'category.nope'])(
+    'caps how many times it sorts, on %s',
+    async (path) => {
+      const sorts = (count: number) => `sort=${Array(count).fill(path).join(',')}`
+
+      expect((await get(sorts(MAX_ANONYMOUS_SORTS + 1))).status).toBe(400)
+      expect((await get(`sort=${path}`)).status).toBe(200)
+    },
+  )
+
+  // A folder has a parent folder, so one path could chain joins without end.
+  it.each(['.', '__'])('refuses a sort path that goes too deep, with "%s"', async (separator) => {
+    const path = ['coverImage', ...Array(10).fill('folder'), 'nope'].join(separator)
+
+    expect((await get(`sort=${path}`)).status).toBe(400)
+  })
+
+  // `contains` on a list of references takes a whole filter of its own.
+  it('counts the conditions nested in a contains', async () => {
+    const nested = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, i) => `where[technologies][contains][or][${i}][category.slug][equals]=access-${i}`,
+      ).join('&')
+
+    expect((await get(nested(MAX_ANONYMOUS_CONDITIONS + 1))).status).toBe(400)
+    expect((await get(nested(2))).status).toBe(200)
+  })
+
+  // `all` runs one subquery per value, `like` one comparison per word.
+  it.each([
+    ['a comma-separated all', (ids: number[]) => `where[technologies][all]=${ids.join(',')}`],
+    [
+      'an all list',
+      (ids: number[]) => ids.map((id) => `where[technologies][all][]=${id}`).join('&'),
+    ],
+    ['the words of a like', (ids: number[]) => `where[title][like]=${ids.join('%20')}`],
+  ])('counts each value of %s', async (_, query) => {
+    const ids = (count: number) => Array.from({ length: count }, (_value, i) => i + 1)
+
+    expect((await get(query(ids(MAX_ANONYMOUS_CONDITIONS + 1)))).status).toBe(400)
+    expect((await get(query(ids(2)))).status).toBe(200)
   })
 
   it.each([

@@ -3,12 +3,22 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
+import { arrive, noteHistoryMove, savePosition, startAt } from '@/lib/navigationMemory'
 import { consumePendingScrollHash } from '@/lib/pendingScrollHash'
 
-// Section content can still be streaming in behind the destination route's
-// loading.tsx when this runs, same reasoning as NavScrollSpy's retry.
+// The destination's sections may not be in the DOM yet when this runs (a
+// slow render, the page still arriving): same reasoning as NavScrollSpy's retry.
 const MAX_ATTEMPTS = 20
 const RETRY_DELAY = 150
+
+/** Whether the middle of an element is on screen, shelves scrolled sideways included. */
+function isCentreOnScreen(element: Element) {
+  const { height, left, top, width } = element.getBoundingClientRect()
+  const x = left + width / 2
+  const y = top + height / 2
+
+  return x >= 0 && x <= window.innerWidth && y >= 0 && y <= window.innerHeight
+}
 
 /**
  * next/link only scrolls to top when the destination page's first element
@@ -31,62 +41,62 @@ const RETRY_DELAY = 150
  * its project page has to fly to where the card actually ends up. It's
  * applied once more on the next frame, because next/link runs its own
  * scroll-into-view after this and can nudge the page off by a few dozen
- * pixels.
+ * pixels. In between, the browser's scroll anchoring is off: a section that
+ * takes its height once mounted (TimelineDetails) would scroll the page along,
+ * away from a position that already counts that height.
  *
- * Browser back/forward returns to where the visitor was on that page — each
- * page's last scroll position is remembered here — rather than to the top.
+ * Browser back/forward and the pages' own back links (BackLink) return to
+ * where the visitor was on that page (navigationMemory) rather than to the
+ * top. A back link also makes sure the card it left from is on screen: the
+ * visitor may have gone on to the next project, and a shelf on a phone starts
+ * again from its first card.
  */
 export function RouteScrollManager() {
   const pathname = usePathname()
   const isFirstRender = useRef(true)
-  const fromHistory = useRef(false)
-  const currentPath = useRef(pathname)
-  const positions = useRef(new Map<string, number>())
 
   useEffect(() => {
-    let frame = 0
-
-    const onPopState = () => {
-      fromHistory.current = true
-    }
-    const onScroll = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        positions.current.set(currentPath.current, window.scrollY)
-      })
-    }
+    const onPopState = () => noteHistoryMove(window.location.pathname)
+    // Not on the next frame: a link followed first would lose the position.
+    // The browser already sends one scroll event per frame.
+    const onScroll = () => savePosition(window.scrollY)
 
     window.addEventListener('popstate', onPopState)
     window.addEventListener('scroll', onScroll, { passive: true })
 
     return () => {
-      cancelAnimationFrame(frame)
       window.removeEventListener('popstate', onPopState)
       window.removeEventListener('scroll', onScroll)
     }
   }, [])
 
   useLayoutEffect(() => {
-    currentPath.current = pathname
-
     if (isFirstRender.current) {
       isFirstRender.current = false
+      startAt(pathname)
 
       return
     }
 
     const hash = consumePendingScrollHash()
-    const restored = fromHistory.current ? positions.current.get(pathname) : undefined
-    const fromHistoryNav = fromHistory.current
-
-    fromHistory.current = false
+    const { cardId, kind, position } = arrive(pathname)
 
     // Whether the page is where it should be; false while a hash target
     // hasn't rendered yet.
     function place() {
-      if (fromHistoryNav) {
-        if (restored !== undefined) {
-          window.scrollTo({ top: restored, left: 0, behavior: 'instant' })
+      if (position !== undefined) {
+        window.scrollTo({ top: position, left: 0, behavior: 'instant' })
+      }
+
+      if (kind === 'history') {
+        return true
+      }
+
+      if (kind === 'return' && position !== undefined) {
+        const card = cardId ? document.getElementById(cardId) : null
+
+        if (card && !isCentreOnScreen(card)) {
+          card.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' })
         }
 
         return true
@@ -117,11 +127,18 @@ export function RouteScrollManager() {
       timeout = window.setTimeout(retry, RETRY_DELAY)
     }
 
+    const { style } = document.documentElement
+
+    style.overflowAnchor = 'none'
     place()
-    const frame = requestAnimationFrame(retry)
+    const frame = requestAnimationFrame(() => {
+      retry()
+      style.overflowAnchor = ''
+    })
 
     return () => {
       cancelAnimationFrame(frame)
+      style.overflowAnchor = ''
       window.clearTimeout(timeout)
     }
   }, [pathname])

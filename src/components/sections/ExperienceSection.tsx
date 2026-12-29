@@ -1,11 +1,13 @@
 import { Container } from '@/components/ui/Container'
+import { ExperienceProducts } from '@/components/ui/ExperienceProducts'
 import { Pill } from '@/components/ui/Pill'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
 import { formatMonthRange } from '@/lib/dates'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { getMediaUrl } from '@/lib/media'
+import { getImageSrc } from '@/lib/media'
+import { timelineFoldHint } from '@/lib/timelineFold'
 import type { SectionCopy } from '@/lib/sectionCopy'
 import type { Experience } from '@/payload-types'
 
@@ -46,7 +48,7 @@ export function ExperienceSection({
                 typeof experience.company === 'object' && experience.company
                   ? experience.company
                   : null
-              const companyLogoUrl = getMediaUrl(company?.logo)
+              const companyLogoUrl = getImageSrc(company?.logo)
               const technologies = presentTechnologies(experience.technologies)
 
               return (
@@ -86,7 +88,7 @@ export function ExperienceSection({
                       ) : null}
                       {company?.website ? (
                         <a
-                          className="min-w-0 transition hover:text-accent"
+                          className="min-w-0 transition hover:text-accent active:opacity-60"
                           href={company.website}
                           rel="noreferrer"
                           target="_blank"
@@ -107,10 +109,12 @@ export function ExperienceSection({
                     {experience.location ? (
                       <p className="timeline-company mt-1 text-xs">{experience.location}</p>
                     ) : null}
+                    <ExperienceProducts dictionary={dictionary} products={experience.products} />
                     <div className="timeline-body">
                       {/* Folded to its opening paragraph; the
                           technologies below stay in view. */}
                       <TimelineDetails
+                        foldHint={timelineFoldHint(experience.description)}
                         hideLabel={dictionary.experience.hideDetailsLabel}
                         showLabel={dictionary.experience.showDetailsLabel}
                       >

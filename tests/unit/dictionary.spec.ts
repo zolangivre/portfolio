@@ -18,7 +18,13 @@ const keyPaths = (value: unknown, prefix = ''): string[] =>
     : [prefix.slice(0, -1)]
 
 // Every `error` submitContactForm can return (src/lib/actions/contact.ts).
-const CONTACT_ERRORS = ['invalid-email', 'missing-fields', 'server-error']
+const CONTACT_ERRORS = [
+  'invalid-email',
+  'missing-fields',
+  'rate-limited',
+  'sender-limited',
+  'server-error',
+]
 
 const statusField = Projects.fields.find(
   (field): field is SelectField => 'name' in field && field.name === 'status',
@@ -54,5 +60,53 @@ describe('dictionaries', () => {
     })
 
     expect(empty).toEqual([])
+  })
+
+  it.each([
+    [
+      'fr',
+      {
+        allCategoriesLabel: 'Tous',
+        countSuffix: 'projets',
+        emptyState: 'Aucun projet n’a encore été publié.',
+        filterAriaLabel: 'Filtrer les projets par catégorie',
+        pageDescription: 'Tous mes projets, des produits en ligne aux travaux archivés.',
+        pageEyebrow: 'Réalisations',
+        pageTitle: 'Tous les projets',
+        viewAllLabel: 'Voir tous les projets →',
+      },
+    ],
+    [
+      'en',
+      {
+        allCategoriesLabel: 'All',
+        countSuffix: 'projects',
+        emptyState: 'No projects have been published yet.',
+        filterAriaLabel: 'Filter projects by category',
+        pageDescription: 'Everything I’ve built, from live products to archived work.',
+        pageEyebrow: 'Work',
+        pageTitle: 'All projects',
+        viewAllLabel: 'See all projects →',
+      },
+    ],
+  ] as const)('%s: have the texts of the projects page', (locale, texts) => {
+    expect(getDictionary(locale).projects).toMatchObject(texts)
+  })
+
+  it.each(locales)('%s: no longer head a grid of other projects', (locale) => {
+    expect(getDictionary(locale).projects).not.toHaveProperty('othersTitle')
+  })
+})
+
+describe('the « featured » box of the projects', () => {
+  it('says in the admin where a featured project shows', () => {
+    const featured = Projects.fields.find((field) => 'name' in field && field.name === 'featured')
+
+    expect(featured).toMatchObject({
+      admin: {
+        description:
+          'Affiché en grand sur l’accueil et en premier sur la page Projets. Si aucun projet n’est coché, l’accueil montre les trois premiers.',
+      },
+    })
   })
 })

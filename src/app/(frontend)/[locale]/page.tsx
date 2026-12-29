@@ -1,3 +1,4 @@
+import { PageTransition } from '@/components/ui/PageTransition'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import {
@@ -8,6 +9,7 @@ import {
   getExperiences,
   getGlobalSettings,
   getHero,
+  getJournalEntries,
   getSectionsContent,
   getSectionsVisibility,
   getSkills,
@@ -43,6 +45,7 @@ export default async function HomePage({ params }: { params: Promise<PageParams>
     skills,
     education,
     testimonials,
+    journal,
   ] = await Promise.all([
     getHero(locale),
     getAbout(locale),
@@ -55,28 +58,32 @@ export default async function HomePage({ params }: { params: Promise<PageParams>
     getSkills(locale),
     getEducation(locale),
     getTestimonials(locale),
+    getJournalEntries(locale),
   ])
 
   return (
     <>
       <ReadingProgress />
-      <HomeSections
-        data={{
-          about,
-          contact,
-          education,
-          experiences,
-          hero,
-          projects,
-          sections,
-          sectionsContent,
-          settings,
-          skills,
-          testimonials,
-        }}
-        dictionary={dictionary}
-        locale={locale}
-      />
+      <PageTransition>
+        <HomeSections
+          data={{
+            about,
+            contact,
+            education,
+            experiences,
+            hero,
+            journal,
+            projects,
+            sections,
+            sectionsContent,
+            settings,
+            skills,
+            testimonials,
+          }}
+          dictionary={dictionary}
+          locale={locale}
+        />
+      </PageTransition>
     </>
   )
 }

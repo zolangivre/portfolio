@@ -142,6 +142,35 @@ test('the journal list is its own canonical, and shared under its section title'
   expect(meta(html, 'twitter:title')).toBe('Journal')
 })
 
+for (const [locale, heading] of [
+  ['fr', 'Tous les projets'],
+  ['en', 'All projects'],
+] as const) {
+  test(`the ${locale} projects list is its own canonical, with alternates`, async ({ request }) => {
+    const html = await getHtml(request, `/${locale}/projects`)
+    const alternates = Object.fromEntries(
+      links(html, 'alternate').map((link) => [link.hreflang, link.href]),
+    )
+
+    expect(links(html, 'canonical').map((link) => link.href)).toEqual([
+      `${origin}/${locale}/projects`,
+    ])
+    expect(alternates.fr).toBe(`${origin}/fr/projects`)
+    expect(alternates.en).toBe(`${origin}/en/projects`)
+    expect(alternates['x-default']).toBe(`${origin}/fr/projects`)
+    expect(meta(html, 'og:url')).toBe(`${origin}/${locale}/projects`)
+    expect(meta(html, 'twitter:title')).toBe(heading)
+  })
+
+  test(`/${locale}/projects has exactly one h1, naming its section`, async ({ page }) => {
+    await page.goto(`/${locale}/projects`)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+    await expect(page.getByRole('region', { name: heading })).toBeVisible()
+  })
+}
+
 test('the home page sends x-default and shares without a separate X image', async ({ request }) => {
   const html = await getHtml(request, '/fr')
   const alternates = Object.fromEntries(

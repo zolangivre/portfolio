@@ -8,9 +8,10 @@ import { Pill } from '@/components/ui/Pill'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { presentTechnologies, TechChip } from '@/components/ui/TechChip'
-import { getMediaUrl, getRelationUrl } from '@/lib/media'
+import { getImageSrc, getRelationUrl } from '@/lib/media'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
+import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 import type { Project } from '@/payload-types'
 
 type ProjectCardProps = {
@@ -18,7 +19,8 @@ type ProjectCardProps = {
   /**
    * A featured project's card: from 720px it spans the section, the device
    * on one side and the text on the other, with the live site as a button.
-   * On phones it is a card like the others, first in the row.
+   * On phones it is a card like the others. No badge: the homepage shows
+   * these cards only together, so it would be on every one.
    */
   featured?: boolean
   locale: Locale
@@ -36,9 +38,9 @@ export function ProjectCard({
   mediaRight = false,
   project,
 }: ProjectCardProps) {
-  const imageUrl = getMediaUrl(project.coverImage)
+  const imageUrl = getImageSrc(project.coverImage)
   const technologies = presentTechnologies(project.technologies)
-  const darkImageUrl = getMediaUrl(project.coverImageDark)
+  const darkImageUrl = getImageSrc(project.coverImageDark)
   const imageAlt =
     typeof project.coverImage === 'object' && project.coverImage
       ? project.coverImage.alt
@@ -86,7 +88,7 @@ export function ProjectCard({
     ) : (
       // Same name as the cover on the project page: navigating between
       // them, the browser morphs one into the other.
-      <ViewTransition default="none" name={transitionName} share="media-morph">
+      <ViewTransition default="none" name={transitionName} share={MEDIA_SHARE}>
         <div className={mediaBoxClassName}>
           {imageUrl ? (
             <SafeImage
@@ -138,7 +140,7 @@ export function ProjectCard({
             {project.title}
           </h3>
         </div>
-        {project.featured ? (
+        {project.featured && !featured ? (
           <Pill className="shrink-0" tone="accent">
             {dictionary.projects.featuredBadge}
           </Pill>

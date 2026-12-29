@@ -6,8 +6,13 @@
 its two helper scripts. Back to [GitHub](README.md).
 
 **Runs** on every push to `main` and `staging`, and on every pull request. A
-new push to the same branch cancels the run in progress. The token is
-read-only (`permissions: contents: read`), and no job uses a secret.
+new push to a pull request cancels its run in progress. A push to `staging`
+or `main` is never cancelled: each commit gets a concurrency group of its
+own, so the release-please merge (whose run skips every job) can't cancel or
+replace the run testing the merge before it. Every job has a timeout, about
+five times its usual length, and every action is pinned to a commit SHA
+(Dependabot bumps them). The token is read-only
+(`permissions: contents: read`), and no job uses a secret.
 
 ```mermaid
 flowchart LR
@@ -16,7 +21,6 @@ flowchart LR
   D["Docs fr/en in sync<br/>(PRs only)"]
   C[Changes] --> I[Integration tests]
   C --> E[E2E tests]
-  C --> H[Lighthouse]
 ```
 
 | Job                | Does                                                                                                  | Needs Postgres | Time    |
@@ -27,12 +31,10 @@ flowchart LR
 | Changes            | [`ci-site-changed.sh`](#changes-skipping-the-slow-tests): do the slow jobs need to run?               | no             | seconds |
 | Integration tests  | `pnpm test:int`: the real Payload Local API, the [schema drift test](#the-schema-drift-test) included | yes, empty     | ~50 s   |
 | E2E tests          | `pnpm test:e2e`: Chromium and `mobile-safari` (iPhone 15, WebKit) against the seeded production build | yes, seeded    | ~4 min  |
-| Lighthouse         | [`pnpm lighthouse`](#lighthouse): performance budgets on the same seeded build, warnings only         | yes, seeded    | ~4 min  |
 
-Every job runs on Ubuntu with Node 24 and `pnpm install --frozen-lockfile`.
-The first six are required checks of the [ruleset](README.md#ruleset) (their
-names must match it). Lighthouse isn't: a shared runner's timings are too
-noisy to block a merge.
+Every job runs on Ubuntu with Node 26 and `pnpm install --frozen-lockfile`.
+All six are required checks of the [ruleset](README.md#ruleset) (their
+names must match it).
 
 ## When a job is skipped
 
@@ -54,7 +56,7 @@ skipping the whole workflow with `paths:` wouldn't: nothing waits forever.
 ## Changes: skipping the slow tests
 
 On a pull request, [`ci-site-changed.sh`](../../.github/ci-site-changed.sh)
-decides whether integration, e2e and Lighthouse need to run. It lists
+decides whether integration and e2e need to run. It lists
 what is **safe** to skip, not what is risky:
 
 | Changed files                                                                                                  | Integration and e2e |
@@ -81,7 +83,8 @@ bash .github/ci-site-changed.sh origin/staging
 changes one language of a translated document and not the other. Pairs are
 found, not listed: every tracked `<name>.fr.md` goes with `<name>.md`, so
 `README.md` and every file under `docs/` are covered as soon as their twin
-exists. Adding or deleting a pair counts as changing both.
+exists. Adding or deleting a pair counts as changing both. The Claude Code
+guide (`docs/ai/`) is in French only, so it has no pairs to check.
 
 For a change that really is one-sided (a French typo, a link only one
 version has), add this line to one of the PR's commit messages:
@@ -94,13 +97,32 @@ Locally: `bash .github/check-doc-pairs.sh origin/staging`.
 
 ## Integration tests
 
-A `postgres:16-alpine` service with the database of `.env.test`
+A `postgres:17-alpine` service (production's major version, on Neon) with the database of `.env.test`
 (`payload-portfolio-test`), so the suite runs with no CI-specific config. The
 database starts empty: the suite's global setup builds it with
 `payload migrate:fresh`, from the migrations alone. That also proves a fresh
 `payload migrate` (a new environment, a preview branch) still works. The
 suite refuses to start unless `DATABASE_URL` is a local database named
 `*-test`, and never reads `.env`.
+
+### Postgres 17 locally
+
+`docker-compose.yml` runs Postgres 17 too, on a new volume, `pgdata17`:
+Postgres 17 can't open the files of the old `pgdata` volume (16). To keep a
+local database, dump it from the old volume with a throwaway Postgres 16,
+then load it into the new one (`docker volume ls` gives the volume's exact
+name):
+
+```sh
+docker run --rm -d --name pg16 -p 5433:5432 -e POSTGRES_PASSWORD=postgres \
+  -v payload-portfolio_pgdata:/var/lib/postgresql/data postgres:16-alpine
+PGPASSWORD=postgres pg_dump -h localhost -p 5433 -U postgres payload-portfolio > local.sql
+docker stop pg16
+docker compose up -d postgres
+docker compose exec -T postgres psql -U postgres payload-portfolio < local.sql
+```
+
+Once it works, `docker volume rm payload-portfolio_pgdata`.
 
 ### The schema drift test
 
@@ -118,7 +140,8 @@ ignored: Payload applies them itself.
 A Postgres service with the database of `.env.e2e`
 (`payload-portfolio-e2e-test`). Playwright's web server,
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), builds the database from
-the migrations, seeds the content of `tests/e2e/fixtures.ts`, then runs
+the migrations, seeds the content of `tests/e2e/fixtures.ts` (images and a
+video included, written to `.e2e-uploads/`), then runs
 `next build` (into `.next-e2e`) and `next start` on port 3100: the same
 production build Vercel deploys.
 
@@ -135,20 +158,25 @@ production build Vercel deploys.
 
 ## Lighthouse
 
+Not a CI job any more: in 25 runs it missed a budget once, on a simulated
+blocking time (222 ms for 200), and it ran a second production build on every
+PR. Run it by hand before a release, or after a change that adds JavaScript
+(`/audit --local` runs its own Lighthouse through chrome-devtools, without
+these budgets).
 [`lighthouserc.cjs`](../../lighthouserc.cjs) measures three pages, three runs
 each, on the seeded production build of
 [`tests/e2e/serve.ts`](../../tests/e2e/serve.ts), and keeps the median run.
 
-- **Budgets**: performance score, accessibility score, layout shift, blocking
-  time, script weight and total weight. They only warn. A missed budget is an
-  annotation on the run, and the Summary has the scores of each page
-  ([`lighthouse-summary.sh`](../../.github/lighthouse-summary.sh)). Nothing fails
-  because of them.
-- **What it doesn't say**: the seed has no images or video, so there's no
-  budget on LCP and the weights are only the code's. Real visitors are in
-  Speed Insights, on Vercel.
-- **Report**: uploaded as the `lighthouse-report` artifact, kept 7 days. Open
-  the `.html` files.
+- **Budgets**: performance score, accessibility score, largest contentful
+  paint, layout shift, blocking time, script weight and total weight. They only
+  warn, in the output of `pnpm lighthouse`; the reports land in
+  `lighthouse-report/`.
+- **Real throttling**: the network and the CPU are slowed down for real
+  (`throttlingMethod: 'devtools'`). Lighthouse's default simulates it, and
+  missed a hero photo that waited for JavaScript.
+- **What it doesn't say**: the seeded images are generated, about the weight of
+  real ones. The numbers compare one version with the next; real visitors are
+  in Speed Insights, on Vercel.
 - **`pnpm dlx`, not a dependency**: `@lhci/cli` would add about 200 packages
   and 8 audit findings, for a tool that never ships. The version is pinned in
   the `lighthouse` script of `package.json`, so Dependabot doesn't follow it:
@@ -174,5 +202,5 @@ gh run view <run-id> --log-failed | grep -iE -m20 "error|failed|✘|expected"
 
 An infrastructure failure (font download, npm registry, network, runner)
 that is green on `staging` for the same code is worth one rerun
-(`gh run rerun <run-id> --failed`). If it fails again, it's real. `/ship`
+(`gh run rerun <run-id> --failed`). If it fails again, it's real. `/ship-portfolio`
 does exactly this when it follows a PR's CI.

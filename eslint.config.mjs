@@ -35,6 +35,7 @@ const eslintConfig = [
     ignores: [
       '.next/',
       '.next-e2e/',
+      '.e2e-uploads/',
       'coverage/',
       'playwright-report/',
       'lighthouse-report/',
