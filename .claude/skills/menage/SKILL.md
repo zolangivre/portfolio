@@ -33,7 +33,7 @@ the files nothing uses any more.
 - `plans/README.md`: its **Décisions** and **Backlog** feed `/feature` and
   `/ship-plan`. It gets additions, never deleted.
 - `plans/textes-portfolio.md` (`/content-audit` reads it) and the newest
-  `plans/.health/*.json` (`/audit health` compares with it).
+  `plans/.health/*.json` (`/sante` compares with it).
 - An ignored file that a versioned file or the Backlog names, like
   `scripts/backfill-media-*.ts`: git has no copy of it.
 

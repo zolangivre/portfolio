@@ -8,7 +8,7 @@ demande. Retour à la [vue d'ensemble](README.md).
 - [En un coup d'œil](#en-un-coup-dœil)
 - [Construire et livrer](#construire-et-livrer) : `/feature`, `/ship-plan`, `/bug`, `/flaky`, `/ship-portfolio`
 - [Base de données et Payload](#base-de-données-et-payload) : `/new-migration`, `/upgrade-payload`
-- [Vérifications et audits](#vérifications-et-audits) : `/pre-pr`, `/audit`, `/preview-check`, `/content-audit`
+- [Vérifications et audits](#vérifications-et-audits) : `/pre-pr`, `/audit`, `/preview-check`, `/sante`, `/content-audit`
 - [Dépendances et sécurité](#dépendances-et-sécurité) : `/security-sweep`, `/triage-deps`
 - [Release](#release) : `/release`, `/release verify`
 - [Ménage](#ménage) : `/menage`
@@ -30,7 +30,7 @@ demande. Retour à la [vue d'ensemble](README.md).
 | Vérifier une branche avant d'ouvrir une PR                     | `/pre-pr` (ajouter `--e2e` pour les tests navigateur)       | Un rapport, aucune modification                       |
 | Auditer SEO, accessibilité et vitesse, puis corriger           | `/audit` (ou `/audit seo`, `/audit --local`)                | Un rapport ; puis une PR par correctif choisi         |
 | Regarder staging avant une release                             | `/preview-check` (ou `/preview-check local`)                | Des captures et un rapport dans `plans/`              |
-| Vérifier que la prod va bien                                   | `/audit health`                                             | Un rapport dans `plans/`                              |
+| Vérifier que la prod va bien                                   | `/sante`                                                    | Un rapport dans `plans/`                              |
 | Relire les textes fr/en du site                                | `/content-audit`                                            | Un fichier de textes dans `plans/`                    |
 | Traiter les alertes de sécurité                                | `/security-sweep`                                           | Un commit local, ou une PR quand c'est la CI          |
 | Trancher sur une PR Dependabot                                 | `/triage-deps 79`                                           | Un verdict, rien de mergé                             |
@@ -301,10 +301,9 @@ d'un coup.
 
 ### `/audit [--local] [seo|a11y|perf] [chemin…]`
 
-Deux modes. Par défaut, `/audit` creuse une fois, puis corrige ; avec
-`health`, il fait le bilan hebdomadaire de la prod, en lecture seule (voir
-[plus bas](#audit-health-url-du-site)). Le mode par défaut tourne sur la
-prod en lecture seule, ou avec `--local` sur le build de production avec
+`/audit` creuse une fois, puis corrige ; le bilan hebdomadaire de la prod,
+c'est [`/sante`](#sante-url-du-site). Il tourne sur la prod en lecture seule,
+ou avec `--local` sur le build de production avec
 contenu de test de la branche courante (http://localhost:3100). Pages par
 défaut, dans les deux langues : l'accueil, le premier projet, le journal et
 sa première entrée.
@@ -351,21 +350,26 @@ mouvement. Avec `local`, il vérifie la branche courante sur le build avec
 contenu de test, pour la mise en page cassée seulement. Les captures vont
 dans `plans/.preview/`. Lecture seule.
 
-### `/audit health [URL du site]`
+### `/sante [URL du site]`
 
-L'ancien `/site-health`, devenu un mode d'`/audit`. Un coup d'œil hebdomadaire
-à la prod, comparé au bilan précédent (`plans/.health/*.json`) :
+Est-ce que la prod va bien ? Un coup d'œil hebdomadaire, comparé au bilan
+précédent (`plans/.health/*.json`). Même commande que sur memmi ; elle a
+remplacé `/audit health`.
 
 - **Vercel** : les derniers déploiements, les groupes d'erreurs d'exécution
   sur 7 jours (nouveaux ou connus), les pages vues cette semaine et la
   précédente ;
-- **pages et liens** avec
-  [`check-links.sh`](../../.claude/skills/audit/check-links.sh) :
-  chaque page du sitemap (200, moins de 1,5 s) et chaque lien externe du
-  contenu (un 403 ou 999 de LinkedIn et consorts ne prouve pas qu'un lien est
-  mort) ;
+- **Sentry** : les issues non résolues vues ces 7 derniers jours, nouvelles
+  ou connues ;
+- **pages, médias et liens** avec
+  [`check-links.sh`](../../.claude/skills/sante/check-links.sh) :
+  chaque page du sitemap (200, moins de 1,5 s), chaque image, vidéo et PDF
+  que ces pages affichent, et chaque lien externe du contenu (un 403 ou 999 de
+  LinkedIn et consorts ne prouve pas qu'un lien est mort) ;
 - **Lighthouse et Core Web Vitals** sur l'accueil, un projet et le journal,
-  plus une trace de performance de l'accueil sur mobile.
+  plus une trace de performance de l'accueil sur mobile ;
+- **sécurité et CI** : les alertes Dependabot ouvertes par gravité, et le
+  dernier vrai passage de la CI sur `staging` et `main`.
 
 Il écrit `plans/sante-<date>.md` et les chiffres pour la fois suivante, et
 ajoute les vrais problèmes au **Backlog**. Lecture seule : aucun
@@ -598,6 +602,7 @@ nomme :
 | `/upgrade-payload` | `/new-migration`, `/ship-portfolio` à partir de 4                          | `payload-reviewer`                                          |
 | `/ship-portfolio`  | `/pre-pr`, `/new-migration`                                                |                                                             |
 | `/audit`           | `/feature` à partir de 2, pour chaque correctif choisi                     | via `/feature`                                              |
+| `/sante`           | suggère `/bug`, `/audit`, `/security-sweep`                                |                                                             |
 | `/security-sweep`  |                                                                            | `payload-reviewer`, `ui-reviewer` si `src/` a changé        |
 | `/menage`          | `/ship-portfolio` à partir de 2 (fichiers versionnés)                      |                                                             |
 | `/release`         | suggère `/triage-deps`, `/upgrade-payload`, `/preview-check`               |                                                             |
