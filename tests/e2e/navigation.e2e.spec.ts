@@ -225,6 +225,65 @@ test.describe('the way back', () => {
   })
 })
 
+/**
+ * Safari once left the page going away opaque over the one arriving, from the
+ * second slide on: it took the exit of a page that had slid in for played.
+ */
+test('a page that slid in slides out in its turn', async ({ page }) => {
+  // Whether each transition, as it starts, has a page sliding out.
+  await page.addInitScript(() => {
+    const start = document.startViewTransition.bind(document)
+
+    document.startViewTransition = (update) => {
+      const transition = start(update)
+
+      transition.ready.then(
+        () => {
+          const sliding = (half: string, name: string) =>
+            document.getAnimations().flatMap((animation) => {
+              const { pseudoElement } = animation.effect as KeyframeEffect
+              const prefix = `::view-transition-${half}(`
+
+              return pseudoElement?.startsWith(prefix) &&
+                (animation as CSSAnimation).animationName === name
+                ? [pseudoElement.slice(prefix.length, -1)]
+                : []
+            })
+          const arriving = sliding('new', 'vt-slide-in')
+          // Safari can animate the half a page doesn't have: that one, with
+          // both, isn't leaving.
+          const leaving = sliding('old', 'vt-slide-out').filter((page) => !arriving.includes(page))
+          const { dataset } = document.documentElement
+
+          dataset.slidesOut = `${dataset.slidesOut ?? ''}${leaving.length > 0 ? 'yes ' : 'no '}`
+        },
+        () => {},
+      )
+
+      return transition
+    }
+  })
+
+  const html = page.locator('html')
+  const transitionOver = () =>
+    expect(page.locator('html:active-view-transition')).toHaveCount(0, { timeout: 15_000 })
+
+  await page.goto('/fr')
+  await page.getByRole('link', { name: 'Voir tous les projets →' }).click()
+  await expect(page).toHaveURL('/fr/projects')
+  await expect(html).toHaveAttribute('data-slides-out', 'yes ', { timeout: 15_000 })
+  await transitionOver()
+
+  await page.getByRole('link', { name: '← Retour à l’accueil' }).click()
+  await expect(page).toHaveURL('/fr#projects')
+  await expect(html).toHaveAttribute('data-slides-out', 'yes yes ', { timeout: 15_000 })
+  await transitionOver()
+
+  await page.getByRole('link', { name: 'Voir tout le journal →' }).click()
+  await expect(page).toHaveURL('/fr/journal')
+  await expect(html).toHaveAttribute('data-slides-out', 'yes yes yes ', { timeout: 15_000 })
+})
+
 test('the home page leads to every project', async ({ page }) => {
   await page.goto('/fr')
 

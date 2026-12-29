@@ -329,10 +329,11 @@ html {
   }
 
   /* Previous / next between projects or journal entries (AdjacentNav),
-     to a list and back, up from a project (pageTransitions.ts): the page you leave slips out one way and the next comes in from the
-     other, a short distance — enough to say "onward" or "back", not a
-     whole-screen slide to track. The old one leaves quickly; the new one
-     settles on the default spring. */
+     to a list and back, up from a project (pageTransitions.ts): the page you
+     leave slips out one way and the next comes in from the other, a short
+     distance — enough to say "onward" or "back", not a whole-screen slide to
+     track. The old one leaves quickly; the new one settles on the default
+     spring. */
   @keyframes vt-slide-out {
     to {
       translate: var(--slide-offset) 0;
@@ -345,27 +346,30 @@ html {
     }
   }
 
-  ::view-transition-old(.nav-forward),
-  ::view-transition-old(.nav-back) {
+  /* `:only-child`: a page that leaves or arrives has one snapshot, never both.
+     Safari styles the missing one too, and takes its animation for played: when
+     that page left in its turn, it stayed put, opaque, over the one arriving. */
+  ::view-transition-old(.nav-forward):only-child,
+  ::view-transition-old(.nav-back):only-child {
     animation:
       vt-fade-out var(--duration-fast) ease-in both,
       vt-slide-out var(--duration-spring-move) var(--ease-spring-move) both;
   }
 
-  ::view-transition-new(.nav-forward),
-  ::view-transition-new(.nav-back) {
+  ::view-transition-new(.nav-forward):only-child,
+  ::view-transition-new(.nav-back):only-child {
     animation:
       vt-fade-in var(--duration-ui) ease-out var(--duration-fast) both,
       vt-slide-in var(--duration-spring-move) var(--ease-spring-move) both;
   }
 
-  ::view-transition-old(.nav-forward),
-  ::view-transition-new(.nav-back) {
+  ::view-transition-old(.nav-forward):only-child,
+  ::view-transition-new(.nav-back):only-child {
     --slide-offset: -60px;
   }
 
-  ::view-transition-new(.nav-forward),
-  ::view-transition-old(.nav-back) {
+  ::view-transition-new(.nav-forward):only-child,
+  ::view-transition-old(.nav-back):only-child {
     --slide-offset: 60px;
   }
 
