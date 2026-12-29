@@ -68,10 +68,16 @@ export const parseVariantsHint = (src: string): { base: string; widths: number[]
 /**
  * The file to fetch for a hinted src at a given width: the smallest listed
  * copy at least that wide, else the main file (without the fragment).
+ *
+ * Its spaces are encoded: uploads keep the name of their file (`Frame 4.webp`)
+ * and a srcSet is split on spaces, so the browser would drop it whole. Only
+ * the spaces, as the URL may already be encoded.
  */
 export const pickVariant = (src: string, width: number): string => {
   const { base, widths } = parseVariantsHint(src)
   const variant = widths.find((candidate) => candidate >= width)
 
-  return variant ? variantUrl(base, variant) : base
+  const url = variant ? variantUrl(base, variant) : base
+
+  return url.replace(/\s/g, encodeURIComponent)
 }
