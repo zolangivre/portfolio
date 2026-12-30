@@ -109,6 +109,10 @@ export const GlobalSettings: GlobalConfig = {
               label: 'Traînée (comète de points qui s’estompent)',
               value: 'trail',
             },
+            {
+              label: 'Aucun (le curseur normal)',
+              value: 'none',
+            },
           ],
           admin: {
             description:

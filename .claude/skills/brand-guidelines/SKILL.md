@@ -189,7 +189,7 @@ Bouncy and alive at the moments that matter, quiet everywhere else.
 - Signature moments: the typed hero name and page titles, the theme switch
   revealed as a circle from the toggle, shared-element morphs from a card to its page,
   the segmented-control pill gliding with a little bounce, the custom
-  cursor (ring or trail, a CMS choice).
+  cursor (ring, trail or none, a CMS choice).
 - Hover that moves sits inside `@media (hover: hover) and (pointer: fine)`.
 - Reduced motion keeps fades and drops movement. Every CSS animation needs
   its `prefers-reduced-motion` rule; `motion` components are covered by
