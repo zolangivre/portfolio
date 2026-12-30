@@ -34,6 +34,7 @@
     "lighthouse": "pnpm dlx @lhci/cli@0.15.1 autorun",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
+    "pull:prod": "tsx scripts/pull-prod/index.ts",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:unit && pnpm run test:dom && pnpm run test:int && pnpm run test:e2e",
     "test:coverage": "vitest run --project unit --coverage",

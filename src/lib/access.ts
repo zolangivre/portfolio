@@ -2,6 +2,8 @@ import { timingSafeEqual } from 'node:crypto'
 
 import type { Access, PayloadRequest } from 'payload'
 
+import { usesBucket } from './storage'
+
 /**
  * Read access for the collections with drafts.
  *
@@ -57,14 +59,13 @@ export const readUntrashedOrAuthenticated: Access = ({ req }) => {
  * The files are another matter. In production R2 serves them, publicly, and
  * Payload never does. Without R2 (local development, the e2e suite) they come
  * from `/api/<collection>/file/<name>`, which asks this same rule: a visitor
- * may read a file there, or the pages would show no image at all. The test on
- * R2_ACCESS_KEY_ID is the one that turns the storage plugin on in
- * payload.config.ts.
+ * may read a file there, or the pages would show no image at all. `usesBucket`
+ * is what turns the storage plugin on in payload.config.ts.
  */
 export const readUploadsOrAuthenticated: Access = ({ isReadingStaticFile, req }) => {
   if (req.user) return true
 
-  return Boolean(isReadingStaticFile) && !process.env.R2_ACCESS_KEY_ID
+  return Boolean(isReadingStaticFile) && !usesBucket()
 }
 
 /**

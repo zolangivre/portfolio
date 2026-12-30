@@ -18,7 +18,7 @@ Portfolio de développeur bilingue (FR/EN), entièrement piloté par un CMS : co
 - **Page des projets** : `/projects` liste tous les projets publiés, avec un filtre par catégorie ; l'accueil ne montre que ceux mis en avant, ou les trois premiers si aucun ne l'est
 - **Notification de contact** : un e-mail facultatif (via Resend) dès qu'un message arrive par le formulaire, pour ne pas le découvrir seulement dans l'admin
 - **Revalidation automatique** : un enregistrement dans l'admin invalide exactement les pages qui affichent ce contenu, par tag de cache, dans les deux langues (avec une revalidation toutes les 24 h comme filet de sécurité)
-- **Fichiers** : sur le disque local en développement, sur [Cloudflare R2](https://developers.cloudflare.com/r2/) en production via `@payloadcms/storage-s3` (activé par `R2_ACCESS_KEY_ID`). Les fichiers sont servis directement depuis le domaine public du bucket, sans passer par une fonction Vercel. Les images sont redimensionnées à 1920 px maximum et converties en WebP à l'envoi. Les vidéos partent du navigateur directement vers R2 avec une URL pré-signée, ce qui contourne la limite de 4,5 Mo des requêtes Vercel
+- **Fichiers** : sur le disque local en développement, sur [Cloudflare R2](https://developers.cloudflare.com/r2/) en production via `@payloadcms/storage-s3` (activé par `R2_ACCESS_KEY_ID`, jamais avec une base locale). Les fichiers sont servis directement depuis le domaine public du bucket, sans passer par une fonction Vercel. Les images sont redimensionnées à 1920 px maximum et converties en WebP à l'envoi. Les vidéos partent du navigateur directement vers R2 avec une URL pré-signée, ce qui contourne la limite de 4,5 Mo des requêtes Vercel
 
 ## Démarrage rapide
 
@@ -48,19 +48,20 @@ La base est exposée sur `127.0.0.1:5432` et le site sur `127.0.0.1:3000` : aucu
 
 ## Variables d'environnement
 
-| Variable                    | Description                                                                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`              | Chaîne de connexion PostgreSQL                                                                                        |
-| `PAYLOAD_SECRET`            | Clé secrète de Payload (sessions, jetons)                                                                             |
-| `NEXT_PUBLIC_SITE_URL`      | URL publique du site (SEO, sitemap, lien de réinitialisation du mot de passe)                                         |
-| `R2_ACCESS_KEY_ID`          | _Facultatif en local._ Clé du jeton d'API R2 : envoie les fichiers sur Cloudflare R2. Sans elle, ils restent en local |
-| `R2_SECRET_ACCESS_KEY`      | Secret de ce jeton d'API R2                                                                                           |
-| `R2_ACCOUNT_ID`             | Identifiant du compte Cloudflare (sert à construire l'adresse de R2)                                                  |
-| `R2_BUCKET`                 | Nom du bucket R2                                                                                                      |
-| `R2_PUBLIC_URL`             | Domaine public du bucket : les URL des médias sont construites à partir de lui                                        |
-| `RESEND_API_KEY`            | _Facultatif._ Active l'e-mail de notification du formulaire de contact. Sans elle, les messages restent dans l'admin  |
-| `CONTACT_NOTIFICATION_FROM` | Adresse d'expédition de cette notification, sur un domaine vérifié chez Resend                                        |
-| `CONTACT_NOTIFICATION_TO`   | Destinataire. Par défaut : l'e-mail de contact des Global Settings                                                    |
+| Variable                    | Description                                                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | Chaîne de connexion PostgreSQL                                                                                                                 |
+| `PROD_DATABASE_URL`         | _Facultatif, en local seulement._ Adresse de la production, lue par `pnpm pull:prod`                                                           |
+| `PAYLOAD_SECRET`            | Clé secrète de Payload (sessions, jetons)                                                                                                      |
+| `NEXT_PUBLIC_SITE_URL`      | URL publique du site (SEO, sitemap, lien de réinitialisation du mot de passe)                                                                  |
+| `R2_ACCESS_KEY_ID`          | _Facultatif en local._ Clé du jeton d'API R2 : envoie les fichiers sur Cloudflare R2. Sans elle, ou avec une base locale, ils restent en local |
+| `R2_SECRET_ACCESS_KEY`      | Secret de ce jeton d'API R2                                                                                                                    |
+| `R2_ACCOUNT_ID`             | Identifiant du compte Cloudflare (sert à construire l'adresse de R2)                                                                           |
+| `R2_BUCKET`                 | Nom du bucket R2                                                                                                                               |
+| `R2_PUBLIC_URL`             | Domaine public du bucket : les URL des médias sont construites à partir de lui                                                                 |
+| `RESEND_API_KEY`            | _Facultatif._ Active l'e-mail de notification du formulaire de contact. Sans elle, les messages restent dans l'admin                           |
+| `CONTACT_NOTIFICATION_FROM` | Adresse d'expédition de cette notification, sur un domaine vérifié chez Resend                                                                 |
+| `CONTACT_NOTIFICATION_TO`   | Destinataire. Par défaut : l'e-mail de contact des Global Settings                                                                             |
 
 ## Scripts
 
@@ -68,6 +69,7 @@ La base est exposée sur `127.0.0.1:5432` et le site sur `127.0.0.1:3000` : aucu
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `pnpm dev`                                                             | Serveur de développement                                                                               |
 | `pnpm devsafe`                                                         | Pareil, après avoir vidé le cache `.next`                                                              |
+| `pnpm pull:prod`                                                       | Copie le contenu de la production dans la base locale (voir plus bas)                                  |
 | `pnpm build` / `pnpm start`                                            | Build et serveur de production                                                                         |
 | `pnpm generate:types`                                                  | Régénère `src/payload-types.ts` après un changement de schéma                                          |
 | `pnpm payload migrate`                                                 | Applique les migrations en attente                                                                     |
@@ -80,6 +82,18 @@ La base est exposée sur `127.0.0.1:5432` et le site sur `127.0.0.1:3000` : aucu
 | `pnpm test:unit` / `pnpm test:dom` / `pnpm test:int` / `pnpm test:e2e` | Chaque suite séparément                                                                                |
 | `pnpm test:e2e:ui` / `pnpm test:e2e:report`                            | Mode UI de Playwright / rapport HTML du dernier passage e2e                                            |
 | `pnpm test:coverage`                                                   | Tests unitaires avec couverture, en échec sous 90 % sur `src/lib`, `src/hooks`, le proxy et le sitemap |
+
+### Travailler sur le contenu de la production
+
+`pnpm pull:prod` remplace la base locale par une copie de celle de production. La copie ne va que dans un sens : la production est lue, jamais modifiée, et ce que vous changez en local reste en local.
+
+1. Dans `.env`, donner à `PROD_DATABASE_URL` la chaîne de connexion de la branche de production (console Neon, bouton **Connect**)
+2. Démarrer Postgres avec `docker compose up -d postgres`, et arrêter `pnpm dev` s'il tourne
+3. Lancer `pnpm pull:prod`, puis `pnpm dev`, et se connecter à l'admin avec son compte de production
+
+- Les messages de contact, les sessions, les clés d'API et les tâches programmées ne sont pas copiés
+- L'ancienne base locale est gardée sous le nom `<nom>-before-pull`, jusqu'à la copie suivante
+- Les images et les vidéos sont téléchargées depuis `R2_PUBLIC_URL` dans `media/` et `videos/` : long la première fois, puis seulement les nouveautés. Avec une base locale, l'application n'écrit jamais dans le bucket R2, même avec les clés dans `.env` : supprimer une image en local ne touche pas celle du site
 
 ## Modèle de contenu
 

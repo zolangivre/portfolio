@@ -33,6 +33,7 @@ import { limitAnonymousQueries } from './hooks/limitAnonymousQueries'
 import { canRunJobs } from './lib/access'
 import { parseSender } from './lib/emailSender'
 import { previewPath, previewURL } from './lib/preview'
+import { usesBucket } from './lib/storage'
 import { adminGroups, translateSeoFields } from './lib/adminLabels'
 import { GlobalSettings } from './globals/GlobalSettings'
 import { Hero } from './globals/Hero'
@@ -96,7 +97,7 @@ const email =
  */
 const r2StorageBase = {
   bucket: process.env.R2_BUCKET || '',
-  enabled: Boolean(process.env.R2_ACCESS_KEY_ID),
+  enabled: usesBucket(),
   config: {
     region: 'auto',
     endpoint: process.env.R2_ACCOUNT_ID
@@ -512,8 +513,9 @@ export default buildConfig({
         endpoints: [],
       }),
     }),
-    // Falls back to local disk storage when R2 credentials are unset (local
-    // dev), and uploads to Cloudflare R2 when they're set (production).
+    // Falls back to local disk storage when R2 credentials are unset or the
+    // database is local (lib/storage.ts), and uploads to Cloudflare R2 in
+    // production.
     //
     // Two instances, one bucket, differing on `clientUploads` alone — see the
     // header of collections/Videos.ts for why the split exists. The plugin
