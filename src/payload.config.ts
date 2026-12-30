@@ -33,6 +33,7 @@ import { limitAnonymousQueries } from './hooks/limitAnonymousQueries'
 import { canRunJobs } from './lib/access'
 import { parseSender } from './lib/emailSender'
 import { previewPath, previewURL } from './lib/preview'
+import { generatedSeoTitle } from './lib/seo'
 import { usesBucket } from './lib/storage'
 import { adminGroups, translateSeoFields } from './lib/adminLabels'
 import { GlobalSettings } from './globals/GlobalSettings'
@@ -468,10 +469,7 @@ export default buildConfig({
       collections: ['projects', 'journal'],
       uploadsCollection: 'media',
       fields: translateSeoFields,
-      generateTitle: ({ doc }) => {
-        const title = (doc as { title?: string })?.title
-        return title ? `${title} | Developer Portfolio` : 'Developer Portfolio'
-      },
+      generateTitle: ({ doc }) => generatedSeoTitle(doc),
       generateDescription: ({ doc }) => {
         const shortDescription = (doc as { shortDescription?: string })?.shortDescription
         return shortDescription ?? ''

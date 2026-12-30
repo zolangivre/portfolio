@@ -89,6 +89,15 @@ export function homeTitle({
   return profession ? `${name} — ${profession}` : name
 }
 
+/**
+ * What the admin's "generate" button puts in a page's SEO title: the
+ * document's own title. The layout's `title.template` already adds the site's
+ * suffix, so one here would show twice.
+ */
+export function generatedSeoTitle(doc: { title?: string | null } | null | undefined): string {
+  return doc?.title ?? ''
+}
+
 /** Drops undefined, null and empty values so the JSON never says "undefined". */
 function compact<T extends Record<string, unknown>>(data: T): T {
   return Object.fromEntries(

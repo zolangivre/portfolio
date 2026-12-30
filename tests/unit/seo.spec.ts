@@ -19,6 +19,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  generatedSeoTitle,
   homeTitle,
   journalJsonLd,
   pageMetadata,
@@ -57,6 +58,22 @@ describe('homeTitle', () => {
     expect(homeTitle({ fallback: 'Portfolio', name: undefined, profession: undefined })).toBe(
       'Portfolio',
     )
+  })
+})
+
+// Plan 037: the SEO tab's button fills the document's own title, with no suffix:
+// the site's `title.template` adds its own.
+describe('generatedSeoTitle', () => {
+  it('returns the title as is, with no suffix', () => {
+    expect(generatedSeoTitle({ title: 'PatateProd' })).toBe('PatateProd')
+  })
+
+  it('returns an empty string when the document has no title', () => {
+    expect(generatedSeoTitle({})).toBe('')
+  })
+
+  it('returns an empty string when the title is null', () => {
+    expect(generatedSeoTitle({ title: null })).toBe('')
   })
 })
 
