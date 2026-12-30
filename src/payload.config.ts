@@ -447,7 +447,7 @@ export default buildConfig({
           enabled: { find: true, update: true },
         },
         'sections-visibility': {
-          description: 'Which sections the site shows.',
+          description: 'Which sections the site shows, and their order on the homepage.',
           enabled: { find: true, update: true },
         },
       },

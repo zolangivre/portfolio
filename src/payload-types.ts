@@ -2317,13 +2317,18 @@ export interface Footer {
   createdAt?: string | null;
 }
 /**
- * Choisissez les sections affichées sur le site. Une section désactivée disparaît de la page d’accueil, de la navigation et, pour le journal, de ses pages dédiées. Une publication programmée part au passage quotidien de 7 h UTC qui suit l’heure choisie. Un global ne se dépublie pas : seule la publication se programme.
+ * Choisissez l’ordre des sections sur la page d’accueil, et celles affichées sur le site. Une section désactivée disparaît de la page d’accueil, de la navigation et, pour le journal, de ses pages dédiées. Une publication programmée part au passage quotidien de 7 h UTC qui suit l’heure choisie. Un global ne se dépublie pas : seule la publication se programme.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sections-visibility".
  */
 export interface SectionsVisibility {
   id: number;
+  /**
+   * Glissez les étiquettes. La bannière reste toujours en haut. Une section retirée de la liste passe à la fin : pour la masquer, décochez-la plus bas.
+   */
+  homeOrder?:
+    ('projects' | 'experience' | 'education' | 'skills' | 'about' | 'journal' | 'testimonials' | 'contact')[] | null;
   /**
    * Affiche ou masque la section Bannière sur tout le site.
    */
@@ -2657,6 +2662,7 @@ export interface FooterSelect<T extends boolean = true> {
  * via the `definition` "sections-visibility_select".
  */
 export interface SectionsVisibilitySelect<T extends boolean = true> {
+  homeOrder?: T;
   hero?: T;
   about?: T;
   projects?: T;

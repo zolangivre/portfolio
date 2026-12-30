@@ -43,6 +43,7 @@ import * as migration_20261228_004741_add_contact_location from './20261228_0047
 import * as migration_20261230_112406_add_page_accent_color from './20261230_112406_add_page_accent_color';
 import * as migration_20261230_125359_extend_palette from './20261230_125359_extend_palette';
 import * as migration_20261230_140332_remove_unused_fields from './20261230_140332_remove_unused_fields';
+import * as migration_20261230_144135_add_home_order from './20261230_144135_add_home_order';
 
 export const migrations = [
   {
@@ -269,5 +270,10 @@ export const migrations = [
     up: migration_20261230_140332_remove_unused_fields.up,
     down: migration_20261230_140332_remove_unused_fields.down,
     name: '20261230_140332_remove_unused_fields'
+  },
+  {
+    up: migration_20261230_144135_add_home_order.up,
+    down: migration_20261230_144135_add_home_order.down,
+    name: '20261230_144135_add_home_order'
   }
 ];

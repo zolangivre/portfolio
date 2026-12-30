@@ -134,3 +134,66 @@ test('turning the projects off removes their page and their link', async ({ page
     expect(await status('/fr/projects')).toBe(200)
   }
 })
+
+test('reordering the home page moves its sections on the next request', async ({
+  page,
+  request,
+}) => {
+  const admin = await loginAsEditor(request)
+  const savedOrder = async () => {
+    const response = await request.get('/api/globals/sections-visibility')
+    expect(response.ok()).toBe(true)
+
+    return ((await response.json()) as { homeOrder?: string[] }).homeOrder
+  }
+  const defaultOrder = [
+    'projects',
+    'experience',
+    'education',
+    'skills',
+    'about',
+    'journal',
+    'testimonials',
+    'contact',
+  ]
+  const chosen = [
+    'contact',
+    'about',
+    'projects',
+    'experience',
+    'education',
+    'skills',
+    'journal',
+    'testimonials',
+  ]
+  const expectOrder = async (locale: 'fr' | 'en', order: string[]) => {
+    await page.goto(`/${locale}`)
+    const sections = page.locator(order.map((id) => `main section#${id}`).join(', '))
+
+    await expect(sections).toHaveCount(order.length)
+    expect(await sections.evaluateAll((found) => found.map((section) => section.id))).toEqual(order)
+  }
+  // The dots on the right only show on wide screens.
+  const railLinks = () =>
+    page.getByRole('navigation', { name: 'Index des sections' }).getByRole('link').allTextContents()
+  const headerLinks = () => primaryNav(page).getByRole('link').allTextContents()
+
+  await page.setViewportSize({ height: 900, width: 1600 })
+  await expectOrder('fr', defaultOrder)
+  const before = await savedOrder()
+
+  await admin.updateGlobal('sections-visibility', { homeOrder: chosen })
+
+  try {
+    await expectOrder('fr', chosen)
+    expect(await railLinks()).toEqual(['Contact', 'Projets', 'Journal'])
+    // The menu keeps its own order; only the journal link finds a new place.
+    expect(await headerLinks()).toEqual(['Projets', 'Contact', 'Journal'])
+    await expectOrder('en', chosen)
+  } finally {
+    await admin.updateGlobal('sections-visibility', { homeOrder: before })
+    expect(await savedOrder()).toEqual(before)
+    await expectOrder('fr', defaultOrder)
+    expect(await headerLinks()).toEqual(['Projets', 'Journal', 'Contact'])
+  }
+})

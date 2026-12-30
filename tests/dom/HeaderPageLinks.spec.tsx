@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Header } from '@/components/layout/Header'
 import { IndexRail } from '@/components/layout/IndexRail'
+import type { HomeSectionKey } from '@/lib/homeOrder'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
-import { navItems } from '@/lib/nav'
+import { navItems, railItems } from '@/lib/nav'
 import type { SectionsVisibility } from '@/payload-types'
 
 /**
@@ -195,6 +196,64 @@ describe('Header « journal » link', () => {
 
     expect(journal().getAttribute('href')).toBe('/fr/journal')
     expect(journal().getAttribute('aria-current')).toBeNull()
+  })
+})
+
+describe('Header « journal » link with a chosen home page order', () => {
+  const texts = (homeOrder: HomeSectionKey[]) => {
+    mount('fr', '/fr', { sections: { homeOrder } })
+
+    return nav()
+      .getAllByRole('link')
+      .map((item) => item.textContent)
+  }
+
+  it('moves ahead of the links whose sections now follow the journal', () => {
+    expect(texts(['journal', 'projects', 'contact'])).toStrictEqual([
+      'Journal',
+      labels.fr,
+      'Ailleurs',
+      'Contact',
+    ])
+  })
+
+  // The menu keeps the order of the Navigation global.
+  it('goes last when nothing linked follows it, the other links unmoved', () => {
+    expect(texts(['contact', 'projects', 'journal'])).toStrictEqual([
+      labels.fr,
+      'Ailleurs',
+      'Contact',
+      'Journal',
+    ])
+  })
+})
+
+describe('IndexRail in the order of the page', () => {
+  // What the layout hands it: the header's items, sorted.
+  const rail = (homeOrder: HomeSectionKey[]) => {
+    const sections: Partial<SectionsVisibility> = { homeOrder }
+
+    render(
+      <IndexRail
+        dictionary={getDictionary('fr')}
+        items={railItems(itemsOf('fr', { sections }), sections as SectionsVisibility)}
+        locale="fr"
+      />,
+    )
+
+    return within(
+      screen.getByRole('navigation', { name: getDictionary('fr').nav.sectionIndexLabel }),
+    )
+      .getAllByRole('link')
+      .map((item) => item.getAttribute('href'))
+  }
+
+  it('lists the dots as the sections come down the page', () => {
+    expect(rail(['contact', 'journal', 'projects'])).toStrictEqual([
+      '/fr#contact',
+      '/fr#journal',
+      '/fr#projects',
+    ])
   })
 })
 
