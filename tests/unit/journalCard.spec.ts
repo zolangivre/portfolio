@@ -18,7 +18,6 @@ const category = (id: number, name: string, order?: string): Category =>
     group: 'journal',
     id,
     name,
-    slug: `categorie-${id}`,
   }) as Category
 
 const variant = (width: number) => ({ url: `https://media.test/a-w${width}.webp`, width })

@@ -4,7 +4,7 @@ import { APIError, type CollectionBeforeOperationHook, type Where } from 'payloa
  * Bounds what one anonymous REST read may ask of the database.
  *
  * The REST API is public, and Payload caps neither a query's `where` nor its
- * page size. Each condition on a relationship (`category.slug`) adds joins —
+ * page size. Each condition on a relationship (`category.name`) adds joins —
  * two per condition with the access rule's own — so a single request listing
  * thousands of them sent Neon one statement with thousands of joins. `sort`
  * does the same: each path through a relationship adds its joins, kept even
@@ -26,7 +26,7 @@ export const MAX_ANONYMOUS_CONDITIONS = 20
 export const MAX_ANONYMOUS_SORTS = 5
 
 /**
- * How many fields a path may go through (`technologies.category.slug` is 3).
+ * How many fields a path may go through (`technologies.category.name` is 3).
  * Each relationship on the way adds joins, and a folder has a parent folder:
  * without this, one path could be as long as the request.
  */

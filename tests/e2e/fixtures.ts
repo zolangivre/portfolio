@@ -24,11 +24,7 @@ export const navigation = [
   { en: 'Contact', fr: 'Contact', href: '#contact' },
 ] as const
 
-export const technologies = [
-  { name: 'React', slug: 'e2e-react' },
-  { name: 'Payload', slug: 'e2e-payload' },
-  { name: 'Docker', slug: 'e2e-docker' },
-] as const
+export const technologies = [{ name: 'React' }, { name: 'Payload' }, { name: 'Docker' }] as const
 
 type TechnologyName = (typeof technologies)[number]['name']
 
@@ -75,14 +71,13 @@ export const media = {
 export const privateProject = { en: 'Hidden project', fr: 'Projet caché', slug: 'e2e-hidden' }
 
 /**
- * Public journal entries. `category` is the slug of a category the
- * migrations seed; `categoryName` its French name, as the filter shows it.
+ * Public journal entries. `categoryName` is the French name of a category the
+ * migrations seed, as the filter shows it.
  */
 export const journalEntries = [
   {
     /** The page's own colour (a palette key); the others keep the site's. */
     accentColor: 'blue',
-    category: 'journal-sport',
     categoryName: 'Sport',
     en: 'First memory',
     fr: 'Premier souvenir',
@@ -90,7 +85,6 @@ export const journalEntries = [
   },
   {
     accentColor: undefined,
-    category: 'journal-travel',
     categoryName: 'Voyage',
     en: 'Second memory',
     fr: 'Second souvenir',
@@ -107,7 +101,7 @@ export const journalBodyMarker = 'E2E-JOURNAL-BODY'
 
 export const privateJournalEntry = {
   accentColor: undefined,
-  category: 'journal-sport',
+  categoryName: 'Sport',
   en: 'Private memory',
   fr: 'Souvenir privé',
   slug: 'e2e-private-memory',

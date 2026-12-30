@@ -466,7 +466,6 @@ export default buildConfig({
     redirectsPlugin(redirectsConfig),
     seoPlugin({
       collections: ['projects', 'journal'],
-      globals: ['hero'],
       uploadsCollection: 'media',
       fields: translateSeoFields,
       generateTitle: ({ doc }) => {

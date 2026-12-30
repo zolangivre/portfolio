@@ -64,8 +64,8 @@ const createMessage = async (name: string, extra: { read?: boolean } = {}) => {
   return doc
 }
 
-const createTechnology = async (slug: string) => {
-  const doc = await payload.create({ collection: 'technologies', data: { name: slug, slug } })
+const createTechnology = async (name: string) => {
+  const doc = await payload.create({ collection: 'technologies', data: { name } })
   technologyIds.push(doc.id)
   return doc
 }

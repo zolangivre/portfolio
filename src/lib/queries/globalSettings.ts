@@ -21,7 +21,7 @@ const fetchGlobalSettings = unstable_cache(
   ['settings'],
   {
     revalidate: FALLBACK_REVALIDATE,
-    // The photo and the SEO default image are media uploads.
+    // The photo, the background photos and the social icons are media uploads.
     tags: [cacheTags.settings, cacheTags.media],
   },
 )

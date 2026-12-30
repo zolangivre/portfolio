@@ -36,7 +36,7 @@ beforeAll(async () => {
 
   const category = await payload.create({
     collection: 'categories',
-    data: { group: 'tech', name: 'Featured test', slug: 'featured-test' },
+    data: { group: 'tech', name: 'Featured test' },
   })
   categoryId = category.id
 })

@@ -27,7 +27,7 @@ vi.mock('@/components/ui/RevealGroup', () => ({
 }))
 
 const category = (id: number, name: string, order: string) =>
-  ({ _order: order, group: 'tech', id, name, slug: name.toLowerCase() }) as Category
+  ({ _order: order, group: 'tech', id, name }) as Category
 
 const frontend = category(1, 'Frontend', 'a0')
 const backend = category(2, 'Backend', 'a1')

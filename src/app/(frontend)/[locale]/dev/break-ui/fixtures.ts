@@ -104,7 +104,7 @@ let categoryId = 9000
 function category(name: string, group: Category['group'], _order: string | null): Category {
   categoryId += 1
 
-  return { id: categoryId, name, slug: `bu-category-${categoryId}`, group, _order, ...stamps }
+  return { id: categoryId, name, group, _order, ...stamps }
 }
 
 let technologyId = 9000
@@ -112,7 +112,7 @@ let technologyId = 9000
 function technology(name: string, extra: Partial<Technology> = {}): Technology {
   technologyId += 1
 
-  return { id: technologyId, name, slug: `bu-tech-${technologyId}`, ...extra, ...stamps }
+  return { id: technologyId, name, ...extra, ...stamps }
 }
 
 const techs = {
@@ -404,7 +404,6 @@ const experiences: Experience[] = [
     startDate: '2025-04-01T12:00:00.000Z',
     endDate: null,
     ...stamps,
-    currentlyWorking: true,
   },
   {
     id: 9002,
@@ -473,7 +472,6 @@ const education: Education[] = [
     startDate: '2023-09-03T12:00:00.000Z',
     endDate: null,
     ...stamps,
-    currentlyStudying: true,
   },
   {
     id: 9002,

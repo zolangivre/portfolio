@@ -111,15 +111,13 @@ export async function generateMetadata({
     profession: settings?.profession,
   })
   const description = settings?.seo?.defaultDescription ?? dictionary.meta.defaultDescription
-  const imageUrl = getMediaUrl(settings?.seo?.defaultImage)
-  const images = imageUrl ? [{ url: imageUrl }] : undefined
 
   return {
     metadataBase: new URL(siteUrl),
     description,
+    // No `images`: `opengraph-image.tsx` supplies the card.
     openGraph: {
       description,
-      images,
       locale: OG_LOCALES[locale],
       siteName: settings?.name ?? title,
       title: home,

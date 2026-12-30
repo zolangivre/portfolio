@@ -100,7 +100,7 @@ beforeAll(async () => {
     'categories',
     await payload.create({
       collection: 'categories',
-      data: { group: 'journal', name: 'Access', slug: 'access-journal' },
+      data: { group: 'journal', name: 'Access journal' },
     }),
   )
 
@@ -489,7 +489,7 @@ describe('references in rich text', () => {
       await payload.find({
         collection: 'categories',
         limit: 1,
-        where: { slug: { equals: 'access-journal' } },
+        where: { name: { equals: 'Access journal' } },
       })
     ).docs[0]!.id
 
@@ -575,7 +575,7 @@ describe('anonymous REST queries', () => {
   const conditions = (count: number) =>
     Array.from(
       { length: count },
-      (_, i) => `where[or][${i}][category.slug][equals]=access-${i}`,
+      (_, i) => `where[or][${i}][category.name][equals]=access-${i}`,
     ).join('&')
 
   it(`accepts up to ${MAX_ANONYMOUS_CONDITIONS} conditions`, async () => {
@@ -594,7 +594,7 @@ describe('anonymous REST queries', () => {
   })
 
   // A path to a field that doesn't exist still adds its join, so it counts.
-  it.each(['category.slug', 'category.nope'])(
+  it.each(['category.name', 'category.nope'])(
     'caps how many times it sorts, on %s',
     async (path) => {
       const sorts = (count: number) => `sort=${Array(count).fill(path).join(',')}`
@@ -616,7 +616,7 @@ describe('anonymous REST queries', () => {
     const nested = (count: number) =>
       Array.from(
         { length: count },
-        (_, i) => `where[technologies][contains][or][${i}][category.slug][equals]=access-${i}`,
+        (_, i) => `where[technologies][contains][or][${i}][category.name][equals]=access-${i}`,
       ).join('&')
 
     expect((await get(nested(MAX_ANONYMOUS_CONDITIONS + 1))).status).toBe(400)
@@ -692,7 +692,7 @@ describe('anonymous REST queries', () => {
       } = await payload.find({
         collection: 'categories',
         limit: 1,
-        where: { slug: { equals: 'access-journal' } },
+        where: { name: { equals: 'Access journal' } },
       })
 
       track(
@@ -718,7 +718,7 @@ describe('anonymous REST queries', () => {
       )
 
       expect(status).toBe(200)
-      expect(body.docs[0]!.category).toMatchObject({ slug: 'access-journal' })
+      expect(body.docs[0]!.category).toMatchObject({ name: 'Access journal' })
       // `media` is closed to visitors, so its references stay ids.
       expect(body.docs[0]!.gallery).toEqual(gallery)
     })
@@ -731,7 +731,7 @@ describe('anonymous REST queries', () => {
       for (let i = 0; i < 15; i++) {
         const technology = await payload.create({
           collection: 'technologies',
-          data: { name: `Access ${i}`, slug: `access-tech-${i}` },
+          data: { name: `Access ${i}` },
         })
         technologies.push(track('technologies', technology).id)
       }

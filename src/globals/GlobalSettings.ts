@@ -48,12 +48,6 @@ export const GlobalSettings: GlobalConfig = {
       label: 'Photo de profil',
     },
     {
-      name: 'logo',
-      type: 'upload',
-      relationTo: 'media',
-      label: 'Logo du site',
-    },
-    {
       name: 'theme',
       type: 'group',
       label: 'Thème',
@@ -246,12 +240,6 @@ export const GlobalSettings: GlobalConfig = {
           label: 'Description par défaut',
           localized: true,
           defaultValue: 'Professional developer portfolio powered by Payload CMS and Next.js.',
-        },
-        {
-          name: 'defaultImage',
-          type: 'upload',
-          relationTo: 'media',
-          label: 'Image OG par défaut',
         },
       ],
     },

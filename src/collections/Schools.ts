@@ -18,7 +18,7 @@ export const Schools: CollectionConfig = {
   admin: {
     group: adminGroups.taxonomy,
     description: 'Écoles référencées par les entrées de formation.',
-    defaultColumns: ['logo', 'name', 'location', 'updatedAt'],
+    defaultColumns: ['logo', 'name', 'website', 'updatedAt'],
     useAsTitle: 'name',
   },
   access: {
@@ -47,12 +47,6 @@ export const Schools: CollectionConfig = {
       name: 'website',
       type: 'text',
       label: 'Site web',
-    },
-    {
-      name: 'location',
-      type: 'text',
-      label: 'Lieu',
-      localized: true,
     },
     {
       name: 'description',

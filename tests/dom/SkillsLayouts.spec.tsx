@@ -41,7 +41,7 @@ vi.mock('matter-js', async (importOriginal) => {
 })
 
 const category = (id: number, name: string) =>
-  ({ _order: `a${id}`, group: 'tech', id, name, slug: name.toLowerCase() }) as Category
+  ({ _order: `a${id}`, group: 'tech', id, name }) as Category
 
 const frontend = category(1, 'Frontend')
 const backend = category(2, 'Backend')
