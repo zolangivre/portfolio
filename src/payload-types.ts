@@ -2076,7 +2076,7 @@ export interface Setting {
     /**
      * Curseur personnalisé affiché sur ordinateur. Automatiquement désactivé sur les écrans tactiles et pour les personnes qui préfèrent réduire les animations.
      */
-    cursorEffect?: ('ring' | 'trail') | null;
+    cursorEffect?: ('ring' | 'trail' | 'none') | null;
     /**
      * L’arrière-plan de toutes les pages. Les couleurs suivent la couleur principale et la couleur secondaire. Les animations sont automatiquement réduites pour les personnes qui le demandent.
      */
