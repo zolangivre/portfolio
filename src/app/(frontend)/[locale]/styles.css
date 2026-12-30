@@ -3376,9 +3376,9 @@
     }
   }
 
-  /* The homepage's projects (ProjectsSection.tsx): the featured ones one
-   under the other, each across the section. On phones the list is the shelf
-   instead (above). */
+  /* The homepage's projects (ProjectsSection.tsx) in the large layout: the
+   featured ones one under the other, each across the section. On phones the
+   list is the shelf instead (above). */
   @media (min-width: 720px) {
     .project-featured {
       display: grid;

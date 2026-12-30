@@ -32,11 +32,14 @@ const project = (id: number, title: string, featured = false) =>
     updatedAt: '2026-01-01T00:00:00.000Z',
   }) as unknown as Project
 
-const mount = (projects: Project[], locale: Locale = 'fr') =>
+type Layout = 'large' | 'grid' | null
+
+const mount = (projects: Project[], locale: Locale = 'fr', layout?: Layout) =>
   render(
     <ProjectsSection
       content={content}
       dictionary={getDictionary(locale)}
+      layout={layout}
       locale={locale}
       projects={projects}
     />,
@@ -182,4 +185,66 @@ describe('ProjectsSection', () => {
     expect(screen.getByText(message)).toBeDefined()
     expect(screen.queryByRole('link')).toBeNull()
   })
+})
+
+describe('ProjectsSection layout', () => {
+  const featuredRun = [
+    project(1, 'Alpha'),
+    project(2, 'Beta', true),
+    project(3, 'Gamma', true),
+    project(4, 'Delta'),
+    project(5, 'Epsilon', true),
+    project(6, 'Zeta', true),
+  ]
+
+  it.each(['large', null] as const)('keeps the wide cards with %s', (layout) => {
+    mount(featuredRun, 'fr', layout)
+
+    expect(cardTitles()).toStrictEqual(['Beta', 'Gamma', 'Epsilon', 'Zeta'])
+
+    for (const id of [2, 3, 5, 6]) {
+      expect(card(id).querySelector('a[aria-hidden="true"]'), String(id)).not.toBeNull()
+      expect(card(id).closest('.project-grid'), String(id)).toBeNull()
+    }
+  })
+
+  it('shows the same featured projects, in the same order, as normal cards of the grid', () => {
+    mount(featuredRun, 'fr', 'grid')
+
+    expect(cardTitles()).toStrictEqual(['Beta', 'Gamma', 'Epsilon', 'Zeta'])
+
+    for (const id of [2, 3, 5, 6]) {
+      expect(card(id).closest('.project-grid.shelf'), String(id)).not.toBeNull()
+      expect(card(id).querySelector('a[aria-hidden="true"]'), String(id)).toBeNull()
+    }
+  })
+
+  it.each([
+    ['fr', 'À la une'],
+    ['en', 'Featured'],
+  ] as const)('puts no featured badge in the grid in %s', (locale, badge) => {
+    mount([project(1, 'Alpha', true), project(2, 'Beta', true)], locale, 'grid')
+
+    // In the grid first: the wide cards have no badge either.
+    expect(card(1).closest('.project-grid')).not.toBeNull()
+    expect(screen.queryByText(badge)).toBeNull()
+  })
+
+  it.each(['large', 'grid'] as const)(
+    'shows the grid of the first three with %s when none is featured',
+    (layout) => {
+      mount(
+        [project(1, 'Alpha'), project(2, 'Beta'), project(3, 'Gamma'), project(4, 'Delta')],
+        'fr',
+        layout,
+      )
+
+      expect(cardTitles()).toStrictEqual(['Alpha', 'Beta', 'Gamma'])
+
+      for (const id of [1, 2, 3]) {
+        expect(card(id).closest('.project-grid.shelf'), String(id)).not.toBeNull()
+        expect(card(id).querySelector('a[aria-hidden="true"]'), String(id)).toBeNull()
+      }
+    },
+  )
 })
