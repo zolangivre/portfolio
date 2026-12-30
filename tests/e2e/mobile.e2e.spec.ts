@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { loginAsEditor, longExperience, longTestimonial } from './api'
+import { loginAsEditor, longExperience, longTestimonial, projectLogo } from './api'
 import { journalEntries, media, projects } from './fixtures'
-import { hiddenInHero, primaryNav } from './ui'
+import { hiddenInHeader, hiddenInHero, primaryNav } from './ui'
 
 /**
  * Runs in the mobile project only (an iPhone on WebKit, see
@@ -298,35 +298,128 @@ test('the copy-email button answers a tap on a 44px square', async ({ page }) =>
   expect(await hits(middleX, middleY + reach)).toBe(label)
 })
 
-// UX-4 (plan 015): the typed title of a detail page lays out its whole text
-// from the first paint, so its height never changes while it types. The
-// seeded title fits one line on a phone: the h1 is narrowed so it wraps,
-// as a real two-line title does.
-test('the typed title of a journal entry keeps its height while it types', async ({ page }) => {
-  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
-  await page.addStyleTag({ content: 'h1 { max-width: 4.5em; }' })
+// UX-4 (plans 015 and 034): the typed title of a detail page lays out its whole
+// text from the first paint, so its height and line breaks never change while it
+// types. The seeded title fits one line on a phone: the h1 is narrowed so it
+// wraps, as a real two-line title does. The CSS animations are played again and
+// held at the start, middle and end of the typing, rather than caught in passing.
+test('the typed title of a journal entry keeps its lines while it types', async ({ page }) => {
+  const title = journalEntries[0].fr
 
-  const heading = page.getByRole('heading', { level: 1, name: journalEntries[0].fr })
+  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
+  await page.addStyleTag({ content: 'h1 { max-width: 6em; }' })
+
+  const heading = page.getByRole('heading', { level: 1, name: title })
 
   await expect(heading).toBeVisible()
 
-  // Typing starts 550ms after hydration and takes 55ms a letter: sampled
-  // every frame for 2.5s, it is caught at every step.
-  const heights = await heading.evaluate(
-    (h1) =>
-      new Promise<number[]>((resolve) => {
-        const samples: number[] = []
-        const start = performance.now()
-        const sample = () => {
-          samples.push(Math.round(h1.getBoundingClientRect().height))
-          if (performance.now() - start < 2500) requestAnimationFrame(sample)
-          else resolve(samples)
-        }
-        sample()
-      }),
-  )
+  const steps = await heading.evaluate(async (h1) => {
+    await document.fonts.ready
 
-  expect(new Set(heights).size, `heights seen: ${[...new Set(heights)].join(', ')}`).toBe(1)
+    const letters = [...h1.querySelectorAll<HTMLElement>('.typed-letter')]
+
+    for (const element of h1.querySelectorAll<HTMLElement>('*')) {
+      element.style.animation = 'none'
+      void element.offsetWidth
+      element.style.removeProperty('animation')
+    }
+
+    const animations = document
+      .getAnimations()
+      .filter(({ effect }) => h1.contains((effect as KeyframeEffect).target))
+
+    animations.forEach((animation) => animation.pause())
+
+    // Each character's line, read from the text itself, whatever wraps it.
+    const lines = () => {
+      const walker = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT)
+      const tops: { character: string; top: number }[] = []
+
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent!
+
+        for (let index = 0; index < text.length; index += 1) {
+          const range = document.createRange()
+
+          range.setStart(node, index)
+          range.setEnd(node, index + 1)
+          tops.push({
+            character: text[index]!,
+            top: Math.round(range.getClientRects()[0]?.top ?? -1),
+          })
+        }
+      }
+
+      return tops
+    }
+
+    // 300ms before the first letter, 55ms for each; the last step is past them.
+    return [0, 300 + (letters.length / 2) * 55, 300 + (letters.length + 2) * 55].map((time) => {
+      animations.forEach((animation) => {
+        animation.currentTime = time
+      })
+
+      const characters = lines()
+      // Words that don't sit on a single line.
+      const split: string[] = []
+      let word: typeof characters = []
+
+      for (const entry of [...characters, { character: ' ', top: 0 }]) {
+        if (/\s/.test(entry.character)) {
+          if (new Set(word.map(({ top }) => top)).size > 1) {
+            split.push(word.map(({ character }) => character).join(''))
+          }
+          word = []
+        } else {
+          word.push(entry)
+        }
+      }
+
+      return {
+        height: Math.round(h1.getBoundingClientRect().height),
+        lines: characters
+          .filter(({ character }) => !/\s/.test(character))
+          .map(({ top }) => top - Math.round(h1.getBoundingClientRect().top)),
+        split,
+        untyped: letters.filter((letter) => getComputedStyle(letter).color === 'rgba(0, 0, 0, 0)')
+          .length,
+      }
+    })
+  })
+
+  const [start, middle, end] = steps as [(typeof steps)[0], (typeof steps)[0], (typeof steps)[0]]
+
+  // The three moments really are three states of the typing.
+  expect(start.untyped, 'letters untyped at the start').toBe([...title].length)
+  expect(middle.untyped).toBeGreaterThan(0)
+  expect(middle.untyped).toBeLessThan(start.untyped)
+  expect(end.untyped).toBe(0)
+
+  expect(new Set(start.lines).size, 'the title wraps').toBeGreaterThan(1)
+  for (const step of [start, middle, end]) {
+    expect(step.height).toBe(start.height)
+    expect(step.lines).toEqual(start.lines)
+    expect(step.split).toEqual([])
+  }
+})
+
+// The header's entrance is CSS alone too: WebKit has to play it to the end.
+test('the header of a project page finishes its entrance', async ({ page, request }) => {
+  const remove = await projectLogo(request)
+
+  try {
+    await page.goto(`/fr/projects/${projects[0]!.slug}`)
+
+    await expect.poll(() => hiddenInHeader(page, { logo: true })).toEqual([])
+  } finally {
+    await remove()
+  }
+})
+
+test('the header of a journal entry finishes its entrance', async ({ page }) => {
+  await page.goto(`/fr/journal/${journalEntries[0].slug}`)
+
+  await expect.poll(() => hiddenInHeader(page)).toEqual([])
 })
 
 // The dividers draw themselves with the scroll: the last one has to be done by

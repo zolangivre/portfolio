@@ -1765,9 +1765,9 @@
     text-wrap: pretty;
   }
 
-  /* Not h1: every h1 here is typed in character by character, and balancing
-   would re-break its lines on each new letter. The journal list's h1 is the
-   exception: it isn't typed, and reads as a section heading. */
+  /* Not h1: the typed titles fill their lines like any text. The journal
+   list's h1 is the exception: it isn't typed, and reads as a section
+   heading. */
   h2,
   h3,
   h4,
@@ -1810,21 +1810,28 @@
   }
 
   /*
- * The hero's entrance, in CSS so that it starts with the first paint instead
- * of waiting for hydration.
+ * The entrance at the top of the home, project and journal pages, in CSS so
+ * that it starts with the first paint instead of waiting for hydration.
+ * `--rise-step` is the place in the cascade.
  *
- * The photo is the page's largest paint on phones and must never start from
- * `opacity: 0`: Chrome then leaves it out of LCP altogether, whatever it fades
- * in to. It only moves.
+ * The page's largest paint (the hero's photo on phones, a project's logo on
+ * desktop) must never start from `opacity: 0`: Chrome then leaves it out of
+ * LCP altogether, whatever it fades in to. It only moves.
  */
-  @keyframes hero-rise {
+  @keyframes rise {
     from {
       opacity: 0;
       transform: translateY(18px);
     }
   }
 
-  @keyframes hero-fade {
+  @keyframes rise-solid {
+    from {
+      transform: translateY(18px);
+    }
+  }
+
+  @keyframes rise-fade {
     from {
       opacity: 0;
     }
@@ -1836,9 +1843,14 @@
     }
   }
 
-  .hero-rise {
-    animation: hero-rise var(--duration-slow) var(--ease-out-premium)
-      calc(var(--hero-step, 0) * 80ms) backwards;
+  .rise,
+  .rise-solid {
+    animation: rise var(--duration-slow) var(--ease-out-premium) calc(var(--rise-step, 0) * 80ms)
+      backwards;
+  }
+
+  .rise-solid {
+    animation-name: rise-solid;
   }
 
   .hero-photo {
@@ -1846,58 +1858,70 @@
   }
 
   /*
- * The name typing itself in. Each letter is transparent for as long as its
+ * A title typing itself in (TypedLetters): the hero's name, and the h1 of the
+ * project and journal pages. Each letter is transparent for as long as its
  * animation runs, then simply there; it keeps its place meanwhile, so nothing
  * moves. The cursor is the background of the next letter to come, then a
  * pseudo-element after the last one. Not a pseudo-element on every letter:
- * between two of them, it stops the browser from kerning the pair.
+ * between two of them, it stops Chrome from kerning the pair (Safari never
+ * kerns across elements).
  */
-  @keyframes hero-letter-untyped {
+  @keyframes letter-untyped {
     from,
     to {
       color: transparent;
+      /* High contrast would repaint it in the forced text colour: the whole
+         title would show at once, the cursor in the middle of it. */
+      forced-color-adjust: none;
     }
   }
 
-  @keyframes hero-letter-next {
+  @keyframes letter-next {
     from,
     to {
       background-size: 0.06em 0.8em;
     }
   }
 
-  .hero-title-letters {
-    --hero-type-delay: 300ms;
-    --hero-type-speed: 55ms;
+  .typed-letters {
+    --type-delay: 300ms;
+    --type-speed: 55ms;
+    /* Centred on the line, against the letter to come. */
+    --caret-at: left center;
+    --caret-bottom: calc(50% - 0.4em);
+  }
+
+  #hero-title .typed-letters {
+    /* 0.28em is Bagel Fat One's descent: the cursor stands on the baseline. */
+    --caret-at: left 0.08em bottom 0.28em;
+    --caret-bottom: 0.28em;
     /* Room for the cursor after the last letter. */
     padding-right: 0.14em;
   }
 
-  .hero-title-letter {
-    --hero-typed-at: calc(var(--hero-type-delay) + var(--hero-letter) * var(--hero-type-speed));
+  .typed-letter {
+    --typed-at: calc(var(--type-delay) + var(--letter) * var(--type-speed));
     animation:
-      hero-letter-untyped var(--hero-typed-at),
-      hero-letter-next var(--hero-type-speed) calc(var(--hero-typed-at) - var(--hero-type-speed));
-    /* 0.28em is Bagel Fat One's descent: the cursor stands on the baseline. */
-    background: linear-gradient(var(--accent), var(--accent)) left 0.08em bottom 0.28em / 0 0
-      no-repeat;
+      letter-untyped var(--typed-at),
+      letter-next var(--type-speed) calc(var(--typed-at) - var(--type-speed));
+    background: linear-gradient(var(--accent), var(--accent)) var(--caret-at) / 0 0 no-repeat;
   }
 
   /* Nothing typed yet: the cursor waits before the first letter. */
-  .hero-title-letter:first-child {
+  .typed-letter:first-child {
     animation:
-      hero-letter-untyped var(--hero-typed-at),
-      hero-letter-next var(--hero-typed-at);
+      letter-untyped var(--typed-at),
+      letter-next var(--typed-at);
   }
 
-  .hero-title-letter:last-child {
+  .typed-letter:last-child {
     position: relative;
   }
 
-  .hero-title-letter:last-child::after {
-    animation: logo-cursor-blink 1.1s step-end var(--hero-typed-at) infinite;
+  .typed-letter:last-child::after {
+    animation: logo-cursor-blink 1.1s step-end var(--typed-at) infinite;
     background: var(--accent);
-    bottom: 0.28em;
+    bottom: var(--caret-bottom);
     content: '';
     height: 0.8em;
     left: calc(100% + 0.08em);
@@ -1906,21 +1930,34 @@
     width: 0.06em;
   }
 
+  /* A page the visitor comes back to (Entrance): no entrance, the title is
+   whole and its cursor blinks at once. */
+  .rise[data-returning],
+  .rise-solid[data-returning],
+  .typed-letters[data-returning] .typed-letter {
+    animation: none;
+  }
+
+  .typed-letters[data-returning] .typed-letter:last-child::after {
+    animation-delay: 0s;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .hero-rise {
+    .rise {
       /* Over the 0.01ms safety net of globals.css: a fade isn't movement. */
       animation-duration: var(--duration-slow) !important;
-      animation-name: hero-fade;
+      animation-name: rise-fade;
     }
 
+    .rise-solid,
     .hero-photo,
-    .hero-title-letter,
-    .hero-title-letter:first-child,
-    .hero-title-letter:last-child::after {
+    .typed-letter,
+    .typed-letter:first-child,
+    .typed-letter:last-child::after {
       animation: none;
     }
 
-    .hero-title-letter:last-child::after {
+    .typed-letter:last-child::after {
       opacity: 1;
     }
   }
@@ -1935,50 +1972,6 @@
       padding-left: 0.2em;
       text-align: center;
       text-wrap: balance;
-    }
-  }
-
-  /* The typed titles of the project and journal pages (AnimatedTitle). The
-   whole title is always laid out, the part not typed yet invisible, so the
-   h1 has its final height from the first paint. */
-  .animated-title-untyped {
-    color: transparent;
-  }
-
-  /* High contrast would repaint it in the forced text colour: the whole
-   title would show at once, the cursor in the middle of it. */
-  @media (forced-colors: active) {
-    .animated-title-untyped {
-      forced-color-adjust: none;
-    }
-  }
-
-  /* The cursor stands before the next letter to type, or after the last
-   one once typed. The letter's own inline carries it, so it takes no width
-   and changes no line break; the bar is its ::after, out of the flow. */
-  .animated-title-caret {
-    position: relative;
-  }
-
-  .animated-title-caret::after {
-    animation: logo-cursor-blink 1.1s step-end infinite;
-    background: var(--accent);
-    content: '';
-    height: 0.8em;
-    left: 0;
-    position: absolute;
-    top: 50%;
-    translate: 0 -50%;
-    width: 0.06em;
-  }
-
-  .animated-title-caret.is-end::after {
-    left: calc(100% + 0.08em);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .animated-title-caret::after {
-      animation: none;
     }
   }
 

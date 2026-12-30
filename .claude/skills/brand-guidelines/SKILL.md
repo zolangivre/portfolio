@@ -183,8 +183,8 @@ Bouncy and alive at the moments that matter, quiet everywhere else.
 - Animate `transform`, `scale` and `opacity`, not layout.
 - Every press is felt: a 100ms dip (`0.94`–`0.98`) on the press, not the
   release.
-- Signature moments: the typed hero name, the theme switch revealed as a
-  circle from the toggle, shared-element morphs from a card to its page,
+- Signature moments: the typed hero name and page titles, the theme switch
+  revealed as a circle from the toggle, shared-element morphs from a card to its page,
   the segmented-control pill gliding with a little bounce, the custom
   cursor (ring or trail, a CMS choice).
 - Hover that moves sits inside `@media (hover: hover) and (pointer: fine)`.
