@@ -301,6 +301,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                 eager
                 fallbackAlt={project.title}
                 frame={mockupFrame}
+                halo={Boolean(project.accentColor)}
                 image={project.mockupImage}
                 imageDark={project.mockupImageDark}
                 transitionName={`project-media-${project.slug}`}
@@ -311,7 +312,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
               />
             ) : imageUrl || darkImageUrl ? (
               <div className="media-halo-frame relative isolate mt-8">
-                <MediaHalo />
+                {project.accentColor ? <MediaHalo /> : null}
                 <ViewTransition
                   default="none"
                   name={`project-media-${project.slug}`}

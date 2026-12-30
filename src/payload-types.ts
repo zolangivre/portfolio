@@ -430,7 +430,7 @@ export interface Project {
   status?: ('live' | 'in-progress' | 'archived') | null;
   category?: (number | null) | Category;
   /**
-   * Facultative. Toute la page prend cette couleur ; vide, elle garde celle du site.
+   * Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.
    */
   accentColor?:
     | (
@@ -744,7 +744,7 @@ export interface Journal {
     | null;
   featured?: boolean | null;
   /**
-   * Facultative. Toute la page prend cette couleur ; vide, elle garde celle du site.
+   * Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.
    */
   accentColor?:
     | (

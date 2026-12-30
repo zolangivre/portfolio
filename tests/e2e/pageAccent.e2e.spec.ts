@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { DEFAULT_PALETTE_KEY, FOREGROUND_TONES, getPaletteColor } from '../../src/lib/theme/palette'
+import { loginAsEditor } from './api'
 import { journalEntries, media, projects } from './fixtures'
 
 /**
@@ -210,11 +211,42 @@ test.describe('halo', () => {
   })
 
   // A recording has no <img>: it is not a missing file.
-  test('glows behind a screen recording too', async ({ page }) => {
-    await page.goto(`/fr/projects/${beta.slug}`)
+  test('glows behind a screen recording too', async ({ page, request }) => {
+    const admin = await loginAsEditor(request)
+    const { docs } = await admin.find('projects', { slug: { equals: beta.slug } })
+    const { id } = docs[0]!
 
-    await expect(halo(page)).toHaveCount(1)
-    await expect(halo(page)).toBeVisible()
+    try {
+      await admin.update('projects', id, { accentColor: 'teal' })
+      await page.goto(`/fr/projects/${beta.slug}`)
+
+      await expect(halo(page)).toHaveCount(1)
+      await expect(halo(page)).toBeVisible()
+    } finally {
+      await admin.update('projects', id, { accentColor: null })
+    }
+  })
+
+  // No colour picked: the page looks as if the field didn't exist.
+  test('is not there on pages that keep the colour of the site', async ({ page, request }) => {
+    await page.goto(`/fr/projects/${beta.slug}`)
+    await expect(page.locator('article video').first()).toBeAttached()
+    await expect(halo(page)).toHaveCount(0)
+
+    const admin = await loginAsEditor(request)
+    const { docs } = await admin.find('journal', { slug: { equals: first.slug } })
+    const { id } = docs[0]!
+
+    try {
+      await admin.update('journal', id, { accentColor: null })
+      await page.goto(`/fr/journal/${first.slug}`)
+
+      await expect(page.getByRole('img', { name: media.cover })).toBeVisible()
+      await expectTheme(page, DEFAULT_PALETTE_KEY, 'light')
+      await expect(halo(page)).toHaveCount(0)
+    } finally {
+      await admin.update('journal', id, { accentColor: first.accentColor })
+    }
   })
 
   test('is not there without an image, nor on the lists', async ({ page }) => {

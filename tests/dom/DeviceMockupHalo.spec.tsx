@@ -6,7 +6,8 @@ import { DeviceMockup, type MockupFrame } from '@/components/ui/DeviceMockup'
 import type { Media } from '@/payload-types'
 
 /**
- * The halo behind a project's device: on its page only, never on a card, and
+ * The halo behind a project's device: on its page only, when that page has a
+ * colour of its own, never on a card, and
  * outside the element shared with the card, so the device arrives from the card
  * without carrying the halo along.
  */
@@ -34,6 +35,7 @@ const frames: MockupFrame[] = ['phone', 'desktop', 'custom']
 
 const mockup = (props: {
   frame: MockupFrame
+  halo?: boolean
   transitionName?: string
   variant?: 'card' | 'featured' | 'page'
 }) =>
@@ -52,7 +54,7 @@ afterEach(cleanup)
 
 describe('DeviceMockup halo', () => {
   it.each(frames)('%s: one halo on the project page, outside the shared element', (frame) => {
-    mockup({ frame, transitionName: 'project-media-x' })
+    mockup({ frame, halo: true, transitionName: 'project-media-x' })
 
     expect(halos()).toHaveLength(1)
     expect(halos()[0]!.getAttribute('aria-hidden')).toBe('true')
@@ -64,15 +66,22 @@ describe('DeviceMockup halo', () => {
   })
 
   it.each(frames)('%s: the accent colour, not the capture', (frame) => {
-    mockup({ frame })
+    mockup({ frame, halo: true })
 
     expect(halos()).toHaveLength(1)
     expect((halos()[0] as HTMLElement).style.backgroundImage).toBe('')
   })
 
+  it.each(frames)('%s: none on a page that keeps the colour of the site', (frame) => {
+    mockup({ frame })
+
+    expect(screen.getByRole('img', { name: 'Capture' })).toBeTruthy()
+    expect(halos()).toHaveLength(0)
+  })
+
   it.each(['card', 'featured'] as const)('never on a %s', (variant) => {
     for (const frame of frames) {
-      mockup({ frame, transitionName: `project-media-${frame}`, variant })
+      mockup({ frame, halo: true, transitionName: `project-media-${frame}`, variant })
     }
 
     expect(screen.getAllByRole('img', { name: 'Capture' })).toHaveLength(frames.length)

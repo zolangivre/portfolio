@@ -42,7 +42,8 @@ export const pageColorField = (): SelectField => ({
   label: 'Couleur de la page',
   options: colorOptions,
   admin: {
-    description: 'Facultative. Toute la page prend cette couleur ; vide, elle garde celle du site.',
+    description:
+      'Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.',
     position: 'sidebar',
     components: {
       Field: '/components/admin/ColorSwatchSelect#ColorSwatchSelect',

@@ -9,7 +9,8 @@ type MediaHaloProps = {
 
 /**
  * The soft glow behind the image that opens a page: the photo itself, blurred,
- * or the accent. It fills its nearest positioned parent, which must be
+ * or the accent. Only on a page with a colour of its own (PageAccent): the others
+ * keep the plain background of the site. It fills its nearest positioned parent, which must be
  * `isolate` to keep it above the page's background. Outside the image's
  * <ViewTransition>, or it would fly in from the card with it.
  */

@@ -13,7 +13,7 @@ describe('pageColorField', () => {
       admin: {
         components: { Field: '/components/admin/ColorSwatchSelect#ColorSwatchSelect' },
         description:
-          'Facultative. Toute la page prend cette couleur ; vide, elle garde celle du site.',
+          'Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.',
         position: 'sidebar',
       },
       label: 'Couleur de la page',

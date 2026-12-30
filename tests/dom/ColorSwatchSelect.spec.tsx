@@ -19,7 +19,7 @@ vi.mock('@payloadcms/ui', () => ({
 
 const label = 'Couleur de la page'
 const description =
-  'Facultative. Toute la page prend cette couleur ; vide, elle garde celle du site.'
+  'Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.'
 
 const props = {
   field: { admin: { description }, label, name: 'accentColor', type: 'select' },

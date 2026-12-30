@@ -219,7 +219,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
                 className="media-halo-frame relative isolate mx-auto mt-8"
                 style={{ width: `min(100%, calc(70svh * ${coverWidth / coverHeight}))` }}
               >
-                <MediaHalo preview={coverImage?.placeholder} />
+                {entry.accentColor ? <MediaHalo preview={coverImage?.placeholder} /> : null}
                 <ViewTransition
                   default="none"
                   name={`journal-media-${entry.slug}`}

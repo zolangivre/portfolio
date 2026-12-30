@@ -342,6 +342,8 @@ type DeviceMockupProps = {
   imageDark?: MediaRelation
   /** This device is the page's largest image: fetch it first. */
   eager?: boolean
+  /** A glow of the accent behind the device (page only), when the page has a colour of its own. */
+  halo?: boolean
   /**
    * Shared by the card and the page of one project: navigating between them,
    * the browser morphs this device from one into the other.
@@ -365,6 +367,7 @@ export function DeviceMockup({
   eager,
   fallbackAlt,
   frame,
+  halo,
   image,
   imageDark,
   transitionName,
@@ -440,7 +443,7 @@ export function DeviceMockup({
         className={`relative isolate ${PAGE_BOXES[frame]}`}
         style={{ '--mockup-ratio': mediaWidth / mediaHeight } as CSSProperties}
       >
-        <MediaHalo />
+        {halo ? <MediaHalo /> : null}
         {shared}
       </div>
     </div>
