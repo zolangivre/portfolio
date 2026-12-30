@@ -56,6 +56,9 @@ export const palette: PaletteColor[] = [
   { key: 'neutral', label: 'Neutre', light: '#525252', dark: '#a8a8a8', fgOnLight: 'light', fgOnDark: 'dark' },
 ]
 
+/** The palette as the options of a Payload select, for every field that picks a color. */
+export const colorOptions = palette.map((color) => ({ label: color.label, value: color.key }))
+
 export const paletteByKey: Record<string, PaletteColor> = Object.fromEntries(
   palette.map((color) => [color.key, color]),
 )
@@ -73,7 +76,8 @@ export function getPaletteColor(key: string | null | undefined): PaletteColor {
 /**
  * Builds the inline <style> content that overrides --accent/--accent-fg/
  * --accent-2 for the current request, based on the primary/accent colors
- * chosen in Payload. Every other accent-* token is derived from these via
+ * chosen in Payload: the site's (locale layout), or a page's own (PageAccent).
+ * Every other accent-* token is derived from these via
  * color-mix() in globals.css, so this is the only per-color CSS needed.
  */
 export function buildThemeStyle(primaryKey: string | null | undefined, accentKey: string | null | undefined) {

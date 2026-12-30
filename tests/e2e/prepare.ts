@@ -242,6 +242,7 @@ for (const project of [...projects].reverse()) {
   await createLocalized(
     'projects',
     {
+      accentColor: project.accentColor,
       slug: project.slug,
       technologies: project.technologies.map((name) => technologyIds.get(name)!),
       ...projectMedia[project.slug],
@@ -283,6 +284,7 @@ for (const [entry, status] of [
   await createLocalized(
     'journal',
     {
+      accentColor: entry.accentColor,
       category: categoryId(entry.category),
       coverImage: entry.slug === journalEntries[0].slug ? cover : undefined,
       date: '2026-01-15T00:00:00.000Z',

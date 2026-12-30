@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { isValidHexColor } from '@/lib/color'
 import {
   buildThemeStyle,
+  colorOptions,
   DEFAULT_PALETTE_KEY,
   FOREGROUND_TONES,
   getPaletteColor,
@@ -109,6 +110,12 @@ describe('palette', () => {
       expect(isValidHexColor(color.light), color.key).toBe(true)
       expect(isValidHexColor(color.dark), color.key).toBe(true)
     }
+  })
+
+  // Shared by the settings and the colour of a page: the same tested palette.
+  it('offers the 24 colours as select options, in palette order', () => {
+    expect(colorOptions).toHaveLength(24)
+    expect(colorOptions).toEqual(palette.map(({ key, label }) => ({ label, value: key })))
   })
 
   it.each(palette.map((color) => [color.key, color] as const))(

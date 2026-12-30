@@ -6,9 +6,7 @@ import { revalidateGlobalAfterChange } from '@/hooks/revalidateSite'
 import { readPublishedOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
 
-import { palette } from '../lib/theme/palette'
-
-const colorOptions = palette.map((color) => ({ label: color.label, value: color.key }))
+import { colorOptions } from '../lib/theme/palette'
 
 export const GlobalSettings: GlobalConfig = {
   slug: 'settings',
@@ -72,7 +70,8 @@ export const GlobalSettings: GlobalConfig = {
           defaultValue: 'orange',
           options: colorOptions,
           admin: {
-            description: 'La couleur d’accent principale, utilisée partout sur le site.',
+            description:
+              'La couleur d’accent principale, utilisée partout sur le site, sauf sur les pages qui ont leur propre couleur.',
             components: {
               Field: '/components/admin/ColorSwatchSelect#ColorSwatchSelect',
             },

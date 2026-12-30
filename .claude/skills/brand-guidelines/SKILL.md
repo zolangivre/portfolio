@@ -60,7 +60,9 @@ rejected this direction explicitly.
 ## 3. Colour
 
 **The accent is the owner's choice, not the brand's.** He picks a primary
-and an optional secondary colour in Payload → Global Settings → Theme. Never
+and an optional secondary colour in Payload → Global Settings → Theme, and a
+project or journal entry can have its own (`PageAccent`): its whole page takes
+it, while the home page and the lists keep the site's. Never
 hardcode a hue as "the" brand colour, and never design something that only
 works in orange.
 

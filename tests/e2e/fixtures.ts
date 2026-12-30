@@ -34,12 +34,15 @@ type TechnologyName = (typeof technologies)[number]['name']
 
 /** Public projects, in the order the site lists them (drag-and-drop order; the seed creates them last-first because new documents go on top). */
 export const projects: readonly {
+  /** The page's own colour (a palette key); the others keep the site's. */
+  accentColor?: string
   en: string
   fr: string
   slug: string
   technologies: readonly TechnologyName[]
 }[] = [
   {
+    accentColor: 'crimson',
     en: 'Alpha project',
     fr: 'Projet Alpha',
     slug: 'e2e-alpha',
@@ -77,6 +80,8 @@ export const privateProject = { en: 'Hidden project', fr: 'Projet caché', slug:
  */
 export const journalEntries = [
   {
+    /** The page's own colour (a palette key); the others keep the site's. */
+    accentColor: 'blue',
     category: 'journal-sport',
     categoryName: 'Sport',
     en: 'First memory',
@@ -84,6 +89,7 @@ export const journalEntries = [
     slug: 'e2e-first-memory',
   },
   {
+    accentColor: undefined,
     category: 'journal-travel',
     categoryName: 'Voyage',
     en: 'Second memory',
@@ -100,6 +106,7 @@ export const journalEntries = [
 export const journalBodyMarker = 'E2E-JOURNAL-BODY'
 
 export const privateJournalEntry = {
+  accentColor: undefined,
   category: 'journal-sport',
   en: 'Private memory',
   fr: 'Souvenir privé',

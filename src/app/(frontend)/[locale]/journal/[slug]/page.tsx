@@ -11,8 +11,10 @@ import { Divider } from '@/components/ui/Divider'
 import { Entrance } from '@/components/ui/Entrance'
 import { FadeImage } from '@/components/ui/FadeImage'
 import { MediaGallery } from '@/components/ui/MediaGallery'
+import { MediaHalo } from '@/components/ui/MediaHalo'
 import { Pill } from '@/components/ui/Pill'
 import { ReadingProgress } from '@/components/ui/ReadingProgress'
+import { PageAccent } from '@/components/ui/PageAccent'
 import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/Reveal'
 import { RichText } from '@/components/ui/RichText'
@@ -161,130 +163,141 @@ export default async function JournalEntryPage({ params }: { params: Promise<Pag
       : null
 
   return (
-    <PageTransition>
-      <article className="content-section">
-        <JsonLd
-          data={journalJsonLd({
-            authorName: settings?.name,
-            date: entry.date,
-            description: entry.meta?.description || entry.shortDescription,
-            imageUrl: getMediaUrl(entry.meta?.image) ?? imageUrl,
-            locale,
-            siteUrl,
-            slug: entry.slug,
-            title: entry.title,
-            updatedAt: entry.updatedAt,
-          })}
-        />
-        <ReadingProgress />
-        <Container>
-          {/* In CSS, with the first paint: in a <Reveal>, the top of the page
+    <>
+      <PageAccent color={entry.accentColor} />
+      <PageTransition>
+        <article className="content-section">
+          <JsonLd
+            data={journalJsonLd({
+              authorName: settings?.name,
+              date: entry.date,
+              description: entry.meta?.description || entry.shortDescription,
+              imageUrl: getMediaUrl(entry.meta?.image) ?? imageUrl,
+              locale,
+              siteUrl,
+              slug: entry.slug,
+              title: entry.title,
+              updatedAt: entry.updatedAt,
+            })}
+          />
+          <ReadingProgress />
+          <Container>
+            {/* In CSS, with the first paint: in a <Reveal>, the top of the page
             stays hidden until hydration. */}
-          <Entrance className="rise">
-            <BackLink
-              // Back to this one's own card, not the top of the page: the image
-              // morphs back into it, and a card far down isn't left off-screen.
-              cardId={`entry-${entry.slug}`}
-              home={{ href: `/${locale}#journal`, label: dictionary.nav.backHomeLabel }}
-              list={{
-                href: `/${locale}/journal#entry-${entry.slug}`,
-                label: dictionary.journal.backLabel,
-              }}
-            />
-          </Entrance>
+            <Entrance className="rise">
+              <BackLink
+                // Back to this one's own card, not the top of the page: the image
+                // morphs back into it, and a card far down isn't left off-screen.
+                cardId={`entry-${entry.slug}`}
+                home={{ href: `/${locale}#journal`, label: dictionary.nav.backHomeLabel }}
+                list={{
+                  href: `/${locale}/journal#entry-${entry.slug}`,
+                  label: dictionary.journal.backLabel,
+                }}
+              />
+            </Entrance>
 
-          <Entrance className="rise" style={riseStep(1)}>
-            {categoryLabel ? <p className="eyebrow mt-6">{categoryLabel}</p> : null}
-            <AnimatedTitle title={entry.title} />
-            <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
-              {formattedDate}
-              {entry.location ? ` · ${entry.location}` : null}
-              {readingTime ? ` · ${readingTime}` : null}
-            </p>
-          </Entrance>
+            <Entrance className="rise" style={riseStep(1)}>
+              {categoryLabel ? <p className="eyebrow mt-6">{categoryLabel}</p> : null}
+              <AnimatedTitle title={entry.title} />
+              <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
+                {formattedDate}
+                {entry.location ? ` · ${entry.location}` : null}
+                {readingTime ? ` · ${readingTime}` : null}
+              </p>
+            </Entrance>
 
-          {/* Not wrapped in <Reveal>: the card's cover lands here (named as in
+            {/* Not wrapped in <Reveal>: the card's cover lands here (named as in
             JournalCard), and a view transition snapshots it as the page
             commits — mid-fade, it would morph into an empty box. */}
-          {imageSrc ? (
-            <ViewTransition default="none" name={`journal-media-${entry.slug}`} share={MEDIA_SHARE}>
-              <FadeImage
-                {...placeholderProps(coverImage)}
-                alt={imageAlt}
-                // Never taller than 70% of the screen: whole on a laptop, the
-                // width shrinking to keep the photo's proportions, centred.
-                // The width is worked out from them (`style`): left on `auto`,
-                // it is 0 until the file arrives, and the page then drops by
-                // the height of the photo.
-                className="mx-auto mt-8 block h-auto max-h-[70svh] rounded-card bg-surface object-contain"
-                fetchPriority="high"
-                height={coverHeight}
-                loading="eager"
-                sizes="(min-width: 1200px) 1160px, 100vw"
-                src={imageSrc}
+            {imageSrc ? (
+              // Never taller than 70% of the screen: whole on a laptop, the width
+              // shrinking to keep the photo's proportions, centred. The width is
+              // worked out from them: left on `auto`, it is 0 until the file
+              // arrives, and the page then drops by the height of the photo.
+              <div
+                className="media-halo-frame relative isolate mx-auto mt-8"
                 style={{ width: `min(100%, calc(70svh * ${coverWidth / coverHeight}))` }}
-                width={coverWidth}
-              />
-            </ViewTransition>
-          ) : null}
-
-          <Divider />
-
-          <Reveal>
-            <RichText content={entry.content} />
-          </Reveal>
-
-          {entry.tags && entry.tags.length > 0 ? (
-            <Reveal>
-              <ul
-                className="mt-8 flex flex-wrap gap-2"
-                aria-label={dictionary.journal.tagsAriaLabel}
               >
-                {entry.tags.map((tag, index) => (
-                  <Pill as="li" key={`${tag.value}-${index}`}>
-                    {tag.value}
-                  </Pill>
-                ))}
-              </ul>
+                <MediaHalo preview={coverImage?.placeholder} />
+                <ViewTransition
+                  default="none"
+                  name={`journal-media-${entry.slug}`}
+                  share={MEDIA_SHARE}
+                >
+                  <FadeImage
+                    {...placeholderProps(coverImage)}
+                    alt={imageAlt}
+                    className="block h-auto max-h-[70svh] w-full rounded-card bg-surface object-contain"
+                    fetchPriority="high"
+                    height={coverHeight}
+                    loading="eager"
+                    sizes="(min-width: 1200px) 1160px, 100vw"
+                    src={imageSrc}
+                    width={coverWidth}
+                  />
+                </ViewTransition>
+              </div>
+            ) : null}
+
+            <Divider />
+
+            <Reveal>
+              <RichText content={entry.content} />
             </Reveal>
-          ) : null}
 
-          {gallery.length > 0 ? (
-            <>
-              <Divider />
+            {entry.tags && entry.tags.length > 0 ? (
               <Reveal>
-                <MediaGallery
-                  images={gallery.map((media) => ({
-                    id: `media-${media.id}`,
-                    src: getImageSrc(media) ?? '',
-                    alt: media.alt,
-                    mimeType: media.mimeType,
-                    placeholder: 'placeholder' in media ? media.placeholder : null,
-                    width: media.width ?? undefined,
-                    height: media.height ?? undefined,
-                  }))}
-                  labels={dictionary.lightbox}
-                />
+                <ul
+                  className="mt-8 flex flex-wrap gap-2"
+                  aria-label={dictionary.journal.tagsAriaLabel}
+                >
+                  {entry.tags.map((tag, index) => (
+                    <Pill as="li" key={`${tag.value}-${index}`}>
+                      {tag.value}
+                    </Pill>
+                  ))}
+                </ul>
               </Reveal>
-            </>
-          ) : null}
+            ) : null}
 
-          {previous || next ? (
-            <>
-              <Divider />
-              <Reveal>
-                <AdjacentNav
-                  ariaLabel={dictionary.journal.adjacentNavAriaLabel}
-                  next={toAdjacentItem(next)}
-                  nextLabel={dictionary.journal.nextEntryLabel}
-                  previous={toAdjacentItem(previous)}
-                  previousLabel={dictionary.journal.previousEntryLabel}
-                />
-              </Reveal>
-            </>
-          ) : null}
-        </Container>
-      </article>
-    </PageTransition>
+            {gallery.length > 0 ? (
+              <>
+                <Divider />
+                <Reveal>
+                  <MediaGallery
+                    images={gallery.map((media) => ({
+                      id: `media-${media.id}`,
+                      src: getImageSrc(media) ?? '',
+                      alt: media.alt,
+                      mimeType: media.mimeType,
+                      placeholder: 'placeholder' in media ? media.placeholder : null,
+                      width: media.width ?? undefined,
+                      height: media.height ?? undefined,
+                    }))}
+                    labels={dictionary.lightbox}
+                  />
+                </Reveal>
+              </>
+            ) : null}
+
+            {previous || next ? (
+              <>
+                <Divider />
+                <Reveal>
+                  <AdjacentNav
+                    ariaLabel={dictionary.journal.adjacentNavAriaLabel}
+                    next={toAdjacentItem(next)}
+                    nextLabel={dictionary.journal.nextEntryLabel}
+                    previous={toAdjacentItem(previous)}
+                    previousLabel={dictionary.journal.previousEntryLabel}
+                  />
+                </Reveal>
+              </>
+            ) : null}
+          </Container>
+        </article>
+      </PageTransition>
+    </>
   )
 }

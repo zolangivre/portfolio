@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { DEFAULT_PALETTE_KEY, getPaletteColor } from '../../src/lib/theme/palette'
 import { loginAsEditor, longExperience, longTestimonial, projectLogo } from './api'
 import { journalEntries, media, projects } from './fixtures'
 import { hiddenInHeader, hiddenInHero, primaryNav } from './ui'
@@ -269,6 +270,50 @@ test('the featured projects swipe as one row', async ({ page, request }) => {
     await expect(page.locator(`#project-${featured[1]!.slug}`)).toBeInViewport({ ratio: 0.5 })
   } finally {
     for (const { id } of docs) await admin.update('projects', id, { featured: false })
+  }
+})
+
+test('a project page takes its own colour, and gives it back on the way out', async ({ page }) => {
+  const project = projects[0]!
+  const accent = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+    )
+
+  await page.goto('/fr/projects')
+  await page
+    .locator(`#project-${project.slug}`)
+    .getByRole('link', { name: project.fr })
+    .first()
+    .tap()
+  await expect(page).toHaveURL(`/fr/projects/${project.slug}`)
+  await expect.poll(accent).toBe(getPaletteColor(project.accentColor).light)
+
+  await page.getByRole('link', { name: '← Retour aux projets' }).tap()
+  await expect(page).toHaveURL(/\/fr\/projects#/)
+  await expect.poll(accent).toBe(getPaletteColor(DEFAULT_PALETTE_KEY).light)
+})
+
+// The seed only frames laptops. A phone is sized by its height, and the box
+// the halo fills has to follow, in WebKit too.
+test('the halo keeps to the phone it glows behind', async ({ page, request }) => {
+  const admin = await loginAsEditor(request)
+  const { docs } = await admin.find('projects', { slug: { equals: projects[0]!.slug } })
+  const { id } = docs[0]!
+
+  try {
+    await admin.update('projects', id, { mockupFrame: 'phone' })
+    await page.goto(`/fr/projects/${projects[0]!.slug}`)
+
+    const halo = page.locator('article .media-halo')
+    await expect(halo).toBeVisible()
+
+    const { height, width, x } = (await halo.boundingBox())!
+
+    expect(width / height).toBeCloseTo(9 / 19.5, 1)
+    expect(x + width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0)
+  } finally {
+    await admin.update('projects', id, { mockupFrame: 'desktop' })
   }
 })
 

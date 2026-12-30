@@ -21,7 +21,8 @@
   /*
    * --accent, --accent-fg and --accent-2 are overridden per request by an
    * inline <style> tag in [locale]/layout.tsx, resolved from the color
-   * chosen in Payload → Global Settings → Theme. The values below are only
+   * chosen in Payload → Global Settings → Theme, or by a project or journal
+   * entry for its own page (PageAccent). The values below are only
    * a fallback (same as the "orange" palette entry). Every other accent
    * token is derived from these via color-mix(), so a new color never needs
    * changes here — see src/lib/theme/palette.ts to add one.

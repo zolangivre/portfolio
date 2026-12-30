@@ -40,6 +40,7 @@ import * as migration_20261223_002526_add_experience_products from './20261223_0
 import * as migration_20261223_062819_add_skill_featured from './20261223_062819_add_skill_featured';
 import * as migration_20261223_070934_add_skills_layout from './20261223_070934_add_skills_layout';
 import * as migration_20261228_004741_add_contact_location from './20261228_004741_add_contact_location';
+import * as migration_20261230_112406_add_page_accent_color from './20261230_112406_add_page_accent_color';
 
 export const migrations = [
   {
@@ -251,5 +252,10 @@ export const migrations = [
     up: migration_20261228_004741_add_contact_location.up,
     down: migration_20261228_004741_add_contact_location.down,
     name: '20261228_004741_add_contact_location'
+  },
+  {
+    up: migration_20261230_112406_add_page_accent_color.up,
+    down: migration_20261230_112406_add_page_accent_color.down,
+    name: '20261230_112406_add_page_accent_color'
   }
 ];
