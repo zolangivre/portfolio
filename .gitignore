@@ -56,7 +56,8 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 
-scripts
+/scripts/*
+!/scripts/pull-prod/
 
 /plans
 

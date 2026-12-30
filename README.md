@@ -18,7 +18,7 @@ Bilingual (FR/EN) developer portfolio fully driven by a CMS: content, sections, 
 - **Projects page** — `/projects` lists every published project with a filter by category; the homepage only shows the featured ones, or the first three if none is
 - **Contact notification** — an optional email (via Resend) the moment the contact form is submitted, so a message is not only visible in the admin panel
 - **Automatic revalidation** — saving in the admin invalidates exactly the pages that show that content, by cache tag, in both locales (with a 24h revalidation as a safety net)
-- **Uploads** — local disk in development, [Cloudflare R2](https://developers.cloudflare.com/r2/) in production through `@payloadcms/storage-s3` (switched on by `R2_ACCESS_KEY_ID`). Files are served straight from the bucket's public domain, not through a Vercel function. Images are resized to 1920px max and converted to WebP on upload; videos go straight from the browser to R2 through a pre-signed URL, so they skip Vercel's 4.5 MB request limit
+- **Uploads** — local disk in development, [Cloudflare R2](https://developers.cloudflare.com/r2/) in production through `@payloadcms/storage-s3` (switched on by `R2_ACCESS_KEY_ID`, never with a local database). Files are served straight from the bucket's public domain, not through a Vercel function. Images are resized to 1920px max and converted to WebP on upload; videos go straight from the browser to R2 through a pre-signed URL, so they skip Vercel's 4.5 MB request limit
 
 ## Quick start
 
@@ -48,19 +48,20 @@ The database is exposed on `127.0.0.1:5432` and the site on `127.0.0.1:3000`: ne
 
 ## Environment variables
 
-| Variable                    | Description                                                                                                |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`              | PostgreSQL connection string                                                                               |
-| `PAYLOAD_SECRET`            | Payload secret key (sessions, tokens)                                                                      |
-| `NEXT_PUBLIC_SITE_URL`      | Public site URL (SEO, sitemap, password-reset link)                                                        |
-| `R2_ACCESS_KEY_ID`          | _Optional locally._ R2 API token key: switches uploads to Cloudflare R2. Without it, they go to local disk |
-| `R2_SECRET_ACCESS_KEY`      | Secret of that R2 API token                                                                                |
-| `R2_ACCOUNT_ID`             | Cloudflare account ID (builds the R2 endpoint)                                                             |
-| `R2_BUCKET`                 | R2 bucket name                                                                                             |
-| `R2_PUBLIC_URL`             | Public custom domain of the bucket: media URLs are built from it                                           |
-| `RESEND_API_KEY`            | _Optional._ Enables the contact-form email notification. Without it, messages are only stored in the admin |
-| `CONTACT_NOTIFICATION_FROM` | Sender address for that notification, on a domain verified with Resend                                     |
-| `CONTACT_NOTIFICATION_TO`   | Recipient. Defaults to Global Settings → contact email                                                     |
+| Variable                    | Description                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`              | PostgreSQL connection string                                                                                                         |
+| `PROD_DATABASE_URL`         | _Optional, local only._ Production's address, read by `pnpm pull:prod`                                                               |
+| `PAYLOAD_SECRET`            | Payload secret key (sessions, tokens)                                                                                                |
+| `NEXT_PUBLIC_SITE_URL`      | Public site URL (SEO, sitemap, password-reset link)                                                                                  |
+| `R2_ACCESS_KEY_ID`          | _Optional locally._ R2 API token key: switches uploads to Cloudflare R2. Without it, or with a local database, they go to local disk |
+| `R2_SECRET_ACCESS_KEY`      | Secret of that R2 API token                                                                                                          |
+| `R2_ACCOUNT_ID`             | Cloudflare account ID (builds the R2 endpoint)                                                                                       |
+| `R2_BUCKET`                 | R2 bucket name                                                                                                                       |
+| `R2_PUBLIC_URL`             | Public custom domain of the bucket: media URLs are built from it                                                                     |
+| `RESEND_API_KEY`            | _Optional._ Enables the contact-form email notification. Without it, messages are only stored in the admin                           |
+| `CONTACT_NOTIFICATION_FROM` | Sender address for that notification, on a domain verified with Resend                                                               |
+| `CONTACT_NOTIFICATION_TO`   | Recipient. Defaults to Global Settings → contact email                                                                               |
 
 ## Scripts
 
@@ -68,6 +69,7 @@ The database is exposed on `127.0.0.1:5432` and the site on `127.0.0.1:3000`: ne
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `pnpm dev`                                                             | Development server                                                                               |
 | `pnpm devsafe`                                                         | Same, after clearing the `.next` cache                                                           |
+| `pnpm pull:prod`                                                       | Copies production's content into the local database (see below)                                  |
 | `pnpm build` / `pnpm start`                                            | Production build and server                                                                      |
 | `pnpm generate:types`                                                  | Regenerates `src/payload-types.ts` after a schema change                                         |
 | `pnpm payload migrate`                                                 | Applies pending migrations                                                                       |
@@ -80,6 +82,18 @@ The database is exposed on `127.0.0.1:5432` and the site on `127.0.0.1:3000`: ne
 | `pnpm test:unit` / `pnpm test:dom` / `pnpm test:int` / `pnpm test:e2e` | Each suite separately                                                                            |
 | `pnpm test:e2e:ui` / `pnpm test:e2e:report`                            | Playwright UI mode / HTML report of the last e2e run                                             |
 | `pnpm test:coverage`                                                   | Unit suite with coverage, failing under 90% on `src/lib`, `src/hooks`, the proxy and the sitemap |
+
+### Working on production's content
+
+`pnpm pull:prod` replaces the local database with a copy of production's. It only goes one way: production is read, never written to, and what you change locally stays local.
+
+1. In `.env`, set `PROD_DATABASE_URL` to the connection string of the production branch (Neon console, **Connect** button)
+2. Start Postgres with `docker compose up -d postgres`, and stop `pnpm dev` if it's running
+3. Run `pnpm pull:prod`, then `pnpm dev`, and sign in to the admin with your production account
+
+- Contact messages, sessions, API keys and scheduled jobs are not copied
+- The previous local database is kept as `<name>-before-pull`, until the next copy
+- Images and videos are downloaded from `R2_PUBLIC_URL` into `media/` and `videos/`: long the first time, then only what's new. With a local database the app never writes to the R2 bucket, even with the keys in `.env`, so deleting an image locally leaves the live one alone
 
 ## Content model
 
