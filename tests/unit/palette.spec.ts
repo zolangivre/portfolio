@@ -113,8 +113,8 @@ describe('palette', () => {
   })
 
   // Shared by the settings and the colour of a page: the same tested palette.
-  it('offers the 24 colours as select options, in palette order', () => {
-    expect(colorOptions).toHaveLength(24)
+  it('offers the 28 colours as select options, in palette order', () => {
+    expect(colorOptions).toHaveLength(28)
     expect(colorOptions).toEqual(palette.map(({ key, label }) => ({ label, value: key })))
   })
 

@@ -435,7 +435,9 @@ export interface Project {
   accentColor?:
     | (
         | 'orange'
+        | 'tangerine'
         | 'coral'
+        | 'vermilion'
         | 'red'
         | 'crimson'
         | 'rose'
@@ -455,6 +457,8 @@ export interface Project {
         | 'gold'
         | 'amber'
         | 'yellow'
+        | 'mustard'
+        | 'cocoa'
         | 'slate'
         | 'gray'
         | 'neutral'
@@ -749,7 +753,9 @@ export interface Journal {
   accentColor?:
     | (
         | 'orange'
+        | 'tangerine'
         | 'coral'
+        | 'vermilion'
         | 'red'
         | 'crimson'
         | 'rose'
@@ -769,6 +775,8 @@ export interface Journal {
         | 'gold'
         | 'amber'
         | 'yellow'
+        | 'mustard'
+        | 'cocoa'
         | 'slate'
         | 'gray'
         | 'neutral'
@@ -2011,7 +2019,9 @@ export interface Setting {
      */
     primaryColor:
       | 'orange'
+      | 'tangerine'
       | 'coral'
+      | 'vermilion'
       | 'red'
       | 'crimson'
       | 'rose'
@@ -2031,6 +2041,8 @@ export interface Setting {
       | 'gold'
       | 'amber'
       | 'yellow'
+      | 'mustard'
+      | 'cocoa'
       | 'slate'
       | 'gray'
       | 'neutral';
@@ -2040,7 +2052,9 @@ export interface Setting {
     accentColor?:
       | (
           | 'orange'
+          | 'tangerine'
           | 'coral'
+          | 'vermilion'
           | 'red'
           | 'crimson'
           | 'rose'
@@ -2060,6 +2074,8 @@ export interface Setting {
           | 'gold'
           | 'amber'
           | 'yellow'
+          | 'mustard'
+          | 'cocoa'
           | 'slate'
           | 'gray'
           | 'neutral'

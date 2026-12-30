@@ -7,8 +7,9 @@
  * computed generically from `--accent` via `color-mix()` in globals.css, so
  * adding a new color here is enough to make it fully themed everywhere.
  *
- * To add a color: append an entry with a unique `key`. It will automatically
- * appear in the Payload admin picker (with a swatch) and become selectable.
+ * To add a color: add an entry with a unique `key`, and a migration adding that
+ * key to the eight Postgres enums (see extend_palette). It then appears in the
+ * Payload admin pickers, with a swatch.
  */
 
 export type ForegroundTone = 'dark' | 'light'
@@ -31,7 +32,9 @@ export const FOREGROUND_TONES: Record<ForegroundTone, string> = {
 
 export const palette: PaletteColor[] = [
   { key: 'orange', label: 'Orange', light: '#a1490c', dark: '#ff8a3d', fgOnLight: 'light', fgOnDark: 'dark' },
+  { key: 'tangerine', label: 'Mandarine', light: '#ba4c01', dark: '#f6722b', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'coral', label: 'Corail', light: '#c2410c', dark: '#ff8566', fgOnLight: 'light', fgOnDark: 'dark' },
+  { key: 'vermilion', label: 'Vermillon', light: '#d22b33', dark: '#fb5655', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'red', label: 'Rouge', light: '#b91c1c', dark: '#f87171', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'crimson', label: 'Cramoisi', light: '#9f1239', dark: '#fb7185', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'rose', label: 'Rose', light: '#be123c', dark: '#fb7185', fgOnLight: 'light', fgOnDark: 'dark' },
@@ -51,6 +54,8 @@ export const palette: PaletteColor[] = [
   { key: 'gold', label: 'Or', light: '#92660a', dark: '#e8b93f', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'amber', label: 'Ambre', light: '#b45309', dark: '#fbbf24', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'yellow', label: 'Jaune', light: '#9e6007', dark: '#facc15', fgOnLight: 'light', fgOnDark: 'dark' },
+  { key: 'mustard', label: 'Moutarde', light: '#816d00', dark: '#f9d94a', fgOnLight: 'light', fgOnDark: 'dark' },
+  { key: 'cocoa', label: 'Cacao', light: '#8b5e3c', dark: '#d6a878', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'slate', label: 'Ardoise', light: '#475569', dark: '#a3b1c6', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'gray', label: 'Gris', light: '#4b5563', dark: '#a8afb8', fgOnLight: 'light', fgOnDark: 'dark' },
   { key: 'neutral', label: 'Neutre', light: '#525252', dark: '#a8a8a8', fgOnLight: 'light', fgOnDark: 'dark' },
