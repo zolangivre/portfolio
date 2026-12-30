@@ -41,14 +41,6 @@ export const Technologies: CollectionConfig = {
       required: true,
     },
     {
-      name: 'slug',
-      type: 'text',
-      label: 'Identifiant (slug)',
-      required: true,
-      unique: true,
-      index: true,
-    },
-    {
       name: 'logo',
       type: 'upload',
       label: 'Logo',

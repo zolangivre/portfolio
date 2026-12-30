@@ -269,7 +269,7 @@ const { docs: categories } = await payload.find({
   limit: 0,
   where: { group: { equals: 'journal' } },
 })
-const categoryId = (slug: string) => categories.find((category) => category.slug === slug)!.id
+const categoryId = (name: string) => categories.find((category) => category.name === name)!.id
 
 const journalFields = (title: string) => ({
   content: textToLexicalParagraphs(`${journalBodyMarker} ${title}.`),
@@ -285,7 +285,7 @@ for (const [entry, status] of [
     'journal',
     {
       accentColor: entry.accentColor,
-      category: categoryId(entry.category),
+      category: categoryId(entry.categoryName),
       coverImage: entry.slug === journalEntries[0].slug ? cover : undefined,
       date: '2026-01-15T00:00:00.000Z',
       slug: entry.slug,

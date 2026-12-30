@@ -486,7 +486,6 @@ export interface Project {
 export interface Technology {
   id: number;
   name: string;
-  slug: string;
   logo?: (number | null) | Media;
   /**
    * Inverse les couleurs du logo quand le site est en mode sombre. À activer pour les logos noirs ou foncés, afin qu’ils restent visibles sur le thème sombre.
@@ -512,7 +511,6 @@ export interface Category {
   id: number;
   _order?: string | null;
   name: string;
-  slug: string;
   group: 'tech' | 'project' | 'journal';
   updatedAt: string;
   createdAt: string;
@@ -562,8 +560,10 @@ export interface Experience {
   };
   technologies?: (number | Technology)[] | null;
   startDate: string;
+  /**
+   * Laissez vide si le poste est en cours : le site affiche « Aujourd’hui ».
+   */
   endDate?: string | null;
-  currentlyWorking?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -580,7 +580,6 @@ export interface Company {
   name: string;
   logo?: (number | null) | Media;
   website?: string | null;
-  location?: string | null;
   description?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -624,7 +623,6 @@ export interface School {
   name: string;
   logo?: (number | null) | Media;
   website?: string | null;
-  location?: string | null;
   description?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -659,8 +657,10 @@ export interface Education {
   } | null;
   location?: string | null;
   startDate: string;
+  /**
+   * Laissez vide si la formation est en cours : le site affiche « Aujourd’hui ».
+   */
   endDate?: string | null;
-  currentlyStudying?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -686,7 +686,6 @@ export interface Testimonial {
   company?: (number | null) | Company;
   avatar?: (number | null) | Media;
   quote: string;
-  featured?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1545,7 +1544,6 @@ export interface ExperiencesSelect<T extends boolean = true> {
   technologies?: T;
   startDate?: T;
   endDate?: T;
-  currentlyWorking?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1572,7 +1570,6 @@ export interface SkillsSelect<T extends boolean = true> {
  */
 export interface TechnologiesSelect<T extends boolean = true> {
   name?: T;
-  slug?: T;
   logo?: T;
   invertLogoInDarkMode?: T;
   website?: T;
@@ -1589,7 +1586,6 @@ export interface TechnologiesSelect<T extends boolean = true> {
 export interface CategoriesSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
-  slug?: T;
   group?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1603,7 +1599,6 @@ export interface CompaniesSelect<T extends boolean = true> {
   name?: T;
   logo?: T;
   website?: T;
-  location?: T;
   description?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1617,7 +1612,6 @@ export interface SchoolsSelect<T extends boolean = true> {
   name?: T;
   logo?: T;
   website?: T;
-  location?: T;
   description?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1636,7 +1630,6 @@ export interface EducationSelect<T extends boolean = true> {
   location?: T;
   startDate?: T;
   endDate?: T;
-  currentlyStudying?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1653,7 +1646,6 @@ export interface TestimonialsSelect<T extends boolean = true> {
   company?: T;
   avatar?: T;
   quote?: T;
-  featured?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -2009,7 +2001,6 @@ export interface Setting {
   name: string;
   profession?: string | null;
   photo?: (number | null) | Media;
-  logo?: (number | null) | Media;
   /**
    * Définit la couleur utilisée pour les boutons, les liens, les badges, les états de focus et les accents sur tout le site.
    */
@@ -2118,7 +2109,6 @@ export interface Setting {
   seo?: {
     defaultTitle?: string | null;
     defaultDescription?: string | null;
-    defaultImage?: (number | null) | Media;
   };
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -2179,14 +2169,6 @@ export interface Hero {
   resumeCta?: {
     label?: string | null;
     file?: (number | null) | Media;
-  };
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Taille maximale : 12 Mo. Idéalement moins de 500 Ko par image.
-     */
-    image?: (number | null) | Media;
   };
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -2520,7 +2502,6 @@ export interface SettingsSelect<T extends boolean = true> {
   name?: T;
   profession?: T;
   photo?: T;
-  logo?: T;
   theme?:
     | T
     | {
@@ -2550,7 +2531,6 @@ export interface SettingsSelect<T extends boolean = true> {
     | {
         defaultTitle?: T;
         defaultDescription?: T;
-        defaultImage?: T;
       };
   _status?: T;
   updatedAt?: T;
@@ -2594,13 +2574,6 @@ export interface HeroSelect<T extends boolean = true> {
     | {
         label?: T;
         file?: T;
-      };
-  meta?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
       };
   _status?: T;
   updatedAt?: T;

@@ -21,7 +21,7 @@ export const Testimonials: CollectionConfig = {
     group: adminGroups.content,
     description:
       'Citations de clients et de collègues affichées dans la section témoignages. Glissez-déposez les lignes pour choisir leur ordre sur le site.',
-    defaultColumns: ['avatar', 'author', 'company', 'featured', 'updatedAt'],
+    defaultColumns: ['avatar', 'author', 'company', 'updatedAt'],
     useAsTitle: 'author',
   },
   orderable: true,
@@ -73,13 +73,6 @@ export const Testimonials: CollectionConfig = {
       label: 'Témoignage',
       required: true,
       localized: true,
-    },
-    {
-      name: 'featured',
-      type: 'checkbox',
-      label: 'Mis en avant',
-      defaultValue: false,
-      index: true,
     },
   ],
   timestamps: true,

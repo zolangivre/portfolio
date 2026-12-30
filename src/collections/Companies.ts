@@ -18,7 +18,7 @@ export const Companies: CollectionConfig = {
   admin: {
     group: adminGroups.taxonomy,
     description: 'Entreprises référencées par les expériences professionnelles.',
-    defaultColumns: ['logo', 'name', 'location', 'updatedAt'],
+    defaultColumns: ['logo', 'name', 'website', 'updatedAt'],
     useAsTitle: 'name',
   },
   access: {
@@ -47,12 +47,6 @@ export const Companies: CollectionConfig = {
       name: 'website',
       type: 'text',
       label: 'Site web',
-    },
-    {
-      name: 'location',
-      type: 'text',
-      label: 'Lieu',
-      localized: true,
     },
     {
       name: 'description',

@@ -158,16 +158,11 @@ export const Experiences: CollectionConfig = {
       type: 'date',
       label: 'Date de fin',
       admin: {
+        description: 'Laissez vide si le poste est en cours : le site affiche « Aujourd’hui ».',
         date: {
           pickerAppearance: 'monthOnly',
         },
       },
-    },
-    {
-      name: 'currentlyWorking',
-      type: 'checkbox',
-      label: 'Poste en cours',
-      defaultValue: false,
     },
   ],
   timestamps: true,

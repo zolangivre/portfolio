@@ -43,14 +43,6 @@ export const Categories: CollectionConfig = {
       localized: true,
     },
     {
-      name: 'slug',
-      type: 'text',
-      label: 'Identifiant (slug)',
-      required: true,
-      unique: true,
-      index: true,
-    },
-    {
       name: 'group',
       type: 'select',
       label: 'Groupe',

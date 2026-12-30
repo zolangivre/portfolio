@@ -6,7 +6,7 @@ import type { Category } from '@/payload-types'
 /** The categories the journal and the projects filters offer. */
 
 const category = (id: number, name: string, order?: string): Category =>
-  ({ _order: order, id, name, slug: `categorie-${id}` }) as Category
+  ({ _order: order, id, name }) as Category
 
 const inCategory = (value: Category | number | null | undefined) => ({ category: value })
 

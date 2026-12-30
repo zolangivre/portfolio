@@ -8,7 +8,7 @@ import {
 
 const over = MAX_ANONYMOUS_CONDITIONS + 1
 const list = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({ 'category.slug': { equals: `x-${i}` } }))
+  Array.from({ length: count }, (_, i) => ({ 'category.name': { equals: `x-${i}` } }))
 
 describe('countConditions', () => {
   it('counts nothing without a where', () => {

@@ -56,10 +56,10 @@ const createProject = async (
   return doc
 }
 
-const createTechnology = async (slug: string) => {
+const createTechnology = async (name: string) => {
   const doc = await payload.create({
     collection: 'technologies',
-    data: { name: slug, slug },
+    data: { name },
   })
   technologyIds.push(doc.id)
   return doc
@@ -210,13 +210,13 @@ describe('the trash of a public collection without drafts', () => {
     await trash('technologies', technology.id)
 
     const response = await rest(
-      `/technologies?limit=0&trash=true&where[slug][equals]=trash-public-tech`,
+      `/technologies?limit=0&trash=true&where[name][equals]=trash-public-tech`,
     )
     expect(response.status).toBe(200)
     expect(((await response.json()) as { docs: unknown[] }).docs).toEqual([])
 
     const asEditor = await rest(
-      `/technologies?limit=0&trash=true&where[slug][equals]=trash-public-tech`,
+      `/technologies?limit=0&trash=true&where[name][equals]=trash-public-tech`,
       { headers: { Authorization: `JWT ${editorToken}` } },
     )
     expect(((await asEditor.json()) as { docs: unknown[] }).docs).toHaveLength(1)

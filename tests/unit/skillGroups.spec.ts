@@ -11,7 +11,7 @@ import type { Category, Skill } from '@/payload-types'
  */
 
 const category = (id: number, name: string, order?: string) =>
-  ({ _order: order, group: 'tech', id, name, slug: name.toLowerCase() }) as Category
+  ({ _order: order, group: 'tech', id, name }) as Category
 
 // Their names sort the other way round from their `_order`.
 const frontend = category(1, 'Frontend', 'a0')

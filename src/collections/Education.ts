@@ -94,16 +94,11 @@ export const Education: CollectionConfig = {
       type: 'date',
       label: 'Date de fin',
       admin: {
+        description: 'Laissez vide si la formation est en cours : le site affiche « Aujourd’hui ».',
         date: {
           pickerAppearance: 'monthOnly',
         },
       },
-    },
-    {
-      name: 'currentlyStudying',
-      type: 'checkbox',
-      label: 'Formation en cours',
-      defaultValue: false,
     },
   ],
   timestamps: true,
