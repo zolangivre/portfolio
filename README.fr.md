@@ -10,7 +10,7 @@ Portfolio de développeur bilingue (FR/EN), entièrement piloté par un CMS : co
 
 - **Bilingue FR/EN** : localisation native de Payload (français par défaut, avec repli automatique), détection de la langue par le middleware, routes préfixées `/fr` et `/en`
 - **Thème clair/sombre** : bascule sans flash (`next-themes`), couleur d'accent réglable depuis l'admin (Global Settings → Theme), variante sombre facultative pour les logos de projets
-- **Sections modulables** : chaque section de l'accueil (hero, projets, expérience, formation, compétences, à propos, témoignages, contact) s'affiche ou se masque, et ses textes se modifient depuis l'admin
+- **Sections modulables** : chaque section de l'accueil (hero, projets, expérience, formation, compétences, à propos, témoignages, contact) s'affiche ou se masque, et ses textes se modifient depuis l'admin ; toutes sauf le hero peuvent changer de place
 - **Ordre d'affichage manuel** : un champ `order` sur les projets, expériences, formations et entrées du journal. `1` s'affiche en premier, et les entrées sans valeur suivent, triées par date
 - **Journal** : entrées personnelles (voyages, sport, événements…) avec catégories filtrables et visibilité publique ou privée
 - **SEO** : métadonnées générées par `@payloadcms/plugin-seo` pour les projets et le journal ; robots.txt, et un sitemap qui couvre toutes les pages dans les deux langues (accueil, page des projets, journal et chaque page détail), avec les alternatives `hreflang`

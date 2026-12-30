@@ -1,5 +1,6 @@
 import type { Navigation, SectionsVisibility } from '@/payload-types'
 
+import { resolveHomeOrder } from './homeOrder'
 import type { Locale } from './locale'
 
 /**
@@ -82,11 +83,11 @@ type NavItemsOptions = {
 }
 
 /**
- * The links of the header and of the section rail: the CMS's, minus the
- * sections turned off, plus the journal. That one isn't in the CMS list; it
- * goes before the contact link, where its section is on the homepage. Without
- * a published entry the homepage has no such section: the link then goes
- * straight to the journal page.
+ * The links of the header, in the order of the CMS, minus the sections turned
+ * off, plus the journal. That one isn't in the CMS list; it goes before the
+ * first link whose section comes after it on the homepage. Without a published
+ * entry the homepage has no such section: the link then goes straight to the
+ * journal page.
  */
 export function navItems({
   hasJournalEntries,
@@ -100,19 +101,42 @@ export function navItems({
 
     return key === null || sections?.[key] !== false
   })
-  const indexOf = (key: SectionKey) =>
-    visible.findIndex(({ href }) => extractSectionKey(href) === key)
 
-  if (sections?.journal === false || indexOf('journal') !== -1) {
+  if (
+    sections?.journal === false ||
+    visible.some(({ href }) => extractSectionKey(href) === 'journal')
+  ) {
     return visible
   }
 
-  const contact = indexOf('contact')
-  const at = contact === -1 ? visible.length : contact
+  const order = resolveHomeOrder(sections?.homeOrder)
+  const after = order.slice(order.indexOf('journal') + 1) as SectionKey[]
+  const next = visible.findIndex(({ href }) => {
+    const key = extractSectionKey(href)
+
+    return key !== null && after.includes(key)
+  })
+  const at = next === -1 ? visible.length : next
   const journal = {
     href: hasJournalEntries ? '#journal' : `/${locale}/journal`,
     label: journalLabel,
   }
 
   return [...visible.slice(0, at), journal, ...visible.slice(at)]
+}
+
+/**
+ * The header's links in the order of the homepage, for the section rail: its
+ * dots stand for the sections as they scroll by. Links that point at no
+ * section go last.
+ */
+export function railItems(items: NavItem[], sections: SectionsVisibility | null): NavItem[] {
+  const page: SectionKey[] = ['hero', ...resolveHomeOrder(sections?.homeOrder)]
+  const position = ({ href }: NavItem) => {
+    const key = extractSectionKey(href)
+
+    return key ? page.indexOf(key) : page.length
+  }
+
+  return [...items].sort((a, b) => position(a) - position(b))
 }

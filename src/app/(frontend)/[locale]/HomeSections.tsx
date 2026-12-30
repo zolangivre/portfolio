@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { AboutSection } from '@/components/sections/AboutSection'
 import { ContactSection } from '@/components/sections/ContactSection'
 import { EducationSection } from '@/components/sections/EducationSection'
@@ -8,6 +10,7 @@ import { ProjectsSection } from '@/components/sections/ProjectsSection'
 import { SkillsSection } from '@/components/sections/SkillsSection'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
 import { Reveal } from '@/components/ui/Reveal'
+import { resolveHomeOrder, type HomeSectionKey } from '@/lib/homeOrder'
 import type { Dictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
 import { resolveSectionCopy } from '@/lib/sectionCopy'
@@ -48,9 +51,10 @@ type HomeSectionsProps = {
 }
 
 /**
- * The homepage's sections, in order. Shared by the page and the dev-only
- * worst-case route (dev/break-ui), so both render exactly the same markup
- * from whatever data they're handed.
+ * The homepage's sections: the hero, then the others in the order chosen in
+ * the admin. Shared by the page and the dev-only worst-case route
+ * (dev/break-ui), so both render exactly the same markup from whatever data
+ * they're handed.
  */
 export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
   const {
@@ -68,6 +72,73 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
     testimonials,
   } = data
 
+  // `null` for a section that doesn't show.
+  const rendered: Record<HomeSectionKey, ReactNode> = {
+    projects:
+      sections?.projects !== false ? (
+        <ProjectsSection
+          content={resolveSectionCopy(sectionsContent?.projects, dictionary.projects)}
+          dictionary={dictionary}
+          locale={locale}
+          projects={projects}
+        />
+      ) : null,
+    experience:
+      sections?.experience !== false ? (
+        <ExperienceSection
+          content={resolveSectionCopy(sectionsContent?.experience, dictionary.experience)}
+          dictionary={dictionary}
+          experiences={experiences}
+          locale={locale}
+        />
+      ) : null,
+    education:
+      sections?.education !== false ? (
+        <EducationSection
+          content={resolveSectionCopy(sectionsContent?.education, dictionary.education)}
+          dictionary={dictionary}
+          education={education}
+          locale={locale}
+        />
+      ) : null,
+    skills:
+      sections?.skills !== false ? (
+        <SkillsSection
+          content={resolveSectionCopy(sectionsContent?.skills, dictionary.skills)}
+          dictionary={dictionary}
+          layout={sectionsContent?.skills?.layout}
+          locale={locale}
+          // Hidden, the projects have no page to link to.
+          projects={sections?.projects !== false ? projects : []}
+          skills={skills}
+        />
+      ) : null,
+    about:
+      sections?.about !== false ? <AboutSection about={about} dictionary={dictionary} /> : null,
+    // An empty preview would lead nowhere, so no empty state.
+    journal:
+      sections?.journal !== false && journal.length > 0 ? (
+        <JournalPreviewSection
+          content={resolveSectionCopy(sectionsContent?.journal, dictionary.journal)}
+          dictionary={dictionary}
+          entries={journal}
+          locale={locale}
+        />
+      ) : null,
+    testimonials:
+      sections?.testimonials !== false ? (
+        <TestimonialsSection
+          content={resolveSectionCopy(sectionsContent?.testimonials, dictionary.testimonials)}
+          dictionary={dictionary}
+          testimonials={testimonials}
+        />
+      ) : null,
+    contact:
+      sections?.contact !== false ? (
+        <ContactSection contact={contact} dictionary={dictionary} hero={hero} settings={settings} />
+      ) : null,
+  }
+
   return (
     <>
       {sections?.hero !== false ? (
@@ -83,84 +154,9 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
         // an h2, so the page still gets one, for screen readers only.
         <h1 className="sr-only">{settings?.name || dictionary.meta.fallbackName}</h1>
       )}
-      {sections?.projects !== false ? (
-        <Reveal>
-          <ProjectsSection
-            content={resolveSectionCopy(sectionsContent?.projects, dictionary.projects)}
-            dictionary={dictionary}
-            locale={locale}
-            projects={projects}
-          />
-        </Reveal>
-      ) : null}
-      {sections?.experience !== false ? (
-        <Reveal>
-          <ExperienceSection
-            content={resolveSectionCopy(sectionsContent?.experience, dictionary.experience)}
-            dictionary={dictionary}
-            experiences={experiences}
-            locale={locale}
-          />
-        </Reveal>
-      ) : null}
-      {sections?.education !== false ? (
-        <Reveal>
-          <EducationSection
-            content={resolveSectionCopy(sectionsContent?.education, dictionary.education)}
-            dictionary={dictionary}
-            education={education}
-            locale={locale}
-          />
-        </Reveal>
-      ) : null}
-      {sections?.skills !== false ? (
-        <Reveal>
-          <SkillsSection
-            content={resolveSectionCopy(sectionsContent?.skills, dictionary.skills)}
-            dictionary={dictionary}
-            layout={sectionsContent?.skills?.layout}
-            locale={locale}
-            // Hidden, the projects have no page to link to.
-            projects={sections?.projects !== false ? projects : []}
-            skills={skills}
-          />
-        </Reveal>
-      ) : null}
-      {sections?.about !== false ? (
-        <Reveal>
-          <AboutSection about={about} dictionary={dictionary} />
-        </Reveal>
-      ) : null}
-      {/* An empty preview would lead nowhere, so no empty state. */}
-      {sections?.journal !== false && journal.length > 0 ? (
-        <Reveal>
-          <JournalPreviewSection
-            content={resolveSectionCopy(sectionsContent?.journal, dictionary.journal)}
-            dictionary={dictionary}
-            entries={journal}
-            locale={locale}
-          />
-        </Reveal>
-      ) : null}
-      {sections?.testimonials !== false ? (
-        <Reveal>
-          <TestimonialsSection
-            content={resolveSectionCopy(sectionsContent?.testimonials, dictionary.testimonials)}
-            dictionary={dictionary}
-            testimonials={testimonials}
-          />
-        </Reveal>
-      ) : null}
-      {sections?.contact !== false ? (
-        <Reveal>
-          <ContactSection
-            contact={contact}
-            dictionary={dictionary}
-            hero={hero}
-            settings={settings}
-          />
-        </Reveal>
-      ) : null}
+      {resolveHomeOrder(sections?.homeOrder).map((key) =>
+        rendered[key] ? <Reveal key={key}>{rendered[key]}</Reveal> : null,
+      )}
     </>
   )
 }

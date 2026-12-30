@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getAdjacentBySlug } from '@/lib/adjacent'
 import { isValidHexColor } from '@/lib/color'
-import { extractSectionKey, navItems, resolveNavHref, sectionPageHref } from '@/lib/nav'
+import { extractSectionKey, navItems, railItems, resolveNavHref, sectionPageHref } from '@/lib/nav'
 import {
   lexicalToPlainText,
   readingMinutes,
@@ -186,6 +186,98 @@ describe('navItems', () => {
       { href: '/fr/journal', label: 'Journal' },
       link('#contact'),
     ])
+  })
+})
+
+describe('navItems with a chosen home page order', () => {
+  const link = (href: string) => ({ href, id: href, label: href })
+  const hrefs = (items: string[], homeOrder: string[]) =>
+    navItems({
+      hasJournalEntries: true,
+      items: items.map(link),
+      journalLabel: 'Journal',
+      locale: 'fr',
+      sections: { homeOrder } as never,
+    }).map((item) => item.href)
+
+  it('puts the journal before a link whose section now follows it', () => {
+    expect(hrefs(['#projects', '/ailleurs', '#contact'], ['journal'])).toEqual([
+      '#journal',
+      '#projects',
+      '/ailleurs',
+      '#contact',
+    ])
+  })
+
+  it('puts it last when no linked section follows it', () => {
+    expect(hrefs(['#projects', '#contact'], ['contact', 'projects'])).toEqual([
+      '#projects',
+      '#contact',
+      '#journal',
+    ])
+  })
+
+  // The first such link of the menu, not of the page.
+  it('takes the first link of the menu that follows it, without sorting the menu', () => {
+    expect(hrefs(['#contact', '#projects', '#about'], ['journal', 'about', 'projects'])).toEqual([
+      '#journal',
+      '#contact',
+      '#projects',
+      '#about',
+    ])
+    expect(hrefs(['#contact', '#about', '#projects'], ['contact', 'journal', 'projects'])).toEqual([
+      '#contact',
+      '#journal',
+      '#about',
+      '#projects',
+    ])
+  })
+
+  it('skips the hero and the links that are no section', () => {
+    expect(hrefs(['#hero', '/ailleurs', '#nowhere', '#contact'], ['journal'])).toEqual([
+      '#hero',
+      '/ailleurs',
+      '#nowhere',
+      '#journal',
+      '#contact',
+    ])
+  })
+})
+
+describe('railItems', () => {
+  const link = (href: string) => ({ href, id: href, label: href })
+  const hrefs = (items: string[], sections: object | null) =>
+    railItems(items.map(link), sections as never).map((item) => item.href)
+
+  it('follows the default order of the page when none is chosen', () => {
+    const items = ['#contact', '#about', '#journal', '#projects']
+    const expected = ['#projects', '#about', '#journal', '#contact']
+
+    expect(hrefs(items, null)).toEqual(expected)
+    expect(hrefs(items, { homeOrder: [] })).toEqual(expected)
+  })
+
+  it('follows the chosen order, whatever the case of the anchor', () => {
+    expect(hrefs(['#Projects', '#about', '#contact'], { homeOrder: ['contact', 'about'] })).toEqual(
+      ['#contact', '#about', '#Projects'],
+    )
+  })
+
+  it('puts the hero first and the anchors of no home section last', () => {
+    expect(
+      hrefs(['#nowhere', '#projects', '#contact', '#hero'], { homeOrder: ['contact'] }),
+    ).toEqual(['#hero', '#contact', '#projects', '#nowhere'])
+  })
+
+  it('hands back the same items, and leaves the header its own order', () => {
+    const items = [link('#contact'), link('#projects')]
+    const before = [...items]
+    const rail = railItems(items, null)
+
+    expect(items).toStrictEqual(before)
+    expect(rail).toHaveLength(2)
+    expect(rail[0]).toBe(before[1])
+    expect(rail[1]).toBe(before[0])
   })
 })
 

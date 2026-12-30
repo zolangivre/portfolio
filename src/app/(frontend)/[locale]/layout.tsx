@@ -21,7 +21,7 @@ import { CursorEffects } from '@/components/ui/CursorEffects'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import { getMediaUrl } from '@/lib/media'
-import { navItems } from '@/lib/nav'
+import { navItems, railItems } from '@/lib/nav'
 import { isPreview } from '@/lib/preview'
 import {
   getFooter,
@@ -230,7 +230,7 @@ export default async function LocaleLayout(props: {
             />
             <CursorEffects effect={settings?.theme?.cursorEffect} />
             <CardTilt />
-            <IndexRail dictionary={dictionary} items={items} locale={locale} />
+            <IndexRail dictionary={dictionary} items={railItems(items, sections)} locale={locale} />
             <div className="site-shell">
               <Header dictionary={dictionary} items={items} locale={locale} settings={settings} />
               <main id="main-content">

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HomeSections, type HomeData } from '@/app/(frontend)/[locale]/HomeSections'
+import type { HomeSectionKey } from '@/lib/homeOrder'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import type { Hero, Journal, SectionsContent, SectionsVisibility, Setting } from '@/payload-types'
 
@@ -53,8 +54,14 @@ vi.mock('@/components/sections/JournalPreviewSection', () => ({
 vi.mock('@/components/sections/ProjectsSection', () => ({
   ProjectsSection: () => <h2>ProjectsSection</h2>,
 }))
+// Shows how many projects it is handed.
 vi.mock('@/components/sections/SkillsSection', () => ({
-  SkillsSection: () => <h2>SkillsSection</h2>,
+  SkillsSection: ({ projects }: { projects: unknown[] }) => (
+    <section aria-label="skills">
+      <h2>SkillsSection</h2>
+      <p>{projects.length} projets transmis</p>
+    </section>
+  ),
 }))
 vi.mock('@/components/sections/TestimonialsSection', () => ({
   TestimonialsSection: () => <h2>TestimonialsSection</h2>,
@@ -202,6 +209,121 @@ describe('HomeSections journal preview', () => {
       'JournalPreviewSection',
       'TestimonialsSection',
     ])
+  })
+})
+
+describe('HomeSections order', () => {
+  // The order of the home page before it could be chosen.
+  const defaultOrder: HomeSectionKey[] = [
+    'projects',
+    'experience',
+    'education',
+    'skills',
+    'about',
+    'journal',
+    'testimonials',
+    'contact',
+  ]
+  const component: Record<HomeSectionKey, string> = {
+    about: 'AboutSection',
+    contact: 'ContactSection',
+    education: 'EducationSection',
+    experience: 'ExperienceSection',
+    journal: 'JournalPreviewSection',
+    projects: 'ProjectsSection',
+    skills: 'SkillsSection',
+    testimonials: 'TestimonialsSection',
+  }
+  const chosen: HomeSectionKey[] = [
+    'contact',
+    'about',
+    'testimonials',
+    'journal',
+    'skills',
+    'education',
+    'experience',
+    'projects',
+  ]
+
+  const home = (sections: Partial<SectionsVisibility> | null): HomeData => ({
+    ...data(sections),
+    journal: [{ id: 1, title: 'Népal' }] as Journal[],
+    projects: [{ id: 1 }] as HomeData['projects'],
+  })
+
+  const headings = () =>
+    screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+
+  const named = (keys: HomeSectionKey[]) => keys.map((key) => component[key])
+
+  it.each([
+    ['no visibility settings', null],
+    ['no order', {}],
+    ['a null order', { homeOrder: null }],
+    ['an empty order', { homeOrder: [] }],
+    ['the default order', { homeOrder: defaultOrder }],
+  ])('keeps the usual order with %s', (_, sections) => {
+    mount(home(sections))
+
+    expect(headings()).toStrictEqual(named(defaultOrder))
+  })
+
+  it('follows the chosen order', () => {
+    mount(home({ homeOrder: chosen }))
+
+    expect(headings()).toStrictEqual(named(chosen))
+  })
+
+  it('puts the sections left out of the list at the end', () => {
+    mount(home({ homeOrder: ['contact', 'about'] }))
+
+    expect(headings()).toStrictEqual(
+      named([
+        'contact',
+        'about',
+        'projects',
+        'experience',
+        'education',
+        'skills',
+        'journal',
+        'testimonials',
+      ]),
+    )
+  })
+
+  it('leaves a hidden section out of the middle of a chosen order', () => {
+    mount(home({ homeOrder: chosen, testimonials: false }))
+
+    expect(headings()).toStrictEqual(named(chosen.filter((key) => key !== 'testimonials')))
+  })
+
+  it('still hides a journal with no entry', () => {
+    mount({ ...home({ homeOrder: chosen }), journal: [] })
+
+    expect(headings()).toStrictEqual(named(chosen.filter((key) => key !== 'journal')))
+  })
+
+  it.each([
+    ['shown', true, '1 projets transmis'],
+    ['hidden', false, '0 projets transmis'],
+  ])('hands the skills the right projects when they are %s and come after', (_, projects, text) => {
+    mount(home({ homeOrder: ['skills', 'projects'], projects }))
+
+    expect(headings()[0]).toBe('SkillsSection')
+    expect(within(screen.getByRole('region', { name: 'skills' })).getByText(text)).toBeDefined()
+  })
+
+  it.each([
+    ['the hero', true, 'Titre du hero'],
+    ['the hidden h1', false, 'Portfolio'],
+  ])('keeps %s above the first section of a chosen order', (_, hero, title) => {
+    mount(home({ hero, homeOrder: chosen }))
+
+    const [first, second] = screen.getAllByRole('heading')
+
+    expect(first!.tagName).toBe('H1')
+    expect(first!.textContent).toBe(title)
+    expect(second!.textContent).toBe('ContactSection')
   })
 })
 
