@@ -12,9 +12,11 @@ import { DeviceMockup } from '@/components/ui/DeviceMockup'
 import { Divider } from '@/components/ui/Divider'
 import { Entrance } from '@/components/ui/Entrance'
 import { MediaGallery } from '@/components/ui/MediaGallery'
+import { MediaHalo } from '@/components/ui/MediaHalo'
 import { ProjectLogo } from '@/components/ui/ProjectLogo'
 import { SafeImage } from '@/components/ui/SafeImage'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { PageAccent } from '@/components/ui/PageAccent'
 import { PageTransition } from '@/components/ui/PageTransition'
 import { Reveal } from '@/components/ui/Reveal'
 import { RichText } from '@/components/ui/RichText'
@@ -185,226 +187,233 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
   }
 
   return (
-    <PageTransition>
-      <article className="content-section">
-        <JsonLd
-          data={projectJsonLd({
-            authorName: settings?.name,
-            description: project.meta?.description || project.shortDescription,
-            imageUrl: getMediaUrl(project.meta?.image) ?? imageUrl,
-            locale,
-            siteUrl,
-            slug: project.slug,
-            technologies: technologies.flatMap((technology) =>
-              typeof technology === 'object' && technology?.name ? [technology.name] : [],
-            ),
-            title: project.title,
-            year: project.year,
-          })}
-        />
-        <ReadingProgress />
-        <Container>
-          {/* The top of the page enters in CSS, with the first paint: in a
+    <>
+      <PageAccent color={project.accentColor} />
+      <PageTransition>
+        <article className="content-section">
+          <JsonLd
+            data={projectJsonLd({
+              authorName: settings?.name,
+              description: project.meta?.description || project.shortDescription,
+              imageUrl: getMediaUrl(project.meta?.image) ?? imageUrl,
+              locale,
+              siteUrl,
+              slug: project.slug,
+              technologies: technologies.flatMap((technology) =>
+                typeof technology === 'object' && technology?.name ? [technology.name] : [],
+              ),
+              title: project.title,
+              year: project.year,
+            })}
+          />
+          <ReadingProgress />
+          <Container>
+            {/* The top of the page enters in CSS, with the first paint: in a
             <Reveal> it stays hidden until hydration. The logo only moves, as
             the largest paint must never start from `opacity: 0` (styles.css).
             On phones the logo can't share the title's line — the column
             is too narrow — so it takes the free end of this one. */}
-          <div className="flex items-center justify-between gap-4">
-            <Entrance className="rise flex">
-              <BackLink
-                // Back to this one's own card, not the top of the page: the image
-                // morphs back into it, and a card far down isn't left off-screen.
-                cardId={`project-${project.slug}`}
-                home={{ href: `/${locale}#projects`, label: dictionary.nav.backHomeLabel }}
-                list={{
-                  href: `/${locale}/projects#project-${project.slug}`,
-                  label: dictionary.projects.backLabel,
-                }}
-              />
-            </Entrance>
-            {mockupFrame && mockupUrl ? (
-              <Entrance as="span" className="rise-solid sm:hidden">
-                <ProjectLogo
-                  className="h-10 max-w-32"
-                  eager
-                  image={project.coverImage}
-                  imageDark={project.coverImageDark}
-                  size={128}
+            <div className="flex items-center justify-between gap-4">
+              <Entrance className="rise flex">
+                <BackLink
+                  // Back to this one's own card, not the top of the page: the image
+                  // morphs back into it, and a card far down isn't left off-screen.
+                  cardId={`project-${project.slug}`}
+                  home={{ href: `/${locale}#projects`, label: dictionary.nav.backHomeLabel }}
+                  list={{
+                    href: `/${locale}/projects#project-${project.slug}`,
+                    label: dictionary.projects.backLabel,
+                  }}
                 />
               </Entrance>
-            ) : null}
-          </div>
+              {mockupFrame && mockupUrl ? (
+                <Entrance as="span" className="rise-solid sm:hidden">
+                  <ProjectLogo
+                    className="h-10 max-w-32"
+                    eager
+                    image={project.coverImage}
+                    imageDark={project.coverImageDark}
+                    size={128}
+                  />
+                </Entrance>
+              ) : null}
+            </div>
 
-          {/* With a mockup as the opener, the cover — a transparent logo —
+            {/* With a mockup as the opener, the cover — a transparent logo —
               takes the free space to the right of the title instead (above
               the title on phones, see the back link). */}
-          <div className="mt-6 flex items-start justify-between gap-6 sm:gap-10">
-            <Entrance className="rise min-w-0 flex-1" style={riseStep(1)}>
-              {categoryLabel || project.year || statusLabel ? (
-                <p className="eyebrow">
-                  {[categoryLabel, project.year, statusLabel].filter(Boolean).join(' · ')}
-                </p>
-              ) : null}
-              <AnimatedTitle title={project.title} />
-              {project.shortDescription ? (
-                <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
-                  {project.shortDescription}
-                </p>
-              ) : null}
-              {/* The way out to the real thing sits with the title, not
+            <div className="mt-6 flex items-start justify-between gap-6 sm:gap-10">
+              <Entrance className="rise min-w-0 flex-1" style={riseStep(1)}>
+                {categoryLabel || project.year || statusLabel ? (
+                  <p className="eyebrow">
+                    {[categoryLabel, project.year, statusLabel].filter(Boolean).join(' · ')}
+                  </p>
+                ) : null}
+                <AnimatedTitle title={project.title} />
+                {project.shortDescription ? (
+                  <p className="text-sm font-medium uppercase tracking-label text-fg-subtle">
+                    {project.shortDescription}
+                  </p>
+                ) : null}
+                {/* The way out to the real thing sits with the title, not
                   under the whole write-up: it's the first thing a visitor
                   wants from a project that is online. The first link is the
                   page's one primary action. */}
-              {externalLinks.length > 0 ? (
-                <div className="mt-6 flex flex-wrap gap-3">
-                  {externalLinks.map((link, index) => (
-                    <a
-                      className={buttonClassName(index === 0 ? 'primary' : 'secondary')}
-                      href={link.href}
-                      key={link.href}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              ) : null}
-            </Entrance>
-            {mockupFrame && mockupUrl ? (
-              <Entrance
-                as="span"
-                className="rise-solid hidden shrink-0 self-center sm:block"
-                style={riseStep(1)}
-              >
-                <ProjectLogo
-                  className="h-24 max-w-56 lg:h-28 lg:max-w-64"
-                  eager
-                  image={project.coverImage}
-                  imageDark={project.coverImageDark}
-                  size={256}
-                />
+                {externalLinks.length > 0 ? (
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    {externalLinks.map((link, index) => (
+                      <a
+                        className={buttonClassName(index === 0 ? 'primary' : 'secondary')}
+                        href={link.href}
+                        key={link.href}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </Entrance>
-            ) : null}
-          </div>
+              {mockupFrame && mockupUrl ? (
+                <Entrance
+                  as="span"
+                  className="rise-solid hidden shrink-0 self-center sm:block"
+                  style={riseStep(1)}
+                >
+                  <ProjectLogo
+                    className="h-24 max-w-56 lg:h-28 lg:max-w-64"
+                    eager
+                    image={project.coverImage}
+                    imageDark={project.coverImageDark}
+                    size={256}
+                  />
+                </Entrance>
+              ) : null}
+            </div>
 
-          {/* Not wrapped in <Reveal>: this is where the card's device or
+            {/* Not wrapped in <Reveal>: this is where the card's device or
             cover lands (named as in ProjectCard), and the browser snapshots
             it the moment the page commits — mid-fade, it would morph into an
             empty box. SafeImage for the cover, with no fade, for the same reason. */}
-          {mockupFrame && mockupUrl ? (
-            <DeviceMockup
-              eager
-              fallbackAlt={project.title}
-              frame={mockupFrame}
-              image={project.mockupImage}
-              imageDark={project.mockupImageDark}
-              transitionName={`project-media-${project.slug}`}
-              videoLabels={{
-                pause: dictionary.video.pauseLabel,
-                play: dictionary.video.playLabel,
-              }}
-            />
-          ) : imageUrl || darkImageUrl ? (
-            <ViewTransition
-              default="none"
-              name={`project-media-${project.slug}`}
-              share={MEDIA_SHARE}
-            >
-              <div className="relative mt-8 aspect-video overflow-hidden rounded-card bg-surface">
-                {/* The card's cover morphs into this one, from a smaller copy:
+            {mockupFrame && mockupUrl ? (
+              <DeviceMockup
+                eager
+                fallbackAlt={project.title}
+                frame={mockupFrame}
+                halo={Boolean(project.accentColor)}
+                image={project.mockupImage}
+                imageDark={project.mockupImageDark}
+                transitionName={`project-media-${project.slug}`}
+                videoLabels={{
+                  pause: dictionary.video.pauseLabel,
+                  play: dictionary.video.playLabel,
+                }}
+              />
+            ) : imageUrl || darkImageUrl ? (
+              <div className="media-halo-frame relative isolate mt-8">
+                {project.accentColor ? <MediaHalo /> : null}
+                <ViewTransition
+                  default="none"
+                  name={`project-media-${project.slug}`}
+                  share={MEDIA_SHARE}
+                >
+                  <div className="relative aspect-video overflow-hidden rounded-card bg-surface">
+                    {/* The card's cover morphs into this one, from a smaller copy:
                     the blurred preview fills the box until this copy lands. */}
-                {imageSrc ? (
-                  <SafeImage
-                    {...placeholderProps(project.coverImage)}
-                    alt={imageAlt}
-                    className={`h-full w-full object-contain${darkImageUrl ? ' dark:hidden' : ''}`}
-                    fetchPriority="high"
-                    height={900}
-                    loading="eager"
-                    sizes="(min-width: 1200px) 1160px, 100vw"
-                    src={imageSrc}
-                    width={1600}
-                  />
-                ) : null}
-                {darkImageSrc ? (
-                  <SafeImage
-                    {...placeholderProps(project.coverImageDark)}
-                    alt={imageAlt}
-                    className="hidden h-full w-full object-contain dark:block"
-                    height={900}
-                    sizes="(min-width: 1200px) 1160px, 100vw"
-                    src={darkImageSrc}
-                    width={1600}
-                  />
-                ) : null}
+                    {imageSrc ? (
+                      <SafeImage
+                        {...placeholderProps(project.coverImage)}
+                        alt={imageAlt}
+                        className={`h-full w-full object-contain${darkImageUrl ? ' dark:hidden' : ''}`}
+                        fetchPriority="high"
+                        height={900}
+                        loading="eager"
+                        sizes="(min-width: 1200px) 1160px, 100vw"
+                        src={imageSrc}
+                        width={1600}
+                      />
+                    ) : null}
+                    {darkImageSrc ? (
+                      <SafeImage
+                        {...placeholderProps(project.coverImageDark)}
+                        alt={imageAlt}
+                        className="hidden h-full w-full object-contain dark:block"
+                        height={900}
+                        sizes="(min-width: 1200px) 1160px, 100vw"
+                        src={darkImageSrc}
+                        width={1600}
+                      />
+                    ) : null}
+                  </div>
+                </ViewTransition>
               </div>
-            </ViewTransition>
-          ) : null}
+            ) : null}
 
-          <Divider />
+            <Divider />
 
-          <Reveal>
-            <RichText content={project.description} />
-          </Reveal>
-
-          {technologies.length > 0 ? (
             <Reveal>
-              <ul
-                aria-label={`${project.title} ${dictionary.projects.technologiesAriaLabelSuffix}`}
-                className="mt-8 flex flex-wrap gap-2"
-              >
-                {technologies.map((technology) => (
-                  <TechChip
-                    key={typeof technology === 'object' ? technology.id : technology}
-                    technology={technology}
-                    wrap
-                  />
-                ))}
-              </ul>
+              <RichText content={project.description} />
             </Reveal>
-          ) : null}
 
-          {gallery.length > 0 ? (
-            <>
-              <Divider />
+            {technologies.length > 0 ? (
               <Reveal>
-                <MediaGallery
-                  ariaLabel={`${project.title} ${dictionary.projects.galleryAriaLabelSuffix}`}
-                  images={gallery.map(({ doc, key }) => ({
-                    id: key,
-                    src: (isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)) ?? '',
-                    poster: 'poster' in doc ? getPosterUrl(doc, 960) : null,
-                    posterSize: getPosterSize(doc),
-                    alt: doc.alt,
-                    mimeType: doc.mimeType,
-                    placeholder: 'placeholder' in doc ? doc.placeholder : null,
-                    width: doc.width ?? undefined,
-                    height: doc.height ?? undefined,
-                  }))}
-                  labels={dictionary.lightbox}
-                />
+                <ul
+                  aria-label={`${project.title} ${dictionary.projects.technologiesAriaLabelSuffix}`}
+                  className="mt-8 flex flex-wrap gap-2"
+                >
+                  {technologies.map((technology) => (
+                    <TechChip
+                      key={typeof technology === 'object' ? technology.id : technology}
+                      technology={technology}
+                      wrap
+                    />
+                  ))}
+                </ul>
               </Reveal>
-            </>
-          ) : null}
+            ) : null}
 
-          {previous || next ? (
-            <>
-              <Divider />
-              <Reveal>
-                <AdjacentNav
-                  ariaLabel={dictionary.projects.adjacentNavAriaLabel}
-                  imageFit="contain"
-                  next={toAdjacentItem(next)}
-                  nextLabel={dictionary.projects.nextProjectLabel}
-                  previous={toAdjacentItem(previous)}
-                  previousLabel={dictionary.projects.previousProjectLabel}
-                />
-              </Reveal>
-            </>
-          ) : null}
-        </Container>
-      </article>
-    </PageTransition>
+            {gallery.length > 0 ? (
+              <>
+                <Divider />
+                <Reveal>
+                  <MediaGallery
+                    ariaLabel={`${project.title} ${dictionary.projects.galleryAriaLabelSuffix}`}
+                    images={gallery.map(({ doc, key }) => ({
+                      id: key,
+                      src: (isVideo(doc.mimeType) ? getMediaUrl(doc) : getImageSrc(doc)) ?? '',
+                      poster: 'poster' in doc ? getPosterUrl(doc, 960) : null,
+                      posterSize: getPosterSize(doc),
+                      alt: doc.alt,
+                      mimeType: doc.mimeType,
+                      placeholder: 'placeholder' in doc ? doc.placeholder : null,
+                      width: doc.width ?? undefined,
+                      height: doc.height ?? undefined,
+                    }))}
+                    labels={dictionary.lightbox}
+                  />
+                </Reveal>
+              </>
+            ) : null}
+
+            {previous || next ? (
+              <>
+                <Divider />
+                <Reveal>
+                  <AdjacentNav
+                    ariaLabel={dictionary.projects.adjacentNavAriaLabel}
+                    imageFit="contain"
+                    next={toAdjacentItem(next)}
+                    nextLabel={dictionary.projects.nextProjectLabel}
+                    previous={toAdjacentItem(previous)}
+                    previousLabel={dictionary.projects.previousProjectLabel}
+                  />
+                </Reveal>
+              </>
+            ) : null}
+          </Container>
+        </article>
+      </PageTransition>
+    </>
   )
 }

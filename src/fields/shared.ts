@@ -1,4 +1,6 @@
-import type { CheckboxField } from 'payload'
+import type { CheckboxField, SelectField } from 'payload'
+
+import { colorOptions } from '@/lib/theme/palette'
 
 /**
  * Field definitions used by more than one collection. Each is a factory rather
@@ -30,5 +32,21 @@ export const invertLogoInDarkModeField = (): CheckboxField => ({
   admin: {
     description:
       'Inverse les couleurs du logo quand le site est en mode sombre. À activer pour les logos noirs ou foncés, afin qu’ils restent visibles sur le thème sombre.',
+  },
+})
+
+/** A page's own colour (PageAccent), on the collections whose documents have a page. */
+export const pageColorField = (): SelectField => ({
+  name: 'accentColor',
+  type: 'select',
+  label: 'Couleur de la page',
+  options: colorOptions,
+  admin: {
+    description:
+      'Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.',
+    position: 'sidebar',
+    components: {
+      Field: '/components/admin/ColorSwatchSelect#ColorSwatchSelect',
+    },
   },
 })

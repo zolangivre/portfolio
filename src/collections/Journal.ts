@@ -8,6 +8,7 @@ import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
+import { pageColorField } from '@/fields/shared'
 import { readPublishedUntrashedOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
 
@@ -134,6 +135,7 @@ export const Journal: CollectionConfig = {
       defaultValue: false,
       index: true,
     },
+    pageColorField(),
   ],
   timestamps: true,
 }

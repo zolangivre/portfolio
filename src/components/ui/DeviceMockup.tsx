@@ -2,6 +2,7 @@ import { ViewTransition, type CSSProperties } from 'react'
 
 import { CardVideo } from '@/components/ui/CardVideo'
 import { FadeImage } from '@/components/ui/FadeImage'
+import { MediaHalo } from '@/components/ui/MediaHalo'
 import { MockupVideo, type MockupVideoLabels } from '@/components/ui/MockupVideo'
 import {
   asMediaDoc,
@@ -216,7 +217,7 @@ function PhoneFrame(props: FrameProps) {
  */
 function DesktopFrame(props: FrameProps) {
   return (
-    <div className="flex w-[78%] flex-col items-center">
+    <div className={`flex flex-col items-center ${props.compact ? 'w-[78%]' : 'w-full'}`}>
       {/* Lid */}
       <div
         className={`relative w-full ${shellClassName}`}
@@ -276,18 +277,9 @@ function DesktopFrame(props: FrameProps) {
  */
 function CustomFrame(props: FrameProps) {
   // Wrapped so the frame is one box, like the drawn devices — a view
-  // transition needs a single element to morph. On the page the box gets its
-  // size from the upload's proportions: sized by the image itself, it is
-  // empty until the file arrives, and everything below then drops.
+  // transition needs a single element to morph.
   return (
-    <div
-      className={
-        props.compact
-          ? 'h-full'
-          : 'w-[min(100%,calc(26rem*var(--mockup-ratio)))] sm:w-[min(100%,calc(32rem*var(--mockup-ratio)))] lg:w-[min(100%,calc(38rem*var(--mockup-ratio)))]'
-      }
-      style={{ '--mockup-ratio': props.width / props.height } as CSSProperties}
-    >
+    <div className={props.compact ? 'h-full' : 'w-full'}>
       <MockupMedia
         {...props}
         className={
@@ -305,6 +297,21 @@ function CustomFrame(props: FrameProps) {
       />
     </div>
   )
+}
+
+/*
+ * The box a device takes on the page. The halo fills it, so it glows around the
+ * device rather than across the whole row. A ready-made mockup gets its size
+ * from the upload's proportions: sized by the image itself, the box is empty
+ * until the file arrives, and everything below then drops.
+ */
+const PAGE_BOXES: Record<MockupFrame, string> = {
+  custom:
+    'w-[min(100%,calc(26rem*var(--mockup-ratio)))] sm:w-[min(100%,calc(32rem*var(--mockup-ratio)))] lg:w-[min(100%,calc(38rem*var(--mockup-ratio)))]',
+  desktop: 'w-[78%]',
+  // Its own ratio, though the phone has the same: a width that only comes from
+  // a child sized by its height is more than some engines work out.
+  phone: 'aspect-[9/19.5] h-full',
 }
 
 /*
@@ -335,6 +342,8 @@ type DeviceMockupProps = {
   imageDark?: MediaRelation
   /** This device is the page's largest image: fetch it first. */
   eager?: boolean
+  /** A glow of the accent behind the device (page only), when the page has a colour of its own. */
+  halo?: boolean
   /**
    * Shared by the card and the page of one project: navigating between them,
    * the browser morphs this device from one into the other.
@@ -358,6 +367,7 @@ export function DeviceMockup({
   eager,
   fallbackAlt,
   frame,
+  halo,
   image,
   imageDark,
   transitionName,
@@ -387,6 +397,8 @@ export function DeviceMockup({
   const { Component, height, width } = FRAMES[frame]
   const compact = variant !== 'page'
   const size = getPosterSize(primary) ?? primary
+  const mediaHeight = size.height ?? height
+  const mediaWidth = size.width ?? width
 
   const device = (
     <Component
@@ -396,36 +408,44 @@ export function DeviceMockup({
       darkPlaceholder={secondary && 'placeholder' in secondary ? secondary.placeholder : null}
       darkPoster={posterOf(secondary)}
       darkSrc={srcOf(secondary)}
-      height={size.height ?? height}
+      height={mediaHeight}
       mimeType={primary.mimeType}
       placeholder={'placeholder' in primary ? primary.placeholder : null}
       poster={posterOf(primary)}
       eager={eager}
       src={src}
       videoLabels={videoLabels}
-      width={size.width ?? width}
+      width={mediaWidth}
     />
   )
 
+  const shared = transitionName ? (
+    <ViewTransition default="none" name={transitionName} share={MEDIA_SHARE}>
+      {device}
+    </ViewTransition>
+  ) : (
+    device
+  )
+
+  if (compact) {
+    return <div className="absolute inset-0 flex items-center justify-center p-[6%]">{shared}</div>
+  }
+
   return (
     <div
-      className={
-        compact
-          ? 'absolute inset-0 flex items-center justify-center p-[6%]'
-          : `relative mt-8 flex w-full items-center justify-center ${
-              frame === 'phone'
-                ? 'h-[26rem] py-4 sm:h-[32rem] sm:py-6 lg:h-[38rem] lg:py-8'
-                : 'py-2 sm:py-4'
-            }`
-      }
+      className={`relative mt-8 flex w-full items-center justify-center ${
+        frame === 'phone'
+          ? 'h-[26rem] py-4 sm:h-[32rem] sm:py-6 lg:h-[38rem] lg:py-8'
+          : 'py-2 sm:py-4'
+      }`}
     >
-      {transitionName ? (
-        <ViewTransition default="none" name={transitionName} share={MEDIA_SHARE}>
-          {device}
-        </ViewTransition>
-      ) : (
-        device
-      )}
+      <div
+        className={`relative isolate ${PAGE_BOXES[frame]}`}
+        style={{ '--mockup-ratio': mediaWidth / mediaHeight } as CSSProperties}
+      >
+        {halo ? <MediaHalo /> : null}
+        {shared}
+      </div>
     </div>
   )
 }

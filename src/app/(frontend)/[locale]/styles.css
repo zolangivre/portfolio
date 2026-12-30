@@ -722,6 +722,59 @@
     display: none;
   }
 
+  /* The glow behind the image of a project or journal page (MediaHalo): the
+   photo's preview, or the accent. It starts below the image's top edge: the
+   date of a journal entry sits 32px above, and a glow reaching under it
+   brought that line below 4.5:1.
+   It fades in once the image is there: opening a page from its card, the image
+   is still small and on its way, and the glow was a bare block of colour. */
+  .media-halo {
+    animation: media-halo-in var(--duration-base) ease-out 300ms backwards;
+    background: var(--accent) center / 100% 100% no-repeat;
+    border-radius: 36px;
+    filter: blur(48px);
+    inset: 24px 0 -24px;
+    opacity: 0.45;
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+  }
+
+  @keyframes media-halo-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  :root.dark .media-halo {
+    opacity: 0.35;
+  }
+
+  @media (min-width: 1024px) {
+    .media-halo {
+      inset-inline: -24px;
+    }
+  }
+
+  /* The image doesn't travel then: nothing to wait for. */
+  @media (prefers-reduced-motion: reduce) {
+    .media-halo {
+      animation: none;
+    }
+  }
+
+  /* Only around a photo, whose file can go missing: a device keeps its frame,
+   and a screen recording has no img. */
+  .media-halo-frame:not(:has(img)) .media-halo {
+    display: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .media-halo {
+      display: none;
+    }
+  }
+
   .ambient-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;

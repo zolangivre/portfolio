@@ -429,6 +429,41 @@ export interface Project {
   year?: number | null;
   status?: ('live' | 'in-progress' | 'archived') | null;
   category?: (number | null) | Category;
+  /**
+   * Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.
+   */
+  accentColor?:
+    | (
+        | 'orange'
+        | 'tangerine'
+        | 'coral'
+        | 'vermilion'
+        | 'red'
+        | 'crimson'
+        | 'rose'
+        | 'pink'
+        | 'purple'
+        | 'violet'
+        | 'indigo'
+        | 'blue'
+        | 'sky'
+        | 'cyan'
+        | 'teal'
+        | 'mint'
+        | 'emerald'
+        | 'green'
+        | 'lime'
+        | 'olive'
+        | 'gold'
+        | 'amber'
+        | 'yellow'
+        | 'mustard'
+        | 'cocoa'
+        | 'slate'
+        | 'gray'
+        | 'neutral'
+      )
+    | null;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -712,6 +747,41 @@ export interface Journal {
       }[]
     | null;
   featured?: boolean | null;
+  /**
+   * Facultative. Toute la page prend cette couleur, avec un halo derrière l’image ; vide, elle garde la couleur et le fond du site.
+   */
+  accentColor?:
+    | (
+        | 'orange'
+        | 'tangerine'
+        | 'coral'
+        | 'vermilion'
+        | 'red'
+        | 'crimson'
+        | 'rose'
+        | 'pink'
+        | 'purple'
+        | 'violet'
+        | 'indigo'
+        | 'blue'
+        | 'sky'
+        | 'cyan'
+        | 'teal'
+        | 'mint'
+        | 'emerald'
+        | 'green'
+        | 'lime'
+        | 'olive'
+        | 'gold'
+        | 'amber'
+        | 'yellow'
+        | 'mustard'
+        | 'cocoa'
+        | 'slate'
+        | 'gray'
+        | 'neutral'
+      )
+    | null;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -1437,6 +1507,7 @@ export interface ProjectsSelect<T extends boolean = true> {
   year?: T;
   status?: T;
   category?: T;
+  accentColor?: T;
   meta?:
     | T
     | {
@@ -1623,6 +1694,7 @@ export interface JournalSelect<T extends boolean = true> {
         id?: T;
       };
   featured?: T;
+  accentColor?: T;
   meta?:
     | T
     | {
@@ -1943,11 +2015,13 @@ export interface Setting {
    */
   theme: {
     /**
-     * La couleur d’accent principale, utilisée partout sur le site.
+     * La couleur d’accent principale, utilisée partout sur le site, sauf sur les pages qui ont leur propre couleur.
      */
     primaryColor:
       | 'orange'
+      | 'tangerine'
       | 'coral'
+      | 'vermilion'
       | 'red'
       | 'crimson'
       | 'rose'
@@ -1967,6 +2041,8 @@ export interface Setting {
       | 'gold'
       | 'amber'
       | 'yellow'
+      | 'mustard'
+      | 'cocoa'
       | 'slate'
       | 'gray'
       | 'neutral';
@@ -1976,7 +2052,9 @@ export interface Setting {
     accentColor?:
       | (
           | 'orange'
+          | 'tangerine'
           | 'coral'
+          | 'vermilion'
           | 'red'
           | 'crimson'
           | 'rose'
@@ -1996,6 +2074,8 @@ export interface Setting {
           | 'gold'
           | 'amber'
           | 'yellow'
+          | 'mustard'
+          | 'cocoa'
           | 'slate'
           | 'gray'
           | 'neutral'

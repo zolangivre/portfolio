@@ -7,9 +7,9 @@ import { getPaletteColor } from './theme/palette'
  *
  * The cards are always dark: a social feed shows them on both light and dark
  * chrome, and the dark ground is the one that keeps the accent readable in
- * either case. The accent itself comes from Payload (Global Settings → Theme),
- * so the previews follow the site's color instead of freezing whatever was
- * chosen the day this file was written.
+ * either case. The accent itself comes from Payload (the page's own color, or
+ * Global Settings → Theme), so the previews follow the CMS instead of freezing
+ * whatever was chosen the day this file was written.
  */
 
 export const OG_SIZE = { width: 1200, height: 630 }
@@ -122,7 +122,7 @@ export async function loadImageForOg(
 }
 
 export type OgImageOptions = {
-  /** Palette key from Global Settings → Theme. Falls back to the default. */
+  /** Palette key: the page's own, or Global Settings → Theme. Falls back to the default. */
   accentKey?: string | null
   /** Small accent line above the title (section name, category…). */
   eyebrow?: string | null

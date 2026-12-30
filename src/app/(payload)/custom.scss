@@ -17,7 +17,12 @@
     box-shadow 120ms ease;
 }
 
-.color-swatch-select__item:hover {
+.color-swatch-select__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.color-swatch-select__item:not(:disabled):hover {
   transform: scale(1.08);
 }
 

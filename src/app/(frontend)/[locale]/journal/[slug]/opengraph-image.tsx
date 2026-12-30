@@ -59,7 +59,7 @@ export default async function OpengraphImage({ params }: { params: Promise<Param
   )
 
   return renderOgImage({
-    accentKey: settings?.theme?.primaryColor,
+    accentKey: entry.accentColor ?? settings?.theme?.primaryColor,
     eyebrow: category ?? dictionary.journal.title,
     meta: [date, entry?.location],
     name: settings?.name,
