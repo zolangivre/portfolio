@@ -95,3 +95,26 @@ describe('ProjectCard featured badge', () => {
     expect(screen.queryByText(badge)).toBeNull()
   })
 })
+
+// The other links of a project (plan 039) are for its page: cards stay light.
+// The projects page and the homepage both draw this card, in its two shapes.
+describe('ProjectCard other links', () => {
+  afterEach(cleanup)
+
+  const linked = {
+    ...projectWith([react]),
+    githubUrl: 'https://github.com/exemple/projet',
+    links: [{ id: 'a', label: 'App Store', url: 'https://apps.apple.com/app/id1' }],
+    liveUrl: 'https://exemple.com',
+  } as unknown as Project
+
+  it.each([
+    ['a plain', false],
+    ['a featured', true],
+  ])('are left off %s card', (_, featured) => {
+    render(<ProjectCard dictionary={dictionary} featured={featured} locale="fr" project={linked} />)
+
+    expect(screen.getByRole('link', { name: 'Voir le site ↗' })).toBeDefined()
+    expect(screen.queryByRole('link', { name: /App Store/ })).toBeNull()
+  })
+})

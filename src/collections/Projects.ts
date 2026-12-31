@@ -8,7 +8,7 @@ import {
   revalidateCollectionAfterChange,
   revalidateCollectionAfterDelete,
 } from '@/hooks/revalidateSite'
-import { pageColorField } from '@/fields/shared'
+import { pageColorField, validateUrl } from '@/fields/shared'
 import { readPublishedUntrashedOrAuthenticated } from '@/lib/access'
 import { adminGroups } from '@/lib/adminLabels'
 
@@ -175,6 +175,41 @@ export const Projects: CollectionConfig = {
       admin: {
         placeholder: 'https://example.com',
       },
+    },
+    {
+      name: 'links',
+      type: 'array',
+      label: 'Autres liens',
+      labels: {
+        singular: 'Lien',
+        plural: 'Liens',
+      },
+      maxRows: 4,
+      admin: {
+        description:
+          'App Store, Google Play, Figma, vidéo de démo… Affichés sur la page du projet, à côté du site et de GitHub.',
+      },
+      fields: [
+        {
+          name: 'label',
+          type: 'text',
+          maxLength: 30,
+          label: 'Libellé',
+          required: true,
+          localized: true,
+          admin: {
+            description:
+              'Sans flèche, elle est ajoutée. Remplissez les deux langues : un libellé vide en anglais reprend le français.',
+          },
+        },
+        {
+          name: 'url',
+          type: 'text',
+          label: 'Lien',
+          required: true,
+          validate: validateUrl,
+        },
+      ],
     },
     {
       name: 'featured',

@@ -423,6 +423,19 @@ export interface Project {
   githubUrl?: string | null;
   liveUrl?: string | null;
   /**
+   * App Store, Google Play, Figma, vidéo de démo… Affichés sur la page du projet, à côté du site et de GitHub.
+   */
+  links?:
+    | {
+        /**
+         * Sans flèche, elle est ajoutée. Remplissez les deux langues : un libellé vide en anglais reprend le français.
+         */
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Affiché en grand sur l’accueil et en premier sur la page Projets. Si aucun projet n’est coché, l’accueil montre les trois premiers.
    */
   featured?: boolean | null;
@@ -1502,6 +1515,13 @@ export interface ProjectsSelect<T extends boolean = true> {
   technologies?: T;
   githubUrl?: T;
   liveUrl?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
   featured?: T;
   year?: T;
   status?: T;
