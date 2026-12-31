@@ -6,6 +6,7 @@ import type { Skill } from '@/payload-types'
 import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { defaultLocale, type Locale } from '../locale'
 import { getPayloadClient } from '../payload'
+import { retryRead } from '../retryRead'
 
 const fetchSkills = unstable_cache(
   async (locale: Locale): Promise<Skill[]> => {
@@ -31,7 +32,7 @@ const fetchSkills = unstable_cache(
 
 export const getSkills = cache(async (locale: Locale = defaultLocale): Promise<Skill[]> => {
   try {
-    return await fetchSkills(locale)
+    return await retryRead(fetchSkills, locale)
   } catch (error) {
     console.error('Failed to load skills from Payload.', error)
 

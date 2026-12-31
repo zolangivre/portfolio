@@ -6,6 +6,7 @@ import type { Redirect } from '@/payload-types'
 import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { getPayloadClient } from '../payload'
 import { redirectCandidates, redirectDestination } from '../redirects'
+import { retryRead } from '../retryRead'
 
 // The destination of a reference is the target's current slug and status, so
 // renaming, unpublishing or trashing it has to bust this entry too.
@@ -44,7 +45,7 @@ const fetchRedirects = unstable_cache(
  */
 export const getRedirectDestination = cache(async (path: string): Promise<string | null> => {
   try {
-    const redirects = await fetchRedirects()
+    const redirects = await retryRead(fetchRedirects)
 
     // The exact path wins over its locale-less form.
     for (const candidate of redirectCandidates(path)) {

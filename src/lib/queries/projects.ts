@@ -7,6 +7,7 @@ import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { defaultLocale, type Locale } from '../locale'
 import { getPayloadClient } from '../payload'
 import { isPreview } from '../preview'
+import { retryRead } from '../retryRead'
 
 // Both the homepage section and the /projects archive render the full list,
 // so this ceiling is the real cap on how many projects the site can show.
@@ -98,7 +99,7 @@ const fetchProject = unstable_cache(
 // and served for a day.
 export const getAllProjects = cache(async (locale: Locale = defaultLocale): Promise<Project[]> => {
   try {
-    return await fetchAllProjects(locale, await isPreview())
+    return await retryRead(fetchAllProjects, locale, await isPreview())
   } catch (error) {
     console.error('Failed to load projects from Payload.', error)
 
@@ -112,9 +113,9 @@ export const getProject = cache(
       const draft = await isPreview()
 
       // Drafts aren't in the list: the preview looks every slug up.
-      if (!draft && !(await fetchPublishedProjectSlugs()).includes(slug)) return null
+      if (!draft && !(await retryRead(fetchPublishedProjectSlugs)).includes(slug)) return null
 
-      return await fetchProject(slug, locale, draft)
+      return await retryRead(fetchProject, slug, locale, draft)
     } catch (error) {
       console.error('Failed to load project from Payload.', error)
 
