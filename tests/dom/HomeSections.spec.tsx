@@ -51,8 +51,14 @@ vi.mock('@/components/sections/JournalPreviewSection', () => ({
     </section>
   ),
 }))
+// Shows the layout it is handed.
 vi.mock('@/components/sections/ProjectsSection', () => ({
-  ProjectsSection: () => <h2>ProjectsSection</h2>,
+  ProjectsSection: ({ layout }: { layout?: string | null }) => (
+    <section aria-label="projects">
+      <h2>ProjectsSection</h2>
+      <p>{layout}</p>
+    </section>
+  ),
 }))
 // Shows how many projects it is handed.
 vi.mock('@/components/sections/SkillsSection', () => ({
@@ -324,6 +330,19 @@ describe('HomeSections order', () => {
     expect(first!.tagName).toBe('H1')
     expect(first!.textContent).toBe(title)
     expect(second!.textContent).toBe('ContactSection')
+  })
+})
+
+describe('HomeSections projects', () => {
+  it('hands the section the layout picked in the admin', () => {
+    mount({
+      ...data(null),
+      sectionsContent: { projects: { layout: 'grid', title: 'Projets' } } as SectionsContent,
+    })
+
+    const section = within(screen.getByRole('region', { name: 'projects' }))
+
+    expect(section.getByText('grid')).toBeDefined()
   })
 })
 

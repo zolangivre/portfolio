@@ -15,6 +15,8 @@ import { MEDIA_SHARE } from '@/lib/motion/pageTransitions'
 import type { Project } from '@/payload-types'
 
 type ProjectCardProps = {
+  /** The "featured" badge; `false` where every card would carry it. */
+  badge?: boolean
   dictionary: Dictionary
   /**
    * A featured project's card: from 720px it spans the section, the device
@@ -32,6 +34,7 @@ type ProjectCardProps = {
 const linkClassName = 'link-underline text-sm font-medium text-fg transition hover:text-accent'
 
 export function ProjectCard({
+  badge = true,
   dictionary,
   featured = false,
   locale,
@@ -140,7 +143,7 @@ export function ProjectCard({
             {project.title}
           </h3>
         </div>
-        {project.featured && !featured ? (
+        {badge && project.featured && !featured ? (
           <Pill className="shrink-0" tone="accent">
             {dictionary.projects.featuredBadge}
           </Pill>

@@ -63,12 +63,34 @@ export const SectionsContent: GlobalConfig = {
       name: 'projects',
       type: 'group',
       label: sectionLabels.projects,
-      fields: sectionIntroFields({
-        eyebrow: 'Selected work',
-        title: 'Projects',
-        description:
-          'Selected work shaped for fast-moving products, thoughtful UX, and reliable engineering.',
-      }),
+      fields: [
+        {
+          name: 'layout',
+          type: 'select',
+          label: 'Affichage',
+          defaultValue: 'large',
+          options: [
+            {
+              label: 'Grandes cartes, une par ligne (l’affichage normal)',
+              value: 'large',
+            },
+            {
+              label: 'Grille, trois cartes par ligne',
+              value: 'grid',
+            },
+          ],
+          admin: {
+            description:
+              'Les projets « Mis en avant », ou les trois premiers si aucun n’est coché. Sans projet coché, c’est toujours la grille. Sur téléphone, les cartes se font défiler.',
+          },
+        },
+        ...sectionIntroFields({
+          eyebrow: 'Selected work',
+          title: 'Projects',
+          description:
+            'Selected work shaped for fast-moving products, thoughtful UX, and reliable engineering.',
+        }),
+      ],
     },
     {
       name: 'experience',

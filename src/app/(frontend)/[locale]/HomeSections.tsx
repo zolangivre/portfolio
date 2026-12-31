@@ -79,6 +79,7 @@ export function HomeSections({ data, dictionary, locale }: HomeSectionsProps) {
         <ProjectsSection
           content={resolveSectionCopy(sectionsContent?.projects, dictionary.projects)}
           dictionary={dictionary}
+          layout={sectionsContent?.projects?.layout}
           locale={locale}
           projects={projects}
         />

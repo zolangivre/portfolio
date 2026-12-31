@@ -63,3 +63,35 @@ describe('ProjectCard technologies', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 })
+
+describe('ProjectCard featured badge', () => {
+  afterEach(cleanup)
+
+  const featured = { ...projectWith([react]), featured: true }
+
+  it.each([
+    ['fr', 'À la une'],
+    ['en', 'Featured'],
+  ] as const)('is shown by default on a featured project in %s', (locale, badge) => {
+    render(<ProjectCard dictionary={getDictionary(locale)} locale={locale} project={featured} />)
+
+    expect(screen.getByText(badge)).toBeDefined()
+  })
+
+  it.each([
+    ['fr', 'À la une'],
+    ['en', 'Featured'],
+  ] as const)('is left out with badge={false} in %s', (locale, badge) => {
+    render(
+      <ProjectCard
+        badge={false}
+        dictionary={getDictionary(locale)}
+        locale={locale}
+        project={featured}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Projet test' })).toBeDefined()
+    expect(screen.queryByText(badge)).toBeNull()
+  })
+})

@@ -2378,6 +2378,10 @@ export interface SectionsVisibility {
 export interface SectionsContent {
   id: number;
   projects: {
+    /**
+     * Les projets « Mis en avant », ou les trois premiers si aucun n’est coché. Sans projet coché, c’est toujours la grille. Sur téléphone, les cartes se font défiler.
+     */
+    layout?: ('large' | 'grid') | null;
     eyebrow?: string | null;
     title: string;
     description?: {
@@ -2685,6 +2689,7 @@ export interface SectionsContentSelect<T extends boolean = true> {
   projects?:
     | T
     | {
+        layout?: T;
         eyebrow?: T;
         title?: T;
         description?: T;

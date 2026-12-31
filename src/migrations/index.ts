@@ -45,6 +45,7 @@ import * as migration_20261230_125359_extend_palette from './20261230_125359_ext
 import * as migration_20261230_140332_remove_unused_fields from './20261230_140332_remove_unused_fields';
 import * as migration_20261230_144135_add_home_order from './20261230_144135_add_home_order';
 import * as migration_20261230_225312_add_cursor_none from './20261230_225312_add_cursor_none';
+import * as migration_20261230_232713_add_projects_layout from './20261230_232713_add_projects_layout';
 
 export const migrations = [
   {
@@ -281,5 +282,10 @@ export const migrations = [
     up: migration_20261230_225312_add_cursor_none.up,
     down: migration_20261230_225312_add_cursor_none.down,
     name: '20261230_225312_add_cursor_none'
+  },
+  {
+    up: migration_20261230_232713_add_projects_layout.up,
+    down: migration_20261230_232713_add_projects_layout.down,
+    name: '20261230_232713_add_projects_layout'
   }
 ];
