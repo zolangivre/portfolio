@@ -146,10 +146,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
     : null
   const technologies = presentTechnologies(project.technologies)
   // The live site first: when a project is online, that is the link to follow.
+  // Keyed by row, as two links may share an address. A draft in preview can hold
+  // rows still missing their label or address: those are left out.
   const externalLinks = [
-    { href: project.liveUrl, label: dictionary.projects.liveLabel },
-    { href: project.githubUrl, label: dictionary.projects.githubLabel },
-  ].flatMap((link) => (link.href ? [{ href: link.href, label: link.label }] : []))
+    { href: project.liveUrl, key: 'live', label: dictionary.projects.liveLabel },
+    ...(project.links ?? []).map((link, index) => ({
+      href: link.url,
+      key: link.id ?? `link-${index}`,
+      label: link.label ? `${link.label} ↗` : null,
+    })),
+    { href: project.githubUrl, key: 'github', label: dictionary.projects.githubLabel },
+  ].flatMap(({ href, key, label }) => (href && label ? [{ href, key, label }] : []))
   // Both collections can be dropped in the same gallery, and their ids are
   // independent sequences — so the key has to carry the collection too, or a
   // media and a video that happen to share an id collide in the React list.
@@ -258,14 +265,15 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
                 {/* The way out to the real thing sits with the title, not
                   under the whole write-up: it's the first thing a visitor
                   wants from a project that is online. The first link is the
-                  page's one primary action. */}
+                  page's one primary action. The buttons inherit the wrapping:
+                  a long label with no space would overflow a phone. */}
                 {externalLinks.length > 0 ? (
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <div className="mt-6 flex flex-wrap gap-3 text-center wrap-anywhere">
                     {externalLinks.map((link, index) => (
                       <a
                         className={buttonClassName(index === 0 ? 'primary' : 'secondary')}
                         href={link.href}
-                        key={link.href}
+                        key={link.key}
                         rel="noreferrer"
                         target="_blank"
                       >

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { validateOptionalUrl } from '@/fields/shared'
+import { validateOptionalUrl, validateUrl } from '@/fields/shared'
 
 /**
  * The validation of an optional link, shared by the skill link and the three
@@ -34,6 +34,25 @@ describe('validateOptionalUrl', () => {
     'rejects %s, which is not a web address',
     (value) => {
       expect(validateOptionalUrl(value)).toBe(MESSAGE)
+    },
+  )
+})
+
+// The `validate` of a required link (the other links of a project, plan 039):
+// a custom one replaces Payload's own required check, so it refuses nothing too.
+describe('validateUrl', () => {
+  it.each(['', null, undefined])('rejects no value (%o) with a message', (value) => {
+    expect(validateUrl(value)).toEqual(expect.any(String))
+  })
+
+  it.each(['https://exemple.com', 'http://exemple.com/chemin?q=1'])('accepts %s', (value) => {
+    expect(validateUrl(value)).toBe(true)
+  })
+
+  it.each(['javascript:alert(1)', 'data:text/html,<p>x</p>', 'exemple.com', 'ftp://a.com'])(
+    'rejects %s with the same message as an optional link',
+    (value) => {
+      expect(validateUrl(value)).toBe(MESSAGE)
     },
   )
 })

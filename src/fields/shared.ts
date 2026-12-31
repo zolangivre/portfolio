@@ -23,6 +23,10 @@ export const validateOptionalUrl = (value: string | null | undefined): string | 
     : 'Saisissez une URL valide, protocole inclus (par exemple https://exemple.com).'
 }
 
+/** `validate` for a required link: a custom one replaces Payload's own required check. */
+export const validateUrl = (value: string | null | undefined): string | true =>
+  value ? validateOptionalUrl(value) : 'Saisissez une adresse (par exemple https://exemple.com).'
+
 /** Logo tint toggle, on every collection that stores a logo. */
 export const invertLogoInDarkModeField = (): CheckboxField => ({
   name: 'invertLogoInDarkMode',

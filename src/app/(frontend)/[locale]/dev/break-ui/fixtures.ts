@@ -300,6 +300,17 @@ const projects: Project[] = [
     technologies: allTechs,
     githubUrl: 'https://github.example.com/someone/festivawin',
     liveUrl: 'https://festivawin.example.com',
+    links: [
+      { id: 'bu-link-1', label: 'App Store', url: 'https://apps.example.com/festivawin' },
+      { id: 'bu-link-2', label: 'Google Play', url: 'https://play.example.com/festivawin' },
+      // 30 characters, the field's maxLength.
+      {
+        id: 'bu-link-3',
+        label: 'Vidéo de démonstration (3 min)',
+        url: 'https://video.example.com/festivawin',
+      },
+      { id: 'bu-link-4', label: 'Figma', url: 'https://figma.example.com/festivawin' },
+    ],
   }),
   project({
     // A repository name used as the title: no break opportunity at all.
