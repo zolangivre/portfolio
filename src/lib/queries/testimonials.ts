@@ -6,6 +6,7 @@ import type { Testimonial } from '@/payload-types'
 import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { defaultLocale, type Locale } from '../locale'
 import { getPayloadClient } from '../payload'
+import { retryRead } from '../retryRead'
 
 const fetchTestimonials = unstable_cache(
   async (locale: Locale): Promise<Testimonial[]> => {
@@ -32,7 +33,7 @@ const fetchTestimonials = unstable_cache(
 export const getTestimonials = cache(
   async (locale: Locale = defaultLocale): Promise<Testimonial[]> => {
     try {
-      return await fetchTestimonials(locale)
+      return await retryRead(fetchTestimonials, locale)
     } catch (error) {
       console.error('Failed to load testimonials from Payload.', error)
 

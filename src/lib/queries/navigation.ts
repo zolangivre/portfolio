@@ -7,6 +7,7 @@ import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { defaultLocale, type Locale } from '../locale'
 import { getPayloadClient } from '../payload'
 import { isPreview } from '../preview'
+import { retryRead } from '../retryRead'
 
 const fetchNavigation = unstable_cache(
   async (locale: Locale, draft: boolean): Promise<Navigation> => {
@@ -25,7 +26,7 @@ const fetchNavigation = unstable_cache(
 export const getNavigation = cache(
   async (locale: Locale = defaultLocale): Promise<Navigation | null> => {
     try {
-      return await fetchNavigation(locale, await isPreview())
+      return await retryRead(fetchNavigation, locale, await isPreview())
     } catch (error) {
       console.error('Failed to load navigation from Payload.', error)
 

@@ -7,6 +7,7 @@ import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { defaultLocale, type Locale } from '../locale'
 import { getPayloadClient } from '../payload'
 import { isPreview } from '../preview'
+import { retryRead } from '../retryRead'
 
 const DEFAULT_LIMIT = 100
 
@@ -85,7 +86,7 @@ const fetchJournalEntry = unstable_cache(
 export const getJournalEntries = cache(
   async (locale: Locale = defaultLocale, category?: string): Promise<Journal[]> => {
     try {
-      return await fetchJournalEntries(locale, await isPreview(), category)
+      return await retryRead(fetchJournalEntries, locale, await isPreview(), category)
     } catch (error) {
       console.error('Failed to load journal entries from Payload.', error)
 
@@ -100,9 +101,9 @@ export const getJournalEntry = cache(
       const draft = await isPreview()
 
       // Drafts aren't in the list: the preview looks every slug up.
-      if (!draft && !(await fetchPublishedJournalSlugs()).includes(slug)) return null
+      if (!draft && !(await retryRead(fetchPublishedJournalSlugs)).includes(slug)) return null
 
-      return await fetchJournalEntry(slug, locale, draft)
+      return await retryRead(fetchJournalEntry, slug, locale, draft)
     } catch (error) {
       console.error('Failed to load journal entry from Payload.', error)
 

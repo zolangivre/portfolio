@@ -7,6 +7,7 @@ import { cacheTags, FALLBACK_REVALIDATE } from '../cache'
 import { defaultLocale, type Locale } from '../locale'
 import { getPayloadClient } from '../payload'
 import { isPreview } from '../preview'
+import { retryRead } from '../retryRead'
 
 const fetchEducation = unstable_cache(
   async (locale: Locale, draft: boolean): Promise<Education[]> => {
@@ -34,7 +35,7 @@ const fetchEducation = unstable_cache(
 
 export const getEducation = cache(async (locale: Locale = defaultLocale): Promise<Education[]> => {
   try {
-    return await fetchEducation(locale, await isPreview())
+    return await retryRead(fetchEducation, locale, await isPreview())
   } catch (error) {
     console.error('Failed to load education from Payload.', error)
 
