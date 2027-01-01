@@ -2390,7 +2390,7 @@ export interface SectionsVisibility {
   createdAt?: string | null;
 }
 /**
- * Surtitre, titre et description affichés au-dessus des sections Projets, Expériences, Formations, Compétences, Témoignages et Journal. Une publication programmée part au passage quotidien de 7 h UTC qui suit l’heure choisie. Un global ne se dépublie pas : seule la publication se programme.
+ * Surtitre, titre et description affichés au-dessus des sections Projets, Expériences, Formations, Compétences, Témoignages et Journal, et en haut de la page de tous les projets. Une publication programmée part au passage quotidien de 7 h UTC qui suit l’heure choisie. Un global ne se dépublie pas : seule la publication se programme.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sections-content".
@@ -2419,6 +2419,14 @@ export interface SectionsContent {
       };
       [k: string]: unknown;
     } | null;
+  };
+  /**
+   * En-tête de la page /projects. Un champ vide garde le texte par défaut du site. Remplissez les deux langues : vide en anglais, il reprend le français.
+   */
+  projectsPage?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    description?: string | null;
   };
   experience: {
     eyebrow?: string | null;
@@ -2710,6 +2718,13 @@ export interface SectionsContentSelect<T extends boolean = true> {
     | T
     | {
         layout?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+      };
+  projectsPage?:
+    | T
+    | {
         eyebrow?: T;
         title?: T;
         description?: T;

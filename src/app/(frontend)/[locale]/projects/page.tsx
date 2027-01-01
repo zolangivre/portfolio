@@ -12,8 +12,14 @@ import { categoriesInUse, resolveCategory } from '@/lib/categories'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import { defaultLocale, locales, type Locale } from '@/lib/locale'
 import { featuredFirst } from '@/lib/projectOrder'
-import { getAllProjects, getGlobalSettings, getSectionsVisibility } from '@/lib/queries'
+import {
+  getAllProjects,
+  getGlobalSettings,
+  getSectionsContent,
+  getSectionsVisibility,
+} from '@/lib/queries'
 import { textToLexicalParagraphs } from '@/lib/richText'
+import { resolveProjectsPageCopy } from '@/lib/sectionCopy'
 import { pageMetadata } from '@/lib/seo'
 
 // Safety net only — see the note in the locale layout. Freshness comes from
@@ -32,15 +38,21 @@ export async function generateMetadata({
   params: Promise<PageParams>
 }): Promise<Metadata> {
   const locale = resolveLocale((await params).locale)
-  const { pageDescription, pageTitle } = getDictionary(locale).projects
-  const settings = await getGlobalSettings(locale)
+  const [sectionsContent, settings] = await Promise.all([
+    getSectionsContent(locale),
+    getGlobalSettings(locale),
+  ])
+  const content = resolveProjectsPageCopy(
+    sectionsContent?.projectsPage,
+    getDictionary(locale).projects,
+  )
 
   return pageMetadata({
-    description: pageDescription,
+    description: content.description,
     locale,
     path: '/projects',
     siteName: settings?.name,
-    title: pageTitle,
+    title: content.title,
     type: 'website',
   })
 }
@@ -55,15 +67,12 @@ export default async function ProjectsPage({ params }: { params: Promise<PagePar
     notFound()
   }
 
-  const projects = await getAllProjects(locale)
-  const {
-    allCategoriesLabel,
-    emptyState,
-    filterAriaLabel,
-    pageDescription,
-    pageEyebrow,
-    pageTitle,
-  } = dictionary.projects
+  const [projects, sectionsContent] = await Promise.all([
+    getAllProjects(locale),
+    getSectionsContent(locale),
+  ])
+  const content = resolveProjectsPageCopy(sectionsContent?.projectsPage, dictionary.projects)
+  const { allCategoriesLabel, emptyState, filterAriaLabel } = dictionary.projects
 
   return (
     <>
@@ -75,11 +84,11 @@ export default async function ProjectsPage({ params }: { params: Promise<PagePar
             <div className="mt-6">
               <SectionHeader
                 as="h1"
-                description={textToLexicalParagraphs(pageDescription)}
-                eyebrow={pageEyebrow}
+                description={textToLexicalParagraphs(content.description)}
+                eyebrow={content.eyebrow}
                 id="projects-title"
                 reveal={false}
-                title={pageTitle}
+                title={content.title}
               />
             </div>
             <ProjectsGrid

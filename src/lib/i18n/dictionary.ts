@@ -50,7 +50,7 @@ export interface Dictionary {
     shelfNavLabel: string
     /** The homepage section's button to /projects. */
     viewAllLabel: string
-    /** The /projects page's own heading: the CMS one introduces a selection. */
+    /** The /projects page's heading, for each text the CMS leaves empty. */
     pageEyebrow: string
     pageTitle: string
     pageDescription: string
