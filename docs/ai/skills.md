@@ -64,7 +64,10 @@ flowchart LR
 2. **Cadrer.** Il lit `CLAUDE.md`, `AGENTS.md` et les **Décisions** de
    `plans/README.md`, explore le code le plus proche de la demande, et pose
    une à trois questions, seulement sur ce que le code et les conventions ne
-   tranchent pas (une formulation, un choix visuel).
+   tranchent pas (une formulation, un choix visuel). Si trois questions ne
+   suffisent pas, il te propose `/grill-with-docs` (plugin
+   `mattpocock-skills`) avant d'écrire le plan ; tu relances ensuite
+   `/feature` dans la même session.
 3. **Planifier.** Il écrit `plans/NNN-<slug>.md` à partir du modèle (`NNN`
    est le prochain numéro libre, en comptant les lignes `Plan: NNN` de
    l'historique git) et le présente en mode plan avec ses risques :
@@ -151,8 +154,11 @@ Un bug est corrigé quand un test qui le reproduisait passe.
 3. **Reproduire** avec un test qui échoue, à la couche la plus basse qui le
    permet : unit pour la logique pure, int pour Payload (accès, hooks,
    schéma), dom pour un composant, e2e pour un parcours visiteur. Il doit
-   échouer pour la raison du bug. Pas de reproduction, pas de correctif : il
-   dit ce qu'il a essayé et s'arrête.
+   échouer pour la raison du bug. Si aucun test n'y arrive, il passe par un
+   autre moyen (`curl`, la vraie requête rejouée, `git bisect`, la comparaison
+   de deux environnements, 100 répétitions), puis en tire le test. Toujours
+   pas de reproduction, pas de correctif : il dit ce qu'il a essayé et
+   s'arrête.
 4. **Cause racine**, pas le symptôme, et un `grep` du même motif ailleurs. Si
    le correctif grossit (une migration, plus d'une poignée de fichiers, un tag
    de cache, un choix de comportement), il devient un plan à approuver.
@@ -214,9 +220,10 @@ skill.
 5. **PR** vers `staging`, selon
    [`pull_request_template.md`](../../.github/pull_request_template.md) : quoi
    et pourquoi, les tests lancés, ce qu'il faut regarder, les notes pour le
-   merge. Le dépôt est public : aucun secret, donnée personnelle ou
-   vulnérabilité non corrigée. Il n'ajoute pas le label `review`, puisque les
-   reviewers sont déjà passés.
+   merge, qui finissent par la façon d'annuler le changement (un revert ne
+   défait pas une migration). Le dépôt est public : aucun secret, donnée
+   personnelle ou vulnérabilité non corrigée. Il n'ajoute pas le label
+   `review`, puisque les reviewers sont déjà passés.
 6. **CI** suivie en arrière-plan. Une cause dans la branche est corrigée et
    poussée, sans affaiblir le check (ni skip, ni retry, ni assertion
    assouplie, ni `ts-ignore` ou `eslint-disable` ; il te demande si c'est la

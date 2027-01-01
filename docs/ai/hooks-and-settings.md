@@ -160,6 +160,11 @@ propres `--allowedTools` et `--disallowedTools` exacts (voir
 | `AGENTS.md`                    | oui                       | Les skills qui disent de le lire     | Le bloc qu'écrit `next dev` : cette version de Next.js diffère des données d'entraînement, lire d'abord `node_modules/next/dist/docs/`                                                                                                                                                                    |
 | `plans/README.md`              | non (`plans/` est ignoré) | `/feature`, `/ship-plan`, les agents | Les **Décisions** contraignantes, le **Backlog**, les plans en cours                                                                                                                                                                                                                                      |
 
+`CLAUDE.md` donne aussi la priorité aux skills et aux agents du dépôt sur ceux
+des plugins : pendant `/feature`, `/ship-plan`, `/bug` ou `/ship-portfolio`,
+Claude ne charge pas `tdd`, `diagnosing-bugs`, `code-review` ni `pr` du plugin
+`mattpocock-skills`, qui font le même travail autrement.
+
 `next dev` réécrit son bloc dans `AGENTS.md` à chaque démarrage : le retirer
 d'un diff ne fait que le faire revenir.
 

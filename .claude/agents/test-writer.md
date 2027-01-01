@@ -32,6 +32,9 @@ not in a test that asserts a CSS duration.
 - Write only under `tests/`. Never touch `src/`, even to make a test pass.
 - Each test fails today for the reason the plan describes, not because of a
   typo or a missing import. Run what you wrote and check the failure message.
+- Expected values come from the Target or a worked example, written out as
+  literals. Never compute them the way the code does, or with the function
+  under test: that test can't disagree with the code.
 - Find elements the way a visitor does: `getByRole`, `getByLabel`, with the
   French text unless the test is about locales (then cover both).
 - No snapshots, no `waitForTimeout`, no assertions on class names or internal

@@ -66,9 +66,10 @@ remplis-les à la main sinon :
 2. **Tests** : ce qui a tourné et le résultat, ou « left to CI ».
 3. **To check by eye** : ce qu'aucun test ne couvre (ressenti d'une
    animation, mobile sur un vrai téléphone, mode sombre, les deux langues,
-   Safari), avec des captures.
+   Safari). Pas de captures.
 4. **Notes for the merge** : une migration que Vercel lancera, une variable
-   d'env à ajouter, un constat laissé ouvert, un ordre de merge.
+   d'env à ajouter, un constat laissé ouvert, un ordre de merge, et comment
+   annuler le changement (un revert ne défait pas une migration).
 
 Le dépôt est public : rien de privé dans une PR, ses commits ou ses
 commentaires (aucun secret, donnée personnelle, URL d'admin ni vulnérabilité
