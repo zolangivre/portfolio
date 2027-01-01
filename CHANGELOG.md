@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.8.0](https://github.com/zolangivre/portfolio/compare/v1.7.0...v1.8.0) (2027-01-01)
+
+
+### Nouveautés
+
+* **admin:** choose how the homepage shows the projects ([f18a093](https://github.com/zolangivre/portfolio/commit/f18a09373f8bf7ef27b3e6da73f740fb960537d7))
+* **admin:** choose the order of the homepage sections ([c88a70b](https://github.com/zolangivre/portfolio/commit/c88a70b1382f30b7e3ba65eb23d5af2af7b90c63))
+* **admin:** let the settings keep the normal system cursor ([d5b3fee](https://github.com/zolangivre/portfolio/commit/d5b3fee7739d38d6634ae8692f7b8a2477555ef1))
+* **media:** write the alt text of images and videos in French and English ([0212be3](https://github.com/zolangivre/portfolio/commit/0212be3b94723434ac198523af096a59ce781b32))
+* **projects:** add free links to a project's page ([076346e](https://github.com/zolangivre/portfolio/commit/076346e02b6c47ccac87cfe7752aa13060d4e115))
+* **projects:** edit the texts of the projects page in the admin ([2b53e97](https://github.com/zolangivre/portfolio/commit/2b53e97876e156b0dd95cb7aab6d61a031d302d5))
+* **scripts:** copy production's content into the local database ([8a9f8c0](https://github.com/zolangivre/portfolio/commit/8a9f8c077562059f91a4878e18043247b06570ed))
+* **seo:** make the site readable by AI agents ([4242105](https://github.com/zolangivre/portfolio/commit/424210533c100534e34e02232d3b1d525d1dce4f))
+* **ui:** add four colours taken from the projects to the palette ([34e448f](https://github.com/zolangivre/portfolio/commit/34e448f9f0c1c65ba990552d1798beb1b43ce299))
+* **ui:** give each project and journal page its own colour ([85957fc](https://github.com/zolangivre/portfolio/commit/85957fce22557906bce5247c7496ccb284229ae7))
+
+
+### Corrections
+
+* **admin:** generate the SEO title without a second suffix ([ca821c4](https://github.com/zolangivre/portfolio/commit/ca821c4a29dcbf1cb8a7cfe8d25d4801b5ef25b2))
+* **api:** let anonymous reads fill in all their references ([ad80f6e](https://github.com/zolangivre/portfolio/commit/ad80f6e5afe35bcc2426586361584c446fcca716))
+* **cache:** retry a failed database read once before caching the page ([148fe4d](https://github.com/zolangivre/portfolio/commit/148fe4d403278b33b159e46851f4c2fba4d5fb84))
+
+
+### Performances
+
+* **ui:** type the project and journal titles from the first paint ([b5ee4d4](https://github.com/zolangivre/portfolio/commit/b5ee4d47d9f559c67b240a661611046dbe4204f1))
+
+
+### Refactorisation
+
+* **admin:** drop the fields the site never read ([9fe14ee](https://github.com/zolangivre/portfolio/commit/9fe14eeaa491b891ec5cb7767db3ec13186d9227))
+
 ## [1.7.0](https://github.com/zolangivre/portfolio/compare/v1.6.0...v1.7.0) (2026-12-29)
 
 
