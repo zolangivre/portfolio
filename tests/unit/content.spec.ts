@@ -9,7 +9,7 @@ import {
   readingTimeLabel,
   textToLexicalParagraphs,
 } from '@/lib/richText'
-import { resolveSectionCopy } from '@/lib/sectionCopy'
+import { resolveProjectsPageCopy, resolveSectionCopy } from '@/lib/sectionCopy'
 
 describe('rich text', () => {
   it('turns each non-empty line into a paragraph', () => {
@@ -94,6 +94,49 @@ describe('resolveSectionCopy', () => {
   it('falls back entirely when the group is missing', () => {
     expect(resolveSectionCopy(null, fallback).title).toBe('Fallback title')
   })
+})
+
+describe('resolveProjectsPageCopy', () => {
+  const fallback = {
+    pageDescription: 'Fallback description.',
+    pageEyebrow: 'Fallback eyebrow',
+    pageTitle: 'Fallback title',
+  } as Parameters<typeof resolveProjectsPageCopy>[1]
+  const fromDictionary = {
+    description: 'Fallback description.',
+    eyebrow: 'Fallback eyebrow',
+    title: 'Fallback title',
+  }
+  const fromCms = {
+    description: 'CMS description.',
+    eyebrow: 'CMS eyebrow',
+    title: 'CMS title',
+  }
+
+  it('prefers what the CMS provides, as plain text', () => {
+    expect(resolveProjectsPageCopy(fromCms, fallback)).toStrictEqual(fromCms)
+  })
+
+  it.each([
+    ['a null group', null],
+    ['a missing group', undefined],
+    ['an empty group', {}],
+    ['null fields', { description: null, eyebrow: null, title: null }],
+    ['empty fields', { description: '', eyebrow: '', title: '' }],
+    ['fields of spaces only', { description: ' \n ', eyebrow: '   ', title: '\t' }],
+  ])('keeps the dictionary texts with %s', (_, group) => {
+    expect(resolveProjectsPageCopy(group, fallback)).toStrictEqual(fromDictionary)
+  })
+
+  it.each(['eyebrow', 'title', 'description'] as const)(
+    'takes a filled %s alone, the rest from the dictionary',
+    (field) => {
+      expect(resolveProjectsPageCopy({ [field]: fromCms[field] }, fallback)).toStrictEqual({
+        ...fromDictionary,
+        [field]: fromCms[field],
+      })
+    },
+  )
 })
 
 describe('navigation hrefs', () => {

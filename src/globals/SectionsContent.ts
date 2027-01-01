@@ -46,7 +46,7 @@ export const SectionsContent: GlobalConfig = {
   admin: {
     group: adminGroups.content,
     description:
-      'Surtitre, titre et description affichés au-dessus des sections Projets, Expériences, Formations, Compétences, Témoignages et Journal.' +
+      'Surtitre, titre et description affichés au-dessus des sections Projets, Expériences, Formations, Compétences, Témoignages et Journal, et en haut de la page de tous les projets.' +
       GLOBAL_SCHEDULE_HINT,
     components: hideUnpublishButton(),
   },
@@ -90,6 +90,41 @@ export const SectionsContent: GlobalConfig = {
           description:
             'Selected work shaped for fast-moving products, thoughtful UX, and reliable engineering.',
         }),
+      ],
+    },
+    {
+      name: 'projectsPage',
+      type: 'group',
+      label: 'Page de tous les projets',
+      admin: {
+        description:
+          'En-tête de la page /projects. Un champ vide garde le texte par défaut du site. Remplissez les deux langues : vide en anglais, il reprend le français.',
+      },
+      // Not `sectionIntroFields`: its English default values would show on /fr
+      // until the global is first saved. Empty, the dictionary answers.
+      fields: [
+        {
+          name: 'eyebrow',
+          type: 'text',
+          label: 'Surtitre',
+          localized: true,
+          maxLength: 40,
+        },
+        {
+          name: 'title',
+          type: 'text',
+          label: 'Titre',
+          localized: true,
+          maxLength: 60,
+        },
+        {
+          // Plain text: it is also the page's description for search engines.
+          name: 'description',
+          type: 'textarea',
+          label: 'Description',
+          localized: true,
+          maxLength: 200,
+        },
       ],
     },
     {

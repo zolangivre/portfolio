@@ -10,7 +10,7 @@ import { RouteCopyProvider } from '@/components/providers/RouteCopyProvider'
 import { getDictionary } from '@/lib/i18n/dictionary'
 import type { Locale } from '@/lib/locale'
 import { renderOgImage } from '@/lib/og'
-import { getAllProjects, getSectionsVisibility } from '@/lib/queries'
+import { getAllProjects, getSectionsContent, getSectionsVisibility } from '@/lib/queries'
 import type { Category, Project } from '@/payload-types'
 
 /** /{locale}/projects: every published project, with its own texts. */
@@ -18,10 +18,7 @@ import type { Category, Project } from '@/payload-types'
 vi.mock('@/lib/queries', () => ({
   getAllProjects: vi.fn(),
   getGlobalSettings: vi.fn(async () => ({ name: 'Nom du site' })),
-  // The home page's heading, which this page must not take.
-  getSectionsContent: vi.fn(async () => ({
-    projects: { eyebrow: 'Accueil', title: 'Titre de l’accueil' },
-  })),
+  getSectionsContent: vi.fn(),
   getSectionsVisibility: vi.fn(),
 }))
 vi.mock('@/lib/og', () => ({
@@ -63,6 +60,18 @@ const projects = [
   project(4, 'Delta', { featured: true }),
 ]
 
+// The home page's heading, which this page must not take.
+const homeHeading = { eyebrow: 'Accueil', title: 'Titre de l’accueil' }
+
+/** The CMS answers in the language it is asked for, with this page's own group. */
+const cms = (projectsPage: Partial<Record<Locale, Record<string, string | null>>> = {}) =>
+  vi
+    .mocked(getSectionsContent)
+    .mockImplementation(
+      async (locale = 'fr') =>
+        ({ projects: homeHeading, projectsPage: projectsPage[locale] }) as never,
+    )
+
 const params = (locale: Locale) => Promise.resolve({ locale })
 
 const mount = async (locale: Locale = 'fr') =>
@@ -74,6 +83,7 @@ const titles = () =>
 beforeEach(() => {
   vi.mocked(getAllProjects).mockResolvedValue(projects)
   vi.mocked(getSectionsVisibility).mockResolvedValue({ projects: true } as never)
+  cms()
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -201,6 +211,102 @@ describe('projects page', () => {
 
     expect(vi.mocked(renderOgImage).mock.calls[0]![0]).toMatchObject({ meta: [count], title })
     expect(image!.alt).toBe(title)
+  })
+
+  describe('texts written in the admin', () => {
+    const written = {
+      en: { description: 'Intro from the admin.', eyebrow: 'Kicker', title: 'Admin title' },
+      fr: { description: 'Intro de l’admin.', eyebrow: 'Surtitre saisi', title: 'Titre saisi' },
+    }
+    const locales = ['fr', 'en'] as const
+
+    /** What the page, its metadata and its share image say. */
+    const everywhere = async (locale: Locale) => {
+      await mount(locale)
+      const metadata = await generateMetadata({ params: params(locale) })
+      await OpengraphImage({ params: params(locale) })
+      const [image] = await generateImageMetadata({ params: { locale } })
+
+      return { alt: image!.alt, image: vi.mocked(renderOgImage).mock.calls[0]![0], metadata }
+    }
+
+    const expectHeader = ({ description, eyebrow, title }: (typeof written)['fr']) => {
+      const region = screen.getByRole('region', { name: title })
+
+      expect(within(region).getByRole('heading', { level: 1, name: title })).toBeDefined()
+      expect(within(region).getByText(eyebrow)).toBeDefined()
+      expect(within(region).getByText(description)).toBeDefined()
+    }
+
+    it.each(locales)('head the page in %s', async (locale) => {
+      cms(written)
+
+      await mount(locale)
+
+      expectHeader(written[locale])
+    })
+
+    it.each(locales)('are its title and description for search, in %s', async (locale) => {
+      cms(written)
+      const { description, title } = written[locale]
+
+      const metadata = await generateMetadata({ params: params(locale) })
+
+      expect(metadata).toMatchObject({
+        description,
+        openGraph: { description, title },
+        title,
+        twitter: { description, title },
+      })
+    })
+
+    it.each(locales)('are on its share image and alt text, in %s', async (locale) => {
+      cms(written)
+      const { eyebrow, title } = written[locale]
+
+      await OpengraphImage({ params: params(locale) })
+      const [image] = await generateImageMetadata({ params: { locale } })
+
+      expect(vi.mocked(renderOgImage).mock.calls[0]![0]).toMatchObject({ eyebrow, title })
+      expect(image!.alt).toBe(title)
+    })
+
+    it('are completed field by field by the dictionary, everywhere', async () => {
+      cms({ fr: { description: '   ', eyebrow: null, title: 'Titre saisi' } })
+      const { pageDescription, pageEyebrow } = getDictionary('fr').projects
+
+      const { alt, image, metadata } = await everywhere('fr')
+
+      expectHeader({ description: pageDescription, eyebrow: pageEyebrow, title: 'Titre saisi' })
+      expect(metadata).toMatchObject({ description: pageDescription, title: 'Titre saisi' })
+      expect(image).toMatchObject({ eyebrow: pageEyebrow, title: 'Titre saisi' })
+      expect(alt).toBe('Titre saisi')
+    })
+
+    it.each([
+      ['nothing is written', () => cms()],
+      [
+        'only spaces are written',
+        () => cms({ fr: { description: ' ', eyebrow: ' ', title: ' ' } }),
+      ],
+      [
+        'the CMS cannot be read',
+        () => vi.mocked(getSectionsContent).mockResolvedValue(null as never),
+      ],
+    ])('leave the dictionary ones when %s, never the home page’s', async (_, arrange) => {
+      arrange()
+      const { pageDescription, pageEyebrow, pageTitle } = getDictionary('fr').projects
+
+      const { alt, image, metadata } = await everywhere('fr')
+
+      expectHeader({ description: pageDescription, eyebrow: pageEyebrow, title: pageTitle })
+      expect(metadata).toMatchObject({ description: pageDescription, title: pageTitle })
+      expect(image).toMatchObject({ eyebrow: pageEyebrow, title: pageTitle })
+      expect(alt).toBe(pageTitle)
+      expect(screen.queryByText(homeHeading.eyebrow)).toBeNull()
+      expect(screen.queryByText(homeHeading.title)).toBeNull()
+      expect(JSON.stringify([alt, image, metadata])).not.toContain(homeHeading.title)
+    })
   })
 
   it('shows the site error screen when it fails', () => {

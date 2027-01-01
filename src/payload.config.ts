@@ -444,7 +444,8 @@ export default buildConfig({
           enabled: { find: true, update: true },
         },
         'sections-content': {
-          description: 'Eyebrow, title and description above each homepage section.',
+          description:
+            'Eyebrow, title and description above each homepage section. `projectsPage` is the heading of the /projects page instead: a text left empty there keeps the site default.',
           enabled: { find: true, update: true },
         },
         'sections-visibility': {
