@@ -68,6 +68,11 @@ export const Media: CollectionConfig = {
       type: 'text',
       label: 'Texte alternatif',
       required: true,
+      localized: true,
+      admin: {
+        description:
+          'Décrit l’image pour les lecteurs d’écran, dans chaque langue. Vide en anglais, il reprend le français.',
+      },
     },
     {
       // Generated, never typed: the blurred preview shown while the image

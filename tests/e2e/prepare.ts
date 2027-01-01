@@ -22,6 +22,7 @@ import {
   journalBodyMarker,
   journalEntries,
   media,
+  mediaEn,
   navigation,
   privateJournalEntry,
   privateProject,
@@ -165,6 +166,15 @@ const { id: clip } = await payload.create({
   data: { alt: media.clip, poster },
   file: { data: clipFile, mimetype: 'video/webm', name: 'clip.webm', size: clipFile.length },
 })
+
+// A few have their own English text, the others fall back to the French one.
+for (const [collection, id, alt] of [
+  ['media', cover, mediaEn.cover],
+  ['media', gallerySecond, mediaEn.gallerySecond],
+  ['videos', clip, mediaEn.clip],
+] as const) {
+  await payload.update({ collection, context, data: { alt }, id, locale: 'en' })
+}
 
 const image = (value: number) => ({ relationTo: 'media' as const, value })
 const video = (value: number) => ({ relationTo: 'videos' as const, value })

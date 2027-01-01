@@ -58,8 +58,10 @@ export const Videos: CollectionConfig = {
       type: 'text',
       label: 'Texte alternatif',
       required: true,
+      localized: true,
       admin: {
-        description: 'Décrit ce que montre la vidéo — lu par les lecteurs d’écran.',
+        description:
+          'Décrit la vidéo pour les lecteurs d’écran, dans chaque langue. Vide en anglais, il reprend le français.',
       },
     },
     {

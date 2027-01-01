@@ -48,6 +48,7 @@ import * as migration_20261230_225312_add_cursor_none from './20261230_225312_ad
 import * as migration_20261230_232713_add_projects_layout from './20261230_232713_add_projects_layout';
 import * as migration_20261231_172400_add_project_links from './20261231_172400_add_project_links';
 import * as migration_20261231_193534_add_projects_page_copy from './20261231_193534_add_projects_page_copy';
+import * as migration_20270101_122352_localize_media_alt from './20270101_122352_localize_media_alt';
 
 export const migrations = [
   {
@@ -299,5 +300,10 @@ export const migrations = [
     up: migration_20261231_193534_add_projects_page_copy.up,
     down: migration_20261231_193534_add_projects_page_copy.down,
     name: '20261231_193534_add_projects_page_copy'
+  },
+  {
+    up: migration_20270101_122352_localize_media_alt.up,
+    down: migration_20270101_122352_localize_media_alt.down,
+    name: '20270101_122352_localize_media_alt'
   }
 ];

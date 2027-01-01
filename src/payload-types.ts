@@ -242,6 +242,9 @@ export interface User {
  */
 export interface Media {
   id: number;
+  /**
+   * Décrit l’image pour les lecteurs d’écran, dans chaque langue. Vide en anglais, il reprend le français.
+   */
   alt: string;
   placeholder?: string | null;
   _objectKey?: string | null;
@@ -324,7 +327,7 @@ export interface FolderInterface {
 export interface Video {
   id: number;
   /**
-   * Décrit ce que montre la vidéo — lu par les lecteurs d’écran.
+   * Décrit la vidéo pour les lecteurs d’écran, dans chaque langue. Vide en anglais, il reprend le français.
    */
   alt: string;
   /**

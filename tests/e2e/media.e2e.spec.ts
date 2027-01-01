@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { media, projects } from './fixtures'
+import { journalEntries, media, mediaEn, projects } from './fixtures'
 import { hiddenInHero } from './ui'
 
 /**
@@ -67,6 +67,43 @@ for (const { dialog, locale, zoomIn } of [
 
     await expect(lightbox).toBeVisible()
     await expect(lightbox.getByRole('button', { name: zoomIn })).toBeVisible()
+  })
+}
+
+for (const { dialog, locale, other, own } of [
+  { dialog: 'Visionneuse d’images', locale: 'fr', other: mediaEn, own: media },
+  { dialog: 'Image viewer', locale: 'en', other: media, own: mediaEn },
+]) {
+  test(`/${locale}: the gallery and the lightbox have the alt text of the language`, async ({
+    page,
+  }) => {
+    await page.goto(`/${locale}/projects/${galleryProject}`)
+
+    await expect(tile(page, own.gallerySecond)).toBeVisible()
+    await expect(tile(page, own.clip)).toBeVisible()
+    await expect(tile(page, other.gallerySecond)).toHaveCount(0)
+    await expect(tile(page, other.clip)).toHaveCount(0)
+
+    await tile(page, own.gallerySecond).click()
+
+    await expect(
+      page
+        .getByRole('dialog', { name: dialog })
+        .locator('.yarl__slide_current')
+        .getByAltText(own.gallerySecond, { exact: true }),
+    ).toBeVisible()
+  })
+
+  test(`/${locale}: the journal cover has the alt text of the language`, async ({ page }) => {
+    const cover = (name: string) => page.getByRole('img', { exact: true, name })
+
+    // The card of the list, then the opener of the entry's page.
+    for (const path of [`/${locale}/journal`, `/${locale}/journal/${journalEntries[0].slug}`]) {
+      await page.goto(path)
+
+      await expect(cover(own.cover), path).toBeVisible()
+      await expect(cover(other.cover), path).toHaveCount(0)
+    }
   })
 }
 
