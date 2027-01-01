@@ -17,9 +17,19 @@ The rules that hold everywhere in this repo. The how-to lives in the skills
   skill.
 - WebKit doesn't install on this Mac: run the mobile e2e specs in Chromium
   emulation. CI runs the real WebKit.
-- `docs/ai/` is in French only; every other doc is an `.md` / `.fr.md` pair,
-  updated together (CI checks).
+- `docs/ai/` is in French only and `docs/agents/` (read by skills) in English
+  only; every other doc is an `.md` / `.fr.md` pair, updated together (CI checks).
 - Next.js 16 differs from your training data: read the guide in
   `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.md`).
 - Payload: start with `.claude/skills/payload/SKILL.md`, then its
   `reference/` folder.
+
+## Agent skills
+
+### Issue tracker
+
+Specs and tickets are local files in `plans/` (gitignored), one plan per change; GitHub Issues is only for the production check's alerts. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

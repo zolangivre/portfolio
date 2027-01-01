@@ -7,8 +7,9 @@ setup, GitHub Actions and the git hooks. The site itself (stack, content
 model, tests, deployment) is in the [main README](../README.md).
 
 Every document exists in English and French (`<name>.fr.md`), except the
-Claude Code guide in `ai/`, which is in French only. CI fails a PR that
-changes one language without the other: see
+Claude Code guide in `ai/`, which is in French only, and the files skills read
+in `agents/`, in English only. CI fails a PR that changes one language without
+the other: see
 [the fr/en docs check](github/ci.md#docs-fren-in-sync).
 
 ## Map
