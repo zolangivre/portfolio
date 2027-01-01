@@ -110,10 +110,10 @@ jobs:
           fi
 
       - if: steps.decide.outputs.run == 'true'
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - if: steps.decide.outputs.run == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
@@ -164,7 +164,7 @@ jobs:
       - if: steps.decide.outputs.run == 'true'
         name: Sweep
         id: sweep
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         # pnpm loads a pnpmfile named on the command line (`--config.pnpmfile`)
         # for every command, `pnpm why` included, and runs it: a file the
         # agent may edit would become code run next to the token. The repo has
