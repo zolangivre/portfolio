@@ -8,7 +8,8 @@ lui-même (stack, modèle de contenu, tests, déploiement) est décrit dans le
 [README principal](../README.fr.md).
 
 Chaque document existe en anglais et en français (`<nom>.fr.md`), sauf le
-guide de Claude Code dans `ai/`, en français seulement. La CI fait échouer une
+guide de Claude Code dans `ai/`, en français seulement, et les fichiers que
+lisent les skills dans `agents/`, en anglais seulement. La CI fait échouer une
 PR qui modifie une langue sans l'autre : voir
 [la vérification fr/en des docs](github/ci.fr.md#docs-fren-synchronisées).
 
