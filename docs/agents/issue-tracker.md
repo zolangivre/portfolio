@@ -5,6 +5,16 @@ create GitHub issues. The folder is gitignored because the repo is public: a
 file there exists only on this disk, so never delete one without asking,
 except where `/ship-plan` says to.
 
+This file wins over a skill's own defaults:
+
+- Where a skill names `.scratch/`, use `plans/`: `.scratch/` isn't gitignored,
+  so files there could end up public.
+- Where a skill brings its own ticket template, use the repo's plan template.
+  Only a `plans/spec-<slug>.md` covering several plans keeps the skill's spec
+  template.
+- There are no triage labels: where a skill applies `ready-for-agent`, write
+  `Status: TODO`.
+
 ## Conventions
 
 - **Ticket**: one plan per change, `plans/NNN-<slug>.md`, written in French
