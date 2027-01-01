@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { journalBodyMarker, journalEntries, media, privateJournalEntry, projects } from './fixtures'
+import {
+  journalBodyMarker,
+  journalEntries,
+  media,
+  mediaEn,
+  privateJournalEntry,
+  projects,
+} from './fixtures'
 
 const expectPressed = async (group: Locator, name: string) => {
   for (const button of await group.getByRole('button').all()) {
@@ -88,5 +95,6 @@ test('the projects list does not send the descriptions nor the galleries', async
     expect(html).not.toContain(description)
     expect(html).not.toContain(media.galleryFirst)
     expect(html).not.toContain(media.gallerySecond)
+    expect(html).not.toContain(mediaEn.gallerySecond)
   }
 })

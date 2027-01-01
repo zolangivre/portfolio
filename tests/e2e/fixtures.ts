@@ -68,6 +68,16 @@ export const media = {
   poster: 'E2E poster',
 } as const
 
+/**
+ * The uploads that also have an English alt text, which `/en` shows instead of
+ * the French one above. The others have none: `/en` falls back to the French.
+ */
+export const mediaEn = {
+  cover: 'E2E English journal picture',
+  gallerySecond: 'E2E English second shot',
+  clip: 'E2E English recording',
+} as const
+
 export const privateProject = { en: 'Hidden project', fr: 'Projet caché', slug: 'e2e-hidden' }
 
 /**
