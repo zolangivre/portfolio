@@ -64,12 +64,13 @@ Il choisit la couche la plus basse qui peut prouver la Target :
 
 Règles : seulement sous `tests/`, jamais `src/` ; chaque test échoue
 aujourd'hui pour la raison que donne le plan (il les lance et lit le
-message) ; les éléments trouvés comme un visiteur les trouve (`getByRole`,
-`getByLabel`, texte français) ; ni snapshots, ni `waitForTimeout`, ni
-assertions sur des noms de classe ; la couverture reste au-dessus de 90 % sur
-`src/lib` et `src/hooks` ; jamais toute la suite e2e. Ce qui ne se teste pas
-(le ressenti d'une animation) va dans sa liste « à vérifier à l'œil », qui
-finit dans la PR.
+message) ; les valeurs attendues viennent de la Target ou d'un exemple, jamais
+d'un calcul copié sur le code ; les éléments trouvés comme un visiteur les
+trouve (`getByRole`, `getByLabel`, texte français) ; ni snapshots, ni
+`waitForTimeout`, ni assertions sur des noms de classe ; la couverture reste
+au-dessus de 90 % sur `src/lib` et `src/hooks` ; jamais
+toute la suite e2e. Ce qui ne se teste pas (le ressenti d'une animation) va
+dans sa liste « à vérifier à l'œil », qui finit dans la PR.
 
 ## `payload-reviewer`
 

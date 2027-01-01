@@ -112,7 +112,9 @@ gh pr create --base staging --head <branch> --title "<title>" --body-file <file>
   - **To check by eye**: what no test covers (animation feel, mobile on a
     real phone, dark mode, both locales, Safari). No screenshots;
   - **Notes for the merge**: a migration Vercel will run on deploy, an env var
-    to add, a review finding left open. "None" if none;
+    to add, a review finding left open. Always end with how to undo it:
+    "Undo: revert the PR", or what a revert leaves behind. A deploy never runs
+    a migration's `down`, so a dropped or rewritten column doesn't come back;
   - the attribution line for PRs the environment provides, if any.
 - **The repository is public.** Nothing private in the title, body or
   commits: no secret, token or `.env` value, no personal data, no admin URL,

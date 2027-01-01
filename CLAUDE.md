@@ -26,6 +26,11 @@ The rules that hold everywhere in this repo. The how-to lives in the skills
 
 ## Agent skills
 
+This repo's skills and agents come before a plugin's. While one of them runs
+(`/feature`, `/ship-plan`, `/bug`, `/ship-portfolio`…), don't load the plugin
+skill that does the same job: `mattpocock-skills:tdd`, `diagnosing-bugs`,
+`code-review` or `pr`.
+
 ### Issue tracker
 
 Specs and tickets are local files in `plans/` (gitignored), one plan per change; GitHub Issues is only for the production check's alerts. See `docs/agents/issue-tracker.md`.

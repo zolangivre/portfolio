@@ -59,8 +59,25 @@ Pick the lowest layer that reproduces it (the table in
 Run it and check it **fails for the bug's reason**, not because of a setup
 mistake.
 
-**Can't reproduce**: don't invent a fix. Say what you tried and what you'd
-need to know, then stop.
+**No test goes red yet**: get the exact symptom from one command another way,
+then bring it back to a test:
+
+- `curl` against the local server, or a Playwright script that reads the DOM,
+  the console and the network;
+- the real input replayed: the request, the CMS content or the URL from the
+  report, copied into a local fixture (no personal data, no secret);
+- it used to work: `git bisect run <command>` between a good commit and a bad
+  one, in a throwaway worktree;
+- it works in one place only: the same input in both (local and production
+  read-only, fr and en, Chromium and CI's WebKit), and compare the outputs;
+- it comes and goes: repeat it 100 times, under load, until it fails often
+  enough to study (the commands are in `.claude/skills/flaky/SKILL.md`).
+
+Once it's red, remove what isn't needed for it to stay red: what's left is the
+test. If no layer can hold that test, say so in the report and the PR.
+
+**Still can't reproduce**: don't invent a fix. Say what you tried and what
+you'd need to know, then stop.
 
 ## 4. Root cause
 

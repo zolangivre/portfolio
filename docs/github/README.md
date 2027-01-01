@@ -63,9 +63,10 @@ otherwise:
 1. **What and why**, for someone who didn't follow the work.
 2. **Tests**: what ran and the result, or "left to CI".
 3. **To check by eye**: what no test covers (animation feel, mobile on a real
-   phone, dark mode, both locales, Safari), with screenshots.
+   phone, dark mode, both locales, Safari). No screenshots.
 4. **Notes for the merge**: a migration Vercel will run, an env var to add, a
-   finding left open, an order to merge in.
+   finding left open, an order to merge in, and how to undo the change (a
+   revert doesn't undo a migration).
 
 The repository is public: nothing private in a PR, its commits or its
 comments (no secret, personal data, admin URL, or unfixed vulnerability).

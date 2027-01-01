@@ -43,6 +43,11 @@ Keep a task list (steps 0 to 4) and update it as you go.
    what): ask with `AskUserQuestion`, one to three questions, your
    recommendation first. Don't ask what the code or the conventions already
    settle. Don't guess on taste.
+   **Three questions aren't enough** (the goal itself is vague, or each answer
+   opens new choices): don't write a plan on guesses. Say what's undecided and
+   suggest `/grill-with-docs`, which only Zolan can start, then `/feature`
+   again in the same session. If Zolan would rather not, keep asking here, in
+   rounds of three at most, until nothing is left open.
 3. Write the plan to `plans/NNN-<slug>.md` from
    `.claude/skills/ship-plan/plan-template.md`. `NNN` is the next free number:
    above every file in `plans/` and every `Plan: NNN` in

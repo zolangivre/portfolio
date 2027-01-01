@@ -12,4 +12,4 @@
 
 ## Notes for the merge
 
-<!-- A migration Vercel will run, an env var to add, a review finding left open, an order to merge in. "None" if none. -->
+<!-- A migration Vercel will run, an env var to add, a review finding left open, an order to merge in. Then how to undo it: "Undo: revert the PR", or what a revert leaves behind (a migration's data). -->
