@@ -145,7 +145,7 @@ revues de sécurité automatisées, et CodeQL, les ont façonnés :
   `--config.pnpmfile`, pour `pnpm why` aussi, et le balayage peut modifier
   `src/` : l'étape du balayage définit `npm_config_ignore_pnpmfile` et
   interdit `*pnpmfile*`. Les hooks du projet qui lancent du code (`format`,
-  `generate-types`, `turn-checks`) s'arrêtent aussitôt sous
+  `generate-types`, `turn-checks`, `bash-edits`) s'arrêtent aussitôt sous
   `GITHUB_ACTIONS` ; les garde-fous (`guard-git`, `protect-files`)
   s'appliquent toujours. La revue supprime aussi tout `.claude/` qu'une PR
   place sous la racine avant de restaurer celui de staging.

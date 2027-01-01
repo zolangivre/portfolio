@@ -1,5 +1,6 @@
-#!/bin/sh
+#!/bin/bash
 # PostToolUse (Edit|Write): lints, then formats, the file Claude just edited.
+# Given paths as arguments (bash-edits.sh), does them all at once.
 #
 # - `eslint --fix` on code files: CI fails on lint errors, and catching them on
 #   the edit costs a second instead of a round of /pre-pr. Errors left after
@@ -15,20 +16,30 @@
 # write tokens, and this hook would run node_modules and repo code next to
 # them. CI runs its own checks.
 [ "${GITHUB_ACTIONS:-}" = "true" ] && exit 0
-file=$(jq -r '.tool_input.file_path // empty')
-[ -n "$file" ] && [ -f "$file" ] || exit 0
+files=("$@")
+if [ $# -eq 0 ]; then
+  file=$(jq -r '.tool_input.file_path // empty')
+  [ -n "$file" ] && [ -f "$file" ] || exit 0
+  files=("$file")
+fi
 
 cd "$CLAUDE_PROJECT_DIR" || exit 0
+repo=$(pwd -P)
 
+code=()
+for file in "${files[@]}"; do
+  case "$file" in
+    "$CLAUDE_PROJECT_DIR"/* | "$repo"/*)
+      case "$file" in *.ts | *.tsx | *.js | *.mjs | *.cjs) code+=("$file") ;; esac
+      ;;
+  esac
+done
 lint_failed=0
-case "$file" in
-  "$CLAUDE_PROJECT_DIR"/*.ts | "$CLAUDE_PROJECT_DIR"/*.tsx | "$CLAUDE_PROJECT_DIR"/*.js | \
-    "$CLAUDE_PROJECT_DIR"/*.mjs | "$CLAUDE_PROJECT_DIR"/*.cjs)
-    # --no-warn-ignored: .next/, coverage/… are ignored by the config, quietly.
-    pnpm exec eslint --fix --no-warn-ignored "$file" 1>&2 || lint_failed=1
-    ;;
-esac
+if [ ${#code[@]} -gt 0 ]; then
+  # --no-warn-ignored: .next/, coverage/… are ignored by the config, quietly.
+  pnpm exec eslint --fix --no-warn-ignored "${code[@]}" 1>&2 || lint_failed=1
+fi
 
-pnpm exec prettier --write --ignore-unknown --log-level=warn "$file"
+pnpm exec prettier --write --ignore-unknown --log-level=warn "${files[@]}"
 
 [ "$lint_failed" = 0 ] || exit 2
