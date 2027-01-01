@@ -112,7 +112,7 @@ function compact<T extends Record<string, unknown>>(data: T): T {
 }
 
 /** Media urls are usually absolute already (R2); a relative one is made absolute. */
-function absoluteUrl(url: string | null | undefined, siteUrl: string): string | undefined {
+export function absoluteUrl(url: string | null | undefined, siteUrl: string): string | undefined {
   if (!url) {
     return undefined
   }
@@ -136,6 +136,7 @@ const author = (name: string | null | undefined, siteUrl: string, locale: Locale
   })
 
 export function personJsonLd({
+  description,
   email,
   jobTitle,
   locale,
@@ -144,6 +145,7 @@ export function personJsonLd({
   sameAs,
   siteUrl,
 }: {
+  description?: string | null
   email?: string | null
   jobTitle?: string | null
   locale: Locale
@@ -156,6 +158,7 @@ export function personJsonLd({
     '@context': 'https://schema.org',
     '@id': personId(siteUrl),
     '@type': 'Person',
+    description: description?.trim() || undefined,
     email: email ?? undefined,
     image: absoluteUrl(photoUrl, siteUrl),
     jobTitle: jobTitle ?? undefined,

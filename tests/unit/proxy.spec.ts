@@ -1,3 +1,4 @@
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
 
@@ -111,5 +112,117 @@ describe('proxy matcher', () => {
   it.each(locales)('skips every page of the %s locale', (locale) => {
     expect(matcher.test(`/${locale}`)).toBe(false)
     expect(matcher.test(`/${locale}/journal`)).toBe(false)
+  })
+})
+
+// Plan 043: a Markdown request for a localized URL is answered by the internal
+// /markdown/<path> route; everything else keeps going where it went.
+const markdownAccept = 'text/markdown'
+const browserAccept =
+  'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'
+
+const ask = (path: string, accept: string) =>
+  proxy(new NextRequest(`http://localhost:3000${path}`, { headers: { accept } }))
+
+const rewriteTarget = (path: string, accept: string) => {
+  const rewrite = ask(path, accept).headers.get('x-middleware-rewrite')
+
+  return rewrite ? new URL(rewrite).pathname : null
+}
+
+describe('proxy, Markdown requests', () => {
+  it.each([
+    ['/fr', '/markdown/fr'],
+    ['/en', '/markdown/en'],
+    ['/fr/nimporte', '/markdown/fr/nimporte'],
+    ['/en/some/deep/unknown', '/markdown/en/some/deep/unknown'],
+    // Only the four routes and their children are left alone, not their namesakes.
+    ['/fr/projects-old', '/markdown/fr/projects-old'],
+    ['/en/journalism', '/markdown/en/journalism'],
+  ])('rewrites %s to %s', (path, expected) => {
+    const response = ask(path, markdownAccept)
+
+    expect(rewriteTarget(path, markdownAccept)).toBe(expected)
+    expect(response.headers.get('location')).toBeNull()
+  })
+
+  it('rewrites when Markdown is ranked level with HTML', () => {
+    expect(rewriteTarget('/fr', 'text/markdown, text/html')).toBe('/markdown/fr')
+  })
+
+  it.each([
+    '/fr/projects',
+    '/en/projects',
+    '/fr/projects/some-slug',
+    '/fr/journal',
+    '/en/journal',
+    '/en/journal/some-entry',
+    '/fr/opengraph-image',
+    '/en/opengraph-image-card',
+    '/fr/projects/some-slug/opengraph-image',
+    '/fr/journal/some-entry/opengraph-image-card',
+  ])('leaves %s as it is, even when asked for Markdown', (path) => {
+    const response = ask(path, markdownAccept)
+
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('x-middleware-next')).toBe('1')
+  })
+
+  it.each([browserAccept, '*/*', 'text/markdown;q=0', 'text/markdown;q=0.5, text/html'])(
+    'leaves /fr untouched with Accept %j',
+    (accept) => {
+      const response = ask('/fr', accept)
+
+      expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+      expect(response.headers.get('x-middleware-next')).toBe('1')
+    },
+  )
+
+  it.each([
+    ['/', '/fr'],
+    ['/nimporte', '/fr/nimporte'],
+    // The internal address, asked for directly, is just another unknown path.
+    ['/markdown/fr', '/fr/markdown/fr'],
+  ])('still redirects %s to %s when asked for Markdown', (path, expected) => {
+    const response = ask(path, markdownAccept)
+
+    expect(new URL(response.headers.get('location')!).pathname).toBe(expected)
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+  })
+})
+
+describe('proxy matcher, as Next evaluates it', () => {
+  const runsOn = (url: string, accept?: string) =>
+    unstable_doesMiddlewareMatch({ config, url, headers: accept ? { accept } : {} })
+
+  it('skips /llms.txt', () => {
+    expect(runsOn('/llms.txt')).toBe(false)
+    expect(runsOn('/llms.txt', markdownAccept)).toBe(false)
+  })
+
+  it.each(['/fr', '/en', '/fr/nimporte', '/en/some/deep/unknown'])(
+    'runs on %s for a Markdown request',
+    (path) => {
+      expect(runsOn(path, markdownAccept)).toBe(true)
+      expect(runsOn(path, 'text/html, text/markdown;q=0.9')).toBe(true)
+    },
+  )
+
+  // On Vercel every run is billed: visitors must not pay for the agents.
+  it.each(['/fr', '/en', '/fr/projects', '/fr/nimporte'])(
+    'does not run on %s for a visitor',
+    (path) => {
+      expect(runsOn(path, browserAccept)).toBe(false)
+      expect(runsOn(path, '*/*')).toBe(false)
+      expect(runsOn(path)).toBe(false)
+    },
+  )
+
+  it('conditions its second entry on the Accept header', () => {
+    expect(config.matcher[1]).toMatchObject({
+      has: [{ key: expect.stringMatching(/^accept$/i), type: 'header' }],
+      source: expect.any(String),
+    })
   })
 })

@@ -204,6 +204,14 @@ export interface Dictionary {
     back: string
     hint: string
   }
+  /** The Markdown served to AI agents (src/lib/markdown). */
+  markdown: {
+    technologiesLabel: string
+    /** The link to the same page in the other language, in that language. */
+    otherLocaleLabel: string
+    sitemapLabel: string
+    llmsLabel: string
+  }
   /** Fallbacks while the CMS settings are empty. */
   meta: {
     defaultTitle: string
@@ -402,6 +410,12 @@ const dictionaries: Record<Locale, Dictionary> = {
       back: 'Voir les projets',
       hint: 'Psst… essayez de lancer les formes.',
     },
+    markdown: {
+      technologiesLabel: 'Technologies',
+      otherLocaleLabel: 'In English',
+      sitemapLabel: 'Plan du site',
+      llmsLabel: 'Présentation pour les agents',
+    },
     meta: {
       defaultTitle: 'Portfolio de développeur',
       defaultDescription: 'Portfolio d’un développeur, construit avec Payload CMS et Next.js.',
@@ -594,6 +608,12 @@ const dictionaries: Record<Locale, Dictionary> = {
       home: 'Back to home',
       back: 'Browse the projects',
       hint: 'Psst… try throwing the shapes around.',
+    },
+    markdown: {
+      technologiesLabel: 'Technologies',
+      otherLocaleLabel: 'En français',
+      sitemapLabel: 'Sitemap',
+      llmsLabel: 'Overview for agents',
     },
     meta: {
       defaultTitle: 'Developer Portfolio',

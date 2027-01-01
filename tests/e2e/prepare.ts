@@ -28,6 +28,7 @@ import {
   privateProject,
   profession,
   projects,
+  siteDescription,
   technologies,
 } from './fixtures'
 
@@ -200,7 +201,13 @@ for (const locale of ['fr', 'en'] as const) {
   })
   await payload.updateGlobal({
     context,
-    data: { _status: 'published', contactEmail, photo, profession: profession[locale] },
+    data: {
+      _status: 'published',
+      contactEmail,
+      photo,
+      profession: profession[locale],
+      seo: { defaultDescription: siteDescription[locale] },
+    },
     locale,
     slug: 'settings',
   })

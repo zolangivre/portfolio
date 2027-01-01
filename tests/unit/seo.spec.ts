@@ -196,6 +196,28 @@ describe('personJsonLd', () => {
     expect(person().image).toBeUndefined()
     expect(JSON.stringify(person())).not.toContain('undefined')
   })
+
+  // Plan 043: settings.seo.defaultDescription, for search engines and agents.
+  const described = (description?: string | null) =>
+    personJsonLd({ description, locale: 'fr', name: 'Zolan', siteUrl } as never) as Record<
+      string,
+      unknown
+    >
+
+  it('carries the description it is given', () => {
+    expect(described('Développeur full-stack à Lyon.').description).toBe(
+      'Développeur full-stack à Lyon.',
+    )
+  })
+
+  it.each([
+    ['empty', ''],
+    ['blank', '  \n\t '],
+    ['null', null],
+    ['missing', undefined],
+  ])('has no description key when it is %s', (_, description) => {
+    expect(described(description)).not.toHaveProperty('description')
+  })
 })
 
 describe('websiteJsonLd', () => {

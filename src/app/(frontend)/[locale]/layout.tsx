@@ -186,6 +186,8 @@ export default async function LocaleLayout(props: {
   })
   const jsonLd = [
     personJsonLd({
+      // No fallback: the dictionary's describes the site, not the person.
+      description: settings?.seo?.defaultDescription,
       email: settings?.contactEmail,
       jobTitle: settings?.profession,
       locale,
