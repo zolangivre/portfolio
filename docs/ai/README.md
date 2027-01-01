@@ -26,7 +26,7 @@ flowchart TB
     SA["test-writer, payload-reviewer,<br/>ui-reviewer, webkit-reviewer<br/>(sous-agents, contexte neuf)"]
   end
   subgraph Hooks["Hooks, à chaque action"]
-    H["guard-git · protect-files · format<br/>generate-types · turn-checks"]
+    H["guard-git · protect-files · format<br/>generate-types · turn-checks · bash-edits"]
   end
   subgraph GH["GitHub, sans toi"]
     W["claude-review.yml (label review)<br/>security-sweep.yml (chaque nuit)"]

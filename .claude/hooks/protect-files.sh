@@ -1,7 +1,8 @@
 #!/bin/sh
 # PreToolUse (Edit|Write): refuses direct edits to secrets, the lockfile,
 # generated files and what release-please owns. Each has a proper way to
-# change it, given in the reason.
+# change it, given in the reason. Written through Bash, the secrets and what
+# release-please owns are reported afterwards by bash-edits.sh.
 input=$(cat)
 # Without jq nothing below can be read: refuse rather than let everything by.
 command -v jq >/dev/null || {

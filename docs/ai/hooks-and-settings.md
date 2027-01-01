@@ -17,24 +17,27 @@ dans [`.claude/hooks/`](../../.claude/hooks/). C'est Claude Code qui les
 lance, pas Claude : ils s'appliquent quoi qu'on ait demandé à Claude, dans
 chaque session, mode bypass compris.
 
-| Quand                       | Hook                                                          | Fait                                                                                            |
-| --------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Avant une commande shell    | [`guard-git.sh`](../../.claude/hooks/guard-git.sh)            | Refuse les commandes git et `gh` qui sortent de branche → PR → CI → ton merge                   |
-| Avant une modification      | [`protect-files.sh`](../../.claude/hooks/protect-files.sh)    | Refuse de modifier les secrets, le lockfile, les fichiers générés et ce que gère release-please |
-| Après une modification      | [`format.sh`](../../.claude/hooks/format.sh)                  | `eslint --fix`, puis Prettier, sur le fichier modifié                                           |
-| Après une modification      | [`generate-types.sh`](../../.claude/hooks/generate-types.sh)  | Régénère `src/payload-types.ts` après une modification du schéma                                |
-| Après une modification      | [`turn-checks.sh record`](../../.claude/hooks/turn-checks.sh) | Note le fichier modifié pour la fin du tour                                                     |
-| Quand Claude veut s'arrêter | [`turn-checks.sh stop`](../../.claude/hooks/turn-checks.sh)   | Lance les tests liés aux fichiers modifiés                                                      |
+| Quand                                    | Hook                                                          | Fait                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Avant une commande shell                 | [`guard-git.sh`](../../.claude/hooks/guard-git.sh)            | Refuse les commandes git et `gh` qui sortent de branche → PR → CI → ton merge                   |
+| Avant une modification                   | [`protect-files.sh`](../../.claude/hooks/protect-files.sh)    | Refuse de modifier les secrets, le lockfile, les fichiers générés et ce que gère release-please |
+| Après une modification                   | [`format.sh`](../../.claude/hooks/format.sh)                  | `eslint --fix`, puis Prettier, sur le fichier modifié                                           |
+| Après une modification                   | [`generate-types.sh`](../../.claude/hooks/generate-types.sh)  | Régénère `src/payload-types.ts` après une modification du schéma                                |
+| Après une modification                   | [`turn-checks.sh record`](../../.claude/hooks/turn-checks.sh) | Note le fichier modifié pour la fin du tour                                                     |
+| Avant une commande shell                 | [`bash-edits.sh mark`](../../.claude/hooks/bash-edits.sh)     | Note l'heure de départ de la commande                                                           |
+| Après une commande shell, réussie ou non | [`bash-edits.sh sync`](../../.claude/hooks/bash-edits.sh)     | Applique `format`, `generate-types` et `turn-checks record` aux fichiers écrits                 |
+| Quand Claude veut s'arrêter              | [`turn-checks.sh stop`](../../.claude/hooks/turn-checks.sh)   | Lance les tests liés aux fichiers modifiés                                                      |
 
-Dans GitHub Actions (`GITHUB_ACTIONS=true`), `format`, `generate-types` et
-`turn-checks` s'arrêtent sans rien faire : les agents qui y tournent ont des
-jetons d'écriture, et ces hooks lanceraient du code de `node_modules` à côté
+Dans GitHub Actions (`GITHUB_ACTIONS=true`), `format`, `generate-types`,
+`turn-checks` et `bash-edits` s'arrêtent sans rien faire : les agents qui y
+tournent ont des jetons d'écriture, et ces hooks lanceraient du code de
+`node_modules` à côté
 ([Claude sur GitHub](github-agents.md#ce-qui-protège-ces-workflows)).
 Les deux garde-fous tournent toujours.
 
 « Modification » désigne les outils `Edit`, `Write` et `MultiEdit`. Un
-fichier changé par une commande shell (`sed`, un heredoc) ne passe que par
-`guard-git`.
+fichier écrit par une commande shell (`sed -i`, un heredoc, un script Python)
+passe par `bash-edits`, qui lui applique la même suite.
 
 Comment un hook répond : la sortie 0 laisse passer l'action ; un JSON
 `permissionDecision: "deny"` (protect-files) ou la sortie 2 (les autres) la
@@ -120,6 +123,33 @@ Un échec au premier arrêt renvoie Claude au travail. Au second, il est
 seulement signalé : pas de boucle. L'état vit dans un dossier privé sous
 `$TMPDIR`. Pour le couper dans tes sessions, mets `CLAUDE_TURN_CHECKS=off`
 dans l'`env` de `.claude/settings.local.json`.
+
+### `bash-edits`
+
+Claude Code ne dit à un hook quel fichier a changé que pour `Edit` et
+`Write`. Or Claude écrit surtout par Bash : neuf écritures sur dix, mesuré
+sur les sessions de la seconde moitié de décembre 2026. `mark` note quand la
+commande commence ; `sync` cherche les fichiers écrits depuis, que git voit
+comme modifiés ou que la commande a commités, puis :
+
+1. signale ce que `protect-files` aurait refusé : `.env*`, `CHANGELOG.md`,
+   `.release-please-manifest.json`, le champ `version` de `package.json`. La
+   commande est déjà passée : il ne peut pas bloquer, Claude doit annuler ;
+2. régénère les types si la config de Payload a changé ;
+3. lance `format` une fois pour tous les fichiers ;
+4. les note pour `turn-checks`.
+
+Le lockfile, `payload-types.ts` et `importMap.js` sont laissés tels quels :
+`pnpm add` et `pnpm generate:*` les écrivent par Bash, et Prettier les
+réécrirait. Une retouche à la main de ces trois fichiers par Bash n'est donc
+pas signalée.
+
+Un checkout ou un pull ne compte pas. Ne sont pas vus : ce qu'une commande
+lancée en arrière-plan écrit après son départ, les fichiers ignorés par git
+(`plans/`), et ceux d'un worktree hors du dossier de la session.
+
+Les hooks sont testés dans
+[`tests/unit/claudeHooks.spec.ts`](../../tests/unit/claudeHooks.spec.ts).
 
 ## Permissions
 

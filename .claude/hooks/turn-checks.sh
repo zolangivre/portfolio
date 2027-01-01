@@ -2,7 +2,8 @@
 # Runs the tests related to what Claude edited during a turn, when it tries
 # to stop.
 #
-#   turn-checks.sh record  (PostToolUse Edit|Write): notes the edited file.
+#   turn-checks.sh record  (PostToolUse Edit|Write, and bash-edits.sh for
+#                          files written through Bash): notes the file.
 #   turn-checks.sh stop    (Stop): `vitest related` on the unit and dom
 #                          projects, for the source and test files noted
 #                          (1 to 2 s, no database). The full suites stay
@@ -21,16 +22,7 @@
 mode=$1
 input=$(cat)
 [ "${CLAUDE_TURN_CHECKS:-}" = "off" ] && exit 0
-repo=$(cd "$CLAUDE_PROJECT_DIR" && pwd -P) || exit 0
-session=$(printf '%s' "$input" | jq -r '.session_id // "default"')
-# The id ends up in a file name: keep it to safe characters.
-case "$session" in "" | *[!A-Za-z0-9_-]*) session=default ;; esac
-# A private directory of this user's (macOS's TMPDIR already is); never a
-# symlink someone else planted.
-state="${TMPDIR:-/tmp}/payload-portfolio-claude-$(id -u)"
-[ -L "$state" ] && exit 0
-mkdir -p -m 700 "$state" 2>/dev/null
-[ -d "$state" ] && [ -O "$state" ] || exit 0
+. "$(dirname "$0")/_state.sh" || exit 0
 list="$state/turn-$session.txt"
 
 case "$mode" in
