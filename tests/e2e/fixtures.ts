@@ -10,6 +10,12 @@ export const hero = { en: 'E2E hero title', fr: 'Titre hero E2E' }
 /** Seeded in settings so the home title differs per locale (the field default is the same in both). */
 export const profession = { en: 'E2E software engineer', fr: 'Ingénieur logiciel E2E' }
 
+/** Seeded in settings as the SEO description, which also describes the Person (JSON-LD, llms.txt). */
+export const siteDescription = {
+  en: 'E2E: a developer who ships.',
+  fr: 'E2E : un développeur qui livre.',
+}
+
 /** Seeded in settings so the contact section shows its copy-email button. */
 export const contactEmail = 'e2e-contact@test.local'
 
